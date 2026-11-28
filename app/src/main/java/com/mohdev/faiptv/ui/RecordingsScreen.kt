@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,7 +63,7 @@ fun RecordingsScreen() {
             item { SectionTitle(stringResource(R.string.rec_active)) }
             items(RecordService.active.toList(), key = { it.id }) { r ->
                 RecRow(Icons.Default.FiberManualRecord, Brand.Live, r.title, "${fmtTime(r.started)} · ${fmtSize(r.file.length())}" + (if (r.endAt > 0) " → ${fmtTime(r.endAt)}" else "")) {
-                    IconButton(onClick = { RecordService.stop(ctx, r.id) }) { Icon(Icons.Default.Stop, stringResource(R.string.action_stop)) }
+                    IconButton(onClick = { RecordService.stop(ctx, r.id) }, tip = stringResource(R.string.action_stop)) { Icon(Icons.Default.Stop, stringResource(R.string.action_stop)) }
                 }
             }
         }
@@ -73,7 +72,7 @@ fun RecordingsScreen() {
             item { SectionTitle(stringResource(R.string.rec_scheduled)) }
             items(sched, key = { it.id }) { r ->
                 RecRow(Icons.Default.Schedule, Brand.Violet, "${r.channel} · ${r.title}", "${fmtDayShort(r.start)} ${fmtTime(r.start)}–${fmtTime(r.end)}") {
-                    IconButton(onClick = { RecordService.cancelScheduled(ctx, r.id) }) { Icon(Icons.Default.Delete, stringResource(R.string.action_cancel)) }
+                    IconButton(onClick = { RecordService.cancelScheduled(ctx, r.id) }, tip = stringResource(R.string.action_cancel)) { Icon(Icons.Default.Delete, stringResource(R.string.action_cancel)) }
                 }
             }
         }
@@ -82,7 +81,7 @@ fun RecordingsScreen() {
         items(rems, key = { "r" + it.id }) { r ->
             RecRow(Icons.Default.Schedule, Brand.Amber, "${r.channel} · ${r.title}",
                 fmtDayShort(r.at) + " " + fmtTime(r.at) + " · " + stringResource(if (r.open) R.string.rem_open_at_start else R.string.rem_kind_remind)) {
-                IconButton(onClick = { com.mohdev.faiptv.record.Reminders.cancel(ctx, r.id) }) { Icon(Icons.Default.Delete, stringResource(R.string.action_cancel)) }
+                IconButton(onClick = { com.mohdev.faiptv.record.Reminders.cancel(ctx, r.id) }, tip = stringResource(R.string.action_cancel)) { Icon(Icons.Default.Delete, stringResource(R.string.action_cancel)) }
             }
         }
         item {
@@ -98,7 +97,7 @@ fun RecordingsScreen() {
                 onClick = {
                     Nav.play(ctx, PlayRequest(Uri.fromFile(f).toString(), f.nameWithoutExtension, Kind.MOVIE, "rec:${f.name}"), forceInternal = true)
                 }) {
-                IconButton(onClick = { del = f }) { Icon(Icons.Default.Delete, stringResource(R.string.action_delete)) }
+                IconButton(onClick = { del = f }, tip = stringResource(R.string.action_delete)) { Icon(Icons.Default.Delete, stringResource(R.string.action_delete)) }
             }
         }
         item { Text(stringResource(R.string.rec_folder_hint, RecordService.dir(ctx).absolutePath), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }

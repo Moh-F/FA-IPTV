@@ -134,6 +134,32 @@ fun FaTheme(content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * factor),
     ) {
-        MaterialTheme(colorScheme = if (isDark()) p.dark else p.light, content = content)
+        MaterialTheme(colorScheme = if (isDark()) p.dark else p.light, typography = typography(Prefs.s.fontWeight, Prefs.s.fontWidth), content = content)
     }
+}
+
+/** Font thickness (light … bold) and width (condensed / normal / wide) for the whole app. */
+fun typography(weight: String, width: String): androidx.compose.material3.Typography {
+    val base = androidx.compose.material3.Typography()
+    val fam = when (width) {
+        "condensed" -> androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL))
+        else -> androidx.compose.ui.text.font.FontFamily.Default
+    }
+    val spacing = when (width) { "wide" -> 0.06f; "condensed" -> -0.01f; else -> null }
+    val plus = when (weight) { "light" -> -100; "medium" -> 100; "bold" -> 200; else -> 0 }
+    fun f(t: androidx.compose.ui.text.TextStyle): androidx.compose.ui.text.TextStyle {
+        val w = ((t.fontWeight?.weight ?: 400) + plus).coerceIn(300, 900)
+        return t.copy(
+            fontFamily = fam,
+            fontWeight = androidx.compose.ui.text.font.FontWeight(w),
+            letterSpacing = spacing?.let { androidx.compose.ui.unit.TextUnit(it, androidx.compose.ui.unit.TextUnitType.Em) } ?: t.letterSpacing,
+        )
+    }
+    return base.copy(
+        displayLarge = f(base.displayLarge), displayMedium = f(base.displayMedium), displaySmall = f(base.displaySmall),
+        headlineLarge = f(base.headlineLarge), headlineMedium = f(base.headlineMedium), headlineSmall = f(base.headlineSmall),
+        titleLarge = f(base.titleLarge), titleMedium = f(base.titleMedium), titleSmall = f(base.titleSmall),
+        bodyLarge = f(base.bodyLarge), bodyMedium = f(base.bodyMedium), bodySmall = f(base.bodySmall),
+        labelLarge = f(base.labelLarge), labelMedium = f(base.labelMedium), labelSmall = f(base.labelSmall),
+    )
 }

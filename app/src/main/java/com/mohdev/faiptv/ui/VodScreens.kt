@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -162,12 +161,12 @@ private fun VodBrowser(wide: Boolean, kind: String, cats: List<Category>, all: L
                         onLongClick = if (c.id.startsWith("*") || kids) null else ({ catMenu = c }),
                         modifier = Modifier.fillMaxWidth(), selected = cat == c.id, color = Color.Transparent, zoom = 1f,
                         focusRequester = catFocus.req(c.id),
-                    ) {
+                    ) { cf ->
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (c.id in locked || Prefs.isLockedManually(acc, "$kind:${c.id}")) {
                                 Icon(Icons.Default.Lock, null, Modifier.size(14.dp), tint = Brand.Amber); Spacer(Modifier.width(6.dp))
                             }
-                            Text(label(c), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
+                            MarqueeText(label(c), cf, fontSize = 14.sp,
                                 color = if (cat == c.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         }
                     }
@@ -234,7 +233,7 @@ private fun DetailHeader(title: String, poster: String, backdrop: String, meta: 
         )
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
-                IconButton(onClick = { Nav.pop() }, Modifier.padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x66000000))) {
+                IconButton(onClick = { Nav.pop() }, tip = stringResource(R.string.action_back), modifier = Modifier.padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x66000000))) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_close), tint = Color.White)
                 }
             }
@@ -290,10 +289,10 @@ fun MovieDetailScreen(m: Movie, wide: Boolean) {
                 if (resume != null) OutlinedButton(onClick = { Nav.play(ctx, req().copy(startAtMs = 0)) }) {
                     Icon(Icons.Default.Replay, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.action_restart))
                 }
-                IconButton(onClick = { Prefs.toggleFav(acc.id, "movie:${m.id}") }) {
+                IconButton(onClick = { Prefs.toggleFav(acc.id, "movie:${m.id}") }, tip = stringResource(R.string.action_fav)) {
                     Icon(if (fav) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, tint = if (fav) Brand.Pink else MaterialTheme.colorScheme.onSurface)
                 }
-                IconButton(onClick = { External.open(ctx, req()) }) { Icon(Icons.Default.OpenInNew, stringResource(R.string.action_external)) }
+                IconButton(onClick = { External.open(ctx, req()) }, tip = stringResource(R.string.action_external)) { Icon(Icons.Default.OpenInNew, stringResource(R.string.action_external)) }
             }
             if (resume != null) LinearProgressIndicator(progress = { resume.fraction }, Modifier.padding(top = 10.dp).width(260.dp), color = Brand.Cyan)
         },
@@ -344,7 +343,7 @@ fun SeriesDetailScreen(s: Series, wide: Boolean) {
                             " S%02dE%02d".format(java.util.Locale.US, target.season, target.episode)
                     )
                 }
-                IconButton(onClick = { Prefs.toggleFav(acc.id, "series:${s.id}") }) {
+                IconButton(onClick = { Prefs.toggleFav(acc.id, "series:${s.id}") }, tip = stringResource(R.string.action_fav)) {
                     Icon(if (fav) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, tint = if (fav) Brand.Pink else MaterialTheme.colorScheme.onSurface)
                 }
             }
@@ -360,7 +359,7 @@ fun SeriesDetailScreen(s: Series, wide: Boolean) {
         }
         i.seasons[season].orEmpty().forEach { e ->
             val r = Prefs.pd.resume["ep:${e.id}"]
-            FocusCard(onClick = { play(e) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), zoom = 1.01f) {
+            FocusCard(onClick = { play(e) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), zoom = 1.01f) { ef ->
                 Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(150.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp))) {
                         NetImage(e.image.ifBlank { s.cover }, Modifier.fillMaxSize(), fallback = e.episode.toString())
@@ -371,7 +370,8 @@ fun SeriesDetailScreen(s: Series, wide: Boolean) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("${e.episode}. ${e.title}", fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (ef) MarqueeText("${e.episode}. ${e.title}", true, fontWeight = FontWeight.Bold)
+                        else Text("${e.episode}. ${e.title}", fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (e.duration.isNotBlank()) Text(e.duration, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (e.plot.isNotBlank()) Text(e.plot, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

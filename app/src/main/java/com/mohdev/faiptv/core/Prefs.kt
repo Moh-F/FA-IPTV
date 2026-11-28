@@ -23,6 +23,15 @@ data class AppSettings(
     val theme: String = "system",          // system | dark | light
     val palette: String = "navy",          // navy | gold | red
     val textSize: String = "m",
+    /** font thickness: light / normal / medium / bold */
+    val fontWeight: String = "normal",
+    /** font width: condensed / normal / wide */
+    val fontWidth: String = "normal",
+    /** live page: small live picture of the focused channel */
+    val livePreview: Boolean = true,
+    val previewSound: Boolean = true,
+    /** name of a button shown while it has the focus */
+    val showTips: Boolean = true,
     /** place for the sun theme (999 = guess from the time zone) */
     val sunLat: Double = 999.0,
     val sunLon: Double = 999.0,            // m | l | xl

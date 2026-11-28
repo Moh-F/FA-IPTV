@@ -57,6 +57,13 @@ private val silent = object : EngineListener {
 /** 2 or 4 channels at once (e.g. several matches). Sound comes from the focused picture; OK opens it full screen. */
 @Composable
 fun MultiViewScreen(ids0: List<String>) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        MultiViewContent(ids0)
+    }
+}
+
+@Composable
+private fun MultiViewContent(ids0: List<String>) {
     val ctx = LocalContext.current
     val acc = Prefs.active ?: return
     val lib = Repo.lib ?: return

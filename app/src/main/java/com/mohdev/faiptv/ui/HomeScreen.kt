@@ -1,5 +1,8 @@
 package com.mohdev.faiptv.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +27,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,8 +58,9 @@ fun PosterCard(
     width: Dp = 120.dp, progress: Float? = null, onLongClick: (() -> Unit)? = null, badge: String? = null,
     focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
+    var f by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(modifier.width(width)) {
-        FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f), zoom = 1.06f, focusRequester = focusRequester) {
+        FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).onFocusChanged { f = it.hasFocus }, zoom = 1.06f, focusRequester = focusRequester) {
             NetImage(image, Modifier.fillMaxSize(), fallback = title)
             badge?.let {
                 Text(
@@ -73,7 +76,9 @@ fun PosterCard(
                 )
             }
         }
-        Text(
+        // focused: one scrolling line, so long titles (series, episode numbers) can be read completely
+        if (f) MarqueeText(title, true, Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        else Text(
             title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,
             modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
         )
@@ -82,12 +87,13 @@ fun PosterCard(
 
 @Composable
 fun ChannelTile(ch: Live, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
+    var f by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(modifier.width(150.dp)) {
-        FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f), zoom = 1.06f) {
+        FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f).onFocusChanged { f = it.hasFocus }, zoom = 1.06f) {
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surfaceContainer))))
             NetImage(ch.logo, Modifier.fillMaxSize().padding(14.dp), ContentScale.Fit, fallback = ch.name)
         }
-        Text(ch.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        MarqueeText(ch.name, f, Modifier.padding(top = 6.dp), fontSize = 13.sp)
     }
 }
 
@@ -116,8 +122,8 @@ fun HomeScreen(wide: Boolean) {
                 Text("FA IPTV", fontWeight = FontWeight.Bold, fontSize = 22.sp)
                 Text(acc.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
             }
-            if (!wide) IconButton(onClick = { Nav.push(Route.Sub(Tab.SEARCH)) }) { Icon(Icons.Default.Search, stringResource(R.string.nav_search)) }
-            IconButton(onClick = { appScope.launch { Repo.refresh(acc) } }, enabled = !Repo.loading) {
+            if (!wide) IconButton(onClick = { Nav.push(Route.Sub(Tab.SEARCH)) }, tip = stringResource(R.string.nav_search)) { Icon(Icons.Default.Search, stringResource(R.string.nav_search)) }
+            IconButton(onClick = { appScope.launch { Repo.refresh(acc) } }, enabled = !Repo.loading, tip = stringResource(R.string.action_refresh)) {
                 Icon(Icons.Default.Refresh, stringResource(R.string.refresh))
             }
         }

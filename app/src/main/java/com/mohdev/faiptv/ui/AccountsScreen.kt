@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -298,7 +297,7 @@ fun AccountEditScreen(existing: Account?, type0: AccountType) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { Nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+            IconButton(onClick = { Nav.pop() }, tip = stringResource(R.string.action_back)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
             Text(
                 stringResource(if (type == AccountType.XTREAM) R.string.acc_add_xtream else R.string.acc_add_m3u),
                 fontSize = 22.sp, fontWeight = FontWeight.Bold,
@@ -316,7 +315,7 @@ fun AccountEditScreen(existing: Account?, type0: AccountType) {
                 QrTextField(
                     value = pass, onValueChange = { pass = it }, label = { Text(stringResource(R.string.acc_pass)) }, singleLine = true,
                     visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = { IconButton(onClick = { showPass = !showPass }) { Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) } },
+                    trailingIcon = { IconButton(onClick = { showPass = !showPass }, tip = stringResource(R.string.action_show_pass)) { Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                 )

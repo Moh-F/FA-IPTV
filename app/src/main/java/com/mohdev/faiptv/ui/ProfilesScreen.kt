@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -241,7 +240,7 @@ fun KidsAllowedScreen(profileId: String) {
     fun toggle(key: String) = Prefs.toggleAllowed(profileId, acc.id, key)
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { Nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+            IconButton(onClick = { Nav.pop() }, tip = stringResource(R.string.action_back)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
             Avatar(profile, 36.dp)
             Spacer(Modifier.width(10.dp))
             Column {
@@ -266,7 +265,7 @@ fun KidsAllowedScreen(profileId: String) {
                             if (tab == 0) {
                                 val n = lib.liveByCat[c.id].orEmpty().count { "live:ch:${it.id}" in allowed }
                                 if (n > 0) Text("$n", color = MaterialTheme.colorScheme.primary)
-                                IconButton(onClick = { open = if (open == c.id) null else c.id }) {
+                                IconButton(onClick = { open = if (open == c.id) null else c.id }, tip = stringResource(R.string.action_more)) {
                                     Icon(if (open == c.id) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
                                 }
                             }
