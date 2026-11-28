@@ -296,6 +296,7 @@ fun PlayerScreen(req: PlayRequest) {
         if (loadStart[1] == 0L) {
             loadStart[1] = 1L
             Quality.started(cur.key, System.currentTimeMillis() - loadStart[0])
+            acc?.let { com.mohdev.faiptv.data.Usage.watch(Prefs.profileId, it.id, cur, 0, true) }
         }
         fx.apply(engine.audioSession(), Prefs.s.nightMode, Prefs.s.leveling)
     }
@@ -410,6 +411,7 @@ fun PlayerScreen(req: PlayRequest) {
                 }
                 lastRx = rx; lastTx = tx
                 lastBytes = st.bytes; lastT = now
+                if (engine.isPlaying() && dt < 10_000) acc?.let { com.mohdev.faiptv.data.Usage.watch(Prefs.profileId, it.id, cur, dt, false) }
                 stats = st
             }
             if (++tick % 20 == 0) { saveResume(); if (isLive && rateKbps > 0) Quality.rate(cur.key, rateKbps) }
@@ -436,6 +438,7 @@ fun PlayerScreen(req: PlayRequest) {
             saveResume()
             fx.release()
             Quality.save()
+            com.mohdev.faiptv.data.Usage.save()
             lifecycleOwner.lifecycle.removeObserver(obs)
             (ctx as? MainActivity)?.setBarsHidden(false)
             PlayerState.playing = false
@@ -674,9 +677,12 @@ private fun InfoBar(
             .clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = opacity)).padding((14 * scale).dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (ch != null && ch.num > 0) {
-                Text(ch.num.toString(), color = Brand.Cyan, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width((12 * scale).dp))
+            // fixed sizes for every part: the bar keeps its size while zapping, only the content changes
+            if (ch != null) {
+                Box(Modifier.width((76 * scale).dp), contentAlignment = Alignment.Center) {
+                    Text(if (ch.num > 0) ch.num.toString() else "", color = Brand.Cyan, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold, maxLines = 1, style = com.mohdev.faiptv.ui.tabular)
+                }
+                Spacer(Modifier.width((8 * scale).dp))
             }
             if (ch != null) {
                 Box(Modifier.size(width = (78 * scale).dp, height = (48 * scale).dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF))) {
@@ -696,21 +702,23 @@ private fun InfoBar(
                     Text(title, color = Color.White, fontSize = (20 * scale).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val line = now?.let { "${fmtTime(it.start)}–${fmtTime(it.end)}  ${it.title}" } ?: sub
-                if (line.isNotBlank()) Text(line, color = Color(0xFFD1D9E6), fontSize = (14 * scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                now?.let { p ->
-                    val t = System.currentTimeMillis()
-                    LinearProgressIndicator(
-                        progress = { ((t - p.start).toFloat() / (p.end - p.start)).coerceIn(0f, 1f) },
-                        modifier = Modifier.padding(top = 4.dp).widthIn(max = 420.dp).fillMaxWidth().height(3.dp),
-                        color = Brand.Cyan, trackColor = Color(0x44FFFFFF),
-                    )
-                }
-                next?.let { Text("${stringResource(R.string.epg_next)}: ${fmtTime(it.start)}  ${it.title}", color = Color(0xFF9FB0C8), fontSize = (12 * scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text(line.ifBlank { " " }, color = Color(0xFFE2E8F0), fontSize = (14 * scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val t = System.currentTimeMillis()
+                LinearProgressIndicator(
+                    progress = { now?.let { p -> ((t - p.start).toFloat() / (p.end - p.start).coerceAtLeast(1)).coerceIn(0f, 1f) } ?: 0f },
+                    modifier = Modifier.padding(top = 4.dp).widthIn(max = 420.dp).fillMaxWidth().height(3.dp),
+                    color = if (now != null) Brand.Cyan else Color.Transparent, trackColor = if (now != null) Color(0x44FFFFFF) else Color.Transparent,
+                )
+                Text(
+                    next?.let { "${stringResource(R.string.epg_next)}: ${fmtTime(it.start)}  ${it.title}" } ?: " ",
+                    color = Color(0xFFCBD5E1), fontSize = (12 * scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
             com.mohdev.faiptv.ui.ClockView(Color.White, 18 * scale)
         }
-        if (Prefs.s.infoTech && stats != null) {
+        if (Prefs.s.infoTech) {
             // fixed slots and widths: nothing jumps while the numbers change
+            val stats = stats ?: Stats()
             val dash = "—"
             val chips = buildList<Pair<String, Int>> {
                 add((if (stats.width > 0) "${stats.width}×${stats.height}" else dash) to 86)

@@ -44,6 +44,8 @@ object Quality {
             .onFailure { AppLog.w("quality", "unreadable") }
     }
 
+    fun count() = map.size
+
     operator fun get(key: String): ChannelQuality = map[key] ?: ChannelQuality()
 
     private fun edit(key: String, f: (ChannelQuality) -> ChannelQuality) {

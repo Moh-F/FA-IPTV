@@ -32,6 +32,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import com.mohdev.faiptv.R
 import com.mohdev.faiptv.core.RemoteInput
 
@@ -57,11 +65,25 @@ fun QrTextField(
 ) {
     var qr by remember { mutableStateOf(false) }
     val change by rememberUpdatedState(onValueChange)
+    val fm = LocalFocusManager.current
+    // TV remote: up/down leave the field (to Save / Cancel); "Done" on the keyboard goes to the next control
+    val dpad = Modifier.onPreviewKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (e.key) {
+            Key.DirectionDown -> fm.moveFocus(FocusDirection.Down)
+            Key.DirectionUp -> fm.moveFocus(FocusDirection.Up)
+            else -> false
+        }
+    }
+    val actions = if (keyboardActions == KeyboardActions.Default)
+        KeyboardActions(onDone = { if (!fm.moveFocus(FocusDirection.Down)) fm.moveFocus(FocusDirection.Next) }, onNext = { fm.moveFocus(FocusDirection.Down) })
+    else keyboardActions
+    val kb = if (singleLine && keyboardOptions.imeAction == ImeAction.Default) keyboardOptions.copy(imeAction = ImeAction.Done) else keyboardOptions
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
-            value, onValueChange, Modifier.weight(1f),
+            value, onValueChange, Modifier.weight(1f).then(if (singleLine) dpad else Modifier),
             label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
-            visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine,
+            visualTransformation = visualTransformation, keyboardOptions = kb, keyboardActions = actions, singleLine = singleLine,
         )
         FocusCard(onClick = { qr = true }, modifier = Modifier.padding(start = 6.dp), shape = RoundedCornerShape(10.dp), zoom = 1.08f) {
             Icon(Icons.Default.QrCode2, stringResource(R.string.qr_input), Modifier.padding(10.dp).size(28.dp), tint = MaterialTheme.colorScheme.primary)

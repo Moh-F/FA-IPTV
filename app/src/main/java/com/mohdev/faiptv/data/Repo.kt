@@ -92,7 +92,7 @@ object Repo {
         if (!f.exists()) return@withContext false
         runCatching {
             val l = proto.decodeFromByteArray(Library.serializer(), f.readBytes())
-            full = l
+            full = l; Usage.counts(l, refresh = false)
             lib = Lib(filtered(l))
             scope.launch { lib?.normName?.size }
             true
@@ -126,7 +126,7 @@ object Repo {
                 }
                 AccountType.M3U -> loadM3u(a)
             }
-            full = l
+            full = l; Usage.counts(l)
             lib = Lib(filtered(l))
             scope.launch { lib?.normName?.size }
             epgCache.clear()

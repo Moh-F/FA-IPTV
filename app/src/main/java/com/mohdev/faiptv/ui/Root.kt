@@ -188,6 +188,8 @@ fun Main() {
         val a = Prefs.active ?: run { Repo.clear(); return@LaunchedEffect }
         if (Repo.lib?.raw?.accountId != a.id && !Repo.loading) Repo.activate(a)
     }
+    // statistics: data volume every 30 s
+    LaunchedEffect(Unit) { while (true) { delay(30_000L); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.mohdev.faiptv.data.Usage.sample(Prefs.active?.id) } } }
     // periodic refresh while the app is open
     LaunchedEffect(Unit) {
         while (true) {
@@ -275,6 +277,7 @@ private fun Shell(top: Route?) {
                 is Route.AccountEdit -> AccountEditScreen(top.account, top.type)
                 is Route.KidsAllowed -> KidsAllowedScreen(top.profileId)
                 is Route.Guide -> GuideScreen(top.group, wide)
+                is Route.Stats -> StatsScreen()
                 is Route.Sub -> TabContent(top.tab, wide)
                 else -> TabContent(Nav.tab, wide)
             }

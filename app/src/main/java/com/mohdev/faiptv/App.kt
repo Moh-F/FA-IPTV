@@ -16,6 +16,7 @@ class App : Application(), ImageLoaderFactory {
         Prefs.init(this)
         Repo.init(this)
         com.mohdev.faiptv.data.Quality.init(this)
+        com.mohdev.faiptv.data.Usage.init(this)
         com.mohdev.faiptv.core.Sync.init(this)
     }
 
