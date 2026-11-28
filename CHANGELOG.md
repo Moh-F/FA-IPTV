@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1
+- Fix: crash while moving through the settings (focusRestorer on a list whose content changes) — own cursor memory instead
+- Settings remember the cursor per topic; first time on the top row. Back to the side bar lands on "Settings" (the open page), not the nearest entry
+- Everywhere: lists start on their first item and later return to the last used one (groups, channels, movies, series, settings)
+- Scrolling names follow their language: English runs to the left, Arabic to the right; Arabic names right-aligned, others left
+- Live page: always left-to-right (number · logo · name; group name left, count right), columns 30 / 30 / 40 %, live picture takes the upper half of the third column
+- Player info bar: texts and technical chips centred
+
 ## 1.6.0
 - Live page in three columns: groups 30 % · channels 40 % · live picture of the focused channel + programme 30 % (picture starts after 0.8 s rest, sound optional)
 - Long names scroll (marquee) while focused: groups, channels, now-playing, movies, series, episodes, rail, in-player lists, info bar

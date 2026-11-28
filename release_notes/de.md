@@ -1,8 +1,7 @@
-## FA IPTV 1.6.0
-- Live-Seite in drei Spalten mit Live-Bild und Programm
-- Lange Namen laufen durch und sind ganz lesbar
-- Cursor merkt sich die Position zwischen Gruppen und Sendern
-- Neue Einstellungen mit Hauptthemen
-- Schriftstärke und -breite
-- Tastennamen beim Fokus
-- Player immer links nach rechts
+## FA IPTV 1.6.1
+- Behoben: Absturz beim Navigieren in den Einstellungen
+- Cursor merkt sich überall die Position, beim ersten Mal oben
+- Seitenleiste springt auf die offene Seite
+- Lauftext und Ausrichtung nach Sprache des Textes
+- Live-Seite links nach rechts, größere dritte Spalte und Live-Bild
+- Player-Infos zentriert
