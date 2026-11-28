@@ -79,7 +79,7 @@ object Sync {
 
     /** New device / reinstalled: "repo|token|pass phrase" from the restore key or typed in. */
     suspend fun restore(repo: String, token: String, pass: String): String? {
-        Prefs.update { it.copy(ghRepo = repo.trim(), ghToken = token.trim(), syncPass = pass.trim()) }
+        Prefs.update { it.copy(ghRepo = repoName(repo), ghToken = token.trim(), syncPass = pass.trim()) }
         if (!enabled) return "pass phrase: min. 8"
         val ok = syncNow(manual = true)
         start()
@@ -169,7 +169,13 @@ object Sync {
     }
 
     // ------------------------------------------------------------------ GitHub (private repo of the user)
-    private fun gh(path: String) = Request.Builder().url("https://api.github.com/repos/${Prefs.s.ghRepo.trim()}/contents/$path")
+    /** "owner/name" also from a pasted link like https://github.com/owner/name.git */
+    fun repoName(raw: String = Prefs.s.ghRepo): String = raw.trim()
+        .removePrefix("https://").removePrefix("http://").removePrefix("www.").removePrefix("github.com/")
+        .removeSuffix("/").removeSuffix(".git").split("/").filter { it.isNotBlank() }.take(2).joinToString("/")
+
+    private fun gh(path: String) = ghUrl("https://api.github.com/repos/${repoName()}/contents/$path")
+    private fun ghUrl(url: String) = Request.Builder().url(url)
         .header("Authorization", "Bearer ${Prefs.s.ghToken.trim()}")
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
@@ -199,9 +205,31 @@ object Sync {
             .put("content", Base64.encodeToString(SyncCrypto.seal(merged, pass), Base64.NO_WRAP))
         sha?.let { body.put("sha", it) }
         Net.client.newCall(gh(GH_PATH).put(body.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { r ->
+            if (r.code == 404 || r.code == 403) throw IllegalStateException(diagnose())
             if (!r.isSuccessful) throw Net.HttpError(r.code)
         }
         AppLog.i("sync", "synced with GitHub")
+    }
+
+    /** Plain reason for 404/403 (GitHub answers 404 when the token may not see the repository). */
+    private fun diagnose(): String {
+        val repo = repoName()
+        if (!repo.contains("/")) return "repository must be owner/name (e.g. Moh-F/FA-IPTV-sync)"
+        return runCatching {
+            Net.client.newCall(ghUrl("https://api.github.com/repos/$repo").get().build()).execute().use { r ->
+                when (r.code) {
+                    404 -> "repository $repo not found, or the token has no access to it (token → Repository access → select $repo)"
+                    401 -> "token invalid or expired (HTTP 401)"
+                    200 -> {
+                        val o = JSONObject(r.body!!.string())
+                        val push = o.optJSONObject("permissions")?.optBoolean("push") ?: false
+                        if (!push) "token may only read $repo — set Permissions → Contents: Read and write"
+                        else "GitHub refused writing (Contents: Read and write needed)"
+                    }
+                    else -> "HTTP ${r.code}"
+                }
+            }
+        }.getOrElse { why(it) }
     }
 
     private fun same(a: SyncDoc, b: SyncDoc) = a.copy(at = 0) == b.copy(at = 0)

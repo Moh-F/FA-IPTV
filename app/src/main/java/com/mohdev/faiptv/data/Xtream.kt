@@ -41,7 +41,10 @@ object Xtream {
         "${a.server}/player_api.php?username=${enc(a.username)}&password=${enc(a.password)}" +
             (if (action.isNotEmpty()) "&action=$action" else "") + extra
 
-    suspend fun login(a: Account): Account {
+    suspend fun login(a: Account): Account = runCatching { login0(a) }
+        .onSuccess { Usage.login(a.id, true) }.onFailure { if (it is LoginError) Usage.login(a.id, false) }.getOrThrow()
+
+    private suspend fun login0(a: Account): Account {
         val text = try { Net.get(api(a), a.userAgent) } catch (e: Net.HttpError) {
             throw LoginError(if (e.code == 401 || e.code == 403) "auth" else "http ${e.code}")
         }

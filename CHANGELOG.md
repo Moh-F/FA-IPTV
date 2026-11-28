@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0
+- Settings lists open with the cursor on the current choice
+- New palettes: high contrast, graphite grey, ocean, forest green, night purple; brighter secondary text in all palettes
+- Theme "by sun": light from sunrise to sunset, dark after (NOAA calculation, place from time zone or own coordinates)
+- Numbers in settings chosen freely (−/+, ◀ ▶ held = fast, slider, quick values, typed in) instead of fixed lists
+- Text fields on TV: up/down and "Done" leave the field (Save / Cancel reachable with the remote)
+- Sync: repository also from a pasted link; clear reason for HTTP 404/403 (repository missing / token without access / read-only)
+- Statistics page: watch time per channel / title / profile / server, data received / sent / total, logins, list updates, subscription end and connections, library counts, top lists, device info
+- Guide: focused programme shown in full at the top (scrolling title and description), titles scroll in the grid, OK opens a dialog with all details and actions (details were empty before)
+- Player info bar keeps its size while zapping
+
 ## 1.4.0
 - Fix: with Arabic the app hung on Android 7–12 (1.3 changed the activity configuration → endless recreate). Configuration is no longer touched; numbers in texts are inserted as %s (Latin digits)
 - Every text field has a QR button: scan with the phone, type there, text lands on the TV (one-time code, home network only)

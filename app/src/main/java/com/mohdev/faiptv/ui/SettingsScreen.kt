@@ -72,10 +72,14 @@ fun SettingsScreen() {
         choice = Choice(title, options, selected, pick) as Choice<Any>
     }
     fun set(f: (AppSettings) -> AppSettings) = Prefs.update(f)
+    var numEdit by remember { mutableStateOf<NumReq?>(null) }
+    fun num(title: String, value: Int, min: Int, max: Int, step: Int, unit: String, zero: String? = null, presets: List<Int> = emptyList(), pick: (Int) -> Unit) {
+        numEdit = NumReq(title, value, min, max, step, unit, zero, presets, pick)
+    }
 
     val lang = com.mohdev.faiptv.core.Locales.current()
     val langs = listOf("" to stringResource(R.string.lang_system), "ar" to "العربية", "en" to "English", "de" to "Deutsch")
-    val themes = listOf("system" to stringResource(R.string.theme_system), "dark" to stringResource(R.string.theme_dark), "light" to stringResource(R.string.theme_light))
+    val themes = listOf("system" to stringResource(R.string.theme_system), "dark" to stringResource(R.string.theme_dark), "light" to stringResource(R.string.theme_light), "sun" to stringResource(R.string.theme_sun))
     val layouts = listOf("auto" to stringResource(R.string.layout_auto), "tv" to stringResource(R.string.layout_tv), "phone" to stringResource(R.string.layout_phone))
     val players = listOf("internal" to stringResource(R.string.player_internal), "external" to stringResource(R.string.player_external), "ask" to stringResource(R.string.player_ask))
     val buffers = listOf("small" to stringResource(R.string.buffer_small), "normal" to stringResource(R.string.buffer_normal), "large" to stringResource(R.string.buffer_large))
@@ -93,6 +97,7 @@ fun SettingsScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item { Text(stringResource(R.string.nav_settings), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
 
+        item { Row_("📊  " + stringResource(R.string.stats_title), stringResource(R.string.stats_hint)) { Nav.push(Route.Stats) } }
         item { Header(R.string.set_general) }
         item {
             Row_(stringResource(R.string.set_language), langs.firstOrNull { it.first == lang }?.second ?: langs[0].second) {
@@ -102,8 +107,28 @@ fun SettingsScreen() {
             }
         }
         item { Row_(stringResource(R.string.set_theme), themes.first { it.first == s.theme }.second) { ask(ctx.getString(R.string.set_theme), themes, s.theme) { v -> set { it.copy(theme = v) } } } }
+        if (s.theme == "sun") item {
+            val (lat, lon) = sunPlace()
+            val t = com.mohdev.faiptv.core.Sun.times(System.currentTimeMillis(), lat, lon)
+            val auto = !(s.sunLat in -90.0..90.0)
+            Row_(
+                stringResource(R.string.sun_place),
+                (if (auto) stringResource(R.string.sun_auto) + " · " else "") + String.format(java.util.Locale.US, "%.2f, %.2f", lat, lon) +
+                    (t?.let { "  ☀ " + fmtTime(it.first) + " – " + fmtTime(it.second) } ?: ""),
+            ) {
+                textEdit = Triple(ctx.getString(R.string.sun_place_hint), if (auto) "" else String.format(java.util.Locale.US, "%.4f, %.4f", s.sunLat, s.sunLon)) { v ->
+                    val p = v.replace(";", ",").split(",", " ").mapNotNull { it.trim().toDoubleOrNull() }
+                    if (p.size >= 2 && p[0] in -90.0..90.0 && p[1] in -180.0..180.0) set { it.copy(sunLat = p[0], sunLon = p[1]) }
+                    else set { it.copy(sunLat = 999.0, sunLon = 999.0) }
+                }
+            }
+        }
         item {
-            val pals = listOf("navy" to stringResource(R.string.palette_navy), "gold" to stringResource(R.string.palette_gold), "red" to stringResource(R.string.palette_red))
+            val pals = listOf(
+                "navy" to stringResource(R.string.palette_navy), "contrast" to stringResource(R.string.palette_contrast), "gray" to stringResource(R.string.palette_gray),
+                "ocean" to stringResource(R.string.palette_ocean), "green" to stringResource(R.string.palette_green), "purple" to stringResource(R.string.palette_purple),
+                "gold" to stringResource(R.string.palette_gold), "red" to stringResource(R.string.palette_red),
+            )
             Row_(stringResource(R.string.set_palette), pals.firstOrNull { it.first == s.palette }?.second ?: pals[0].second) {
                 ask(ctx.getString(R.string.set_palette), pals, s.palette) { v -> set { it.copy(palette = v) } }
             }
@@ -138,11 +163,11 @@ fun SettingsScreen() {
         item { Toggle(stringResource(R.string.set_fast_start), s.fastStart) { v -> set { it.copy(fastStart = v) } } }
         item { Toggle(stringResource(R.string.set_deinterlace), s.deinterlace) { v -> set { it.copy(deinterlace = v) } } }
         if (UiEnv.isTv) item { Toggle(stringResource(R.string.set_tunneling), s.tunneling) { v -> set { it.copy(tunneling = v) } } }
-        item { Row_(stringResource(R.string.set_zap_delay), "${s.zapDelayMs} ms") { ask(ctx.getString(R.string.set_zap_delay), listOf(0, 200, 400, 700, 1000).map { it to "$it ms" }, s.zapDelayMs) { v -> set { it.copy(zapDelayMs = v) } } } }
+        item { Row_(stringResource(R.string.set_zap_delay), "${s.zapDelayMs} ms") { num(ctx.getString(R.string.set_zap_delay), s.zapDelayMs, 0, 3000, 50, "ms", presets = listOf(0, 200, 400, 700, 1000)) { v -> set { it.copy(zapDelayMs = v) } } } }
 
         item { Header(R.string.set_infobar) }
-        item { Row_(stringResource(R.string.set_info_seconds), if (s.infoSeconds == 0) stringResource(R.string.info_always) else "${s.infoSeconds} s") { ask(ctx.getString(R.string.set_info_seconds), listOf(3, 5, 8, 10, 15, 0).map { it to (if (it == 0) ctx.getString(R.string.info_always) else "$it s") }, s.infoSeconds) { v -> set { it.copy(infoSeconds = v) } } } }
-        item { Row_(stringResource(R.string.set_info_opacity), "${s.infoOpacity}%") { ask(ctx.getString(R.string.set_info_opacity), listOf(30, 45, 60, 75, 90, 100).map { it to "$it%" }, s.infoOpacity) { v -> set { it.copy(infoOpacity = v) } } } }
+        item { Row_(stringResource(R.string.set_info_seconds), if (s.infoSeconds == 0) stringResource(R.string.info_always) else "${s.infoSeconds} s") { num(ctx.getString(R.string.set_info_seconds), s.infoSeconds, 0, 60, 1, "s", zero = ctx.getString(R.string.info_always), presets = listOf(3, 5, 8, 10, 15, 0)) { v -> set { it.copy(infoSeconds = v) } } } }
+        item { Row_(stringResource(R.string.set_info_opacity), "${s.infoOpacity}%") { num(ctx.getString(R.string.set_info_opacity), s.infoOpacity, 10, 100, 5, "%", presets = listOf(30, 45, 60, 75, 90, 100)) { v -> set { it.copy(infoOpacity = v) } } } }
         item {
             val sizes = listOf("s" to stringResource(R.string.size_s), "m" to stringResource(R.string.size_m), "l" to stringResource(R.string.size_l))
             Row_(stringResource(R.string.set_info_size), sizes.first { it.first == s.infoSize }.second) { ask(ctx.getString(R.string.set_info_size), sizes, s.infoSize) { v -> set { it.copy(infoSize = v) } } }
@@ -161,10 +186,10 @@ fun SettingsScreen() {
             }
             Row_(stringResource(R.string.set_date_format), fmts.first { it.first == s.dateFormat }.second) { ask(ctx.getString(R.string.set_date_format), fmts, s.dateFormat) { v -> set { it.copy(dateFormat = v) } } }
         }
-        item { Row_(stringResource(R.string.set_overlay_opacity), "${s.overlayOpacity}%") { ask(ctx.getString(R.string.set_overlay_opacity), listOf(40, 55, 70, 85, 100).map { it to "$it%" }, s.overlayOpacity) { v -> set { it.copy(overlayOpacity = v) } } } }
+        item { Row_(stringResource(R.string.set_overlay_opacity), "${s.overlayOpacity}%") { num(ctx.getString(R.string.set_overlay_opacity), s.overlayOpacity, 10, 100, 5, "%", presets = listOf(40, 55, 70, 85, 100)) { v -> set { it.copy(overlayOpacity = v) } } } }
 
         item { Header(R.string.set_player_more) }
-        item { Row_(stringResource(R.string.set_live_pause), if (s.livePauseMin == 0) stringResource(R.string.afr_none) else "${s.livePauseMin} min") { ask(ctx.getString(R.string.set_live_pause), listOf(0, 1, 2, 3, 5).map { it to (if (it == 0) ctx.getString(R.string.afr_none) else "$it min") }, s.livePauseMin) { v -> set { it.copy(livePauseMin = v) } } } }
+        item { Row_(stringResource(R.string.set_live_pause), if (s.livePauseMin == 0) stringResource(R.string.afr_none) else "${s.livePauseMin} min") { num(ctx.getString(R.string.set_live_pause), s.livePauseMin, 0, 10, 1, "min", zero = ctx.getString(R.string.afr_none), presets = listOf(0, 1, 2, 3, 5)) { v -> set { it.copy(livePauseMin = v) } } } }
         item { Toggle(stringResource(R.string.set_alt_source), s.altSource) { v -> set { it.copy(altSource = v) } } }
         item { Toggle(stringResource(R.string.set_night), s.nightMode) { v -> set { it.copy(nightMode = v) } } }
         item { Toggle(stringResource(R.string.set_leveling), s.leveling) { v -> set { it.copy(leveling = v) } } }
@@ -179,7 +204,7 @@ fun SettingsScreen() {
             Row_(stringResource(R.string.set_vod_buffer), opts.first { it.first == s.vodBuffer }.second) { ask(ctx.getString(R.string.set_vod_buffer), opts, s.vodBuffer) { v -> set { it.copy(vodBuffer = v) } } }
         }
         item { Toggle(stringResource(R.string.set_vod_minibar), s.vodMiniBar) { v -> set { it.copy(vodMiniBar = v) } } }
-        item { Row_(stringResource(R.string.set_remind_min), "${s.remindMin} min") { ask(ctx.getString(R.string.set_remind_min), listOf(1, 2, 5, 10, 15, 30).map { it to "$it min" }, s.remindMin) { v -> set { it.copy(remindMin = v) } } } }
+        item { Row_(stringResource(R.string.set_remind_min), "${s.remindMin} min") { num(ctx.getString(R.string.set_remind_min), s.remindMin, 0, 120, 1, "min", presets = listOf(1, 2, 5, 10, 15, 30)) { v -> set { it.copy(remindMin = v) } } } }
         item { Row_(stringResource(R.string.set_buffer), buffers.first { it.first == s.buffer }.second) { ask(ctx.getString(R.string.set_buffer), buffers, s.buffer) { v -> set { it.copy(buffer = v) } } } }
         if (UiEnv.pipSupported) item { Toggle(stringResource(R.string.set_auto_pip), s.autoPip) { v -> set { it.copy(autoPip = v) } } }
         item { Toggle(stringResource(R.string.set_auto_next), s.autoNext) { v -> set { it.copy(autoNext = v) } } }
@@ -192,8 +217,7 @@ fun SettingsScreen() {
             }
         }
         item {
-            val shifts = (-12..12).map { it * 30 }.map { it to (if (it > 0) "+$it" else "$it") + " min" }
-            Row_(stringResource(R.string.set_epg_shift), "${s.epgShiftMin} min") { ask(ctx.getString(R.string.set_epg_shift), shifts, s.epgShiftMin) { v -> set { it.copy(epgShiftMin = v) } } }
+            Row_(stringResource(R.string.set_epg_shift), "${s.epgShiftMin} min") { num(ctx.getString(R.string.set_epg_shift), s.epgShiftMin, -720, 720, 15, "min") { v -> set { it.copy(epgShiftMin = v) } } }
         }
 
         item { Header(R.string.set_parental) }
@@ -227,7 +251,7 @@ fun SettingsScreen() {
                 val opts = listOf("accent" to stringResource(R.string.color_accent), "white" to stringResource(R.string.color_white), "amber" to stringResource(R.string.color_amber), "green" to stringResource(R.string.color_green))
                 Row_(stringResource(R.string.set_badge_color), opts.first { it.first == s.badgeColor }.second) { ask(ctx.getString(R.string.set_badge_color), opts, s.badgeColor) { v -> set { it.copy(badgeColor = v) } } }
             }
-            item { Row_(stringResource(R.string.set_info_opacity), "${s.badgeOpacity}%") { ask(ctx.getString(R.string.set_info_opacity), listOf(40, 60, 85, 100).map { it to "$it%" }, s.badgeOpacity) { v -> set { it.copy(badgeOpacity = v) } } } }
+            item { Row_(stringResource(R.string.set_info_opacity), "${s.badgeOpacity}%") { num(ctx.getString(R.string.set_info_opacity), s.badgeOpacity, 10, 100, 5, "%", presets = listOf(40, 60, 85, 100)) { v -> set { it.copy(badgeOpacity = v) } } } }
         }
         item {
             val opts = listOf("auto" to stringResource(R.string.dns_auto), "system" to stringResource(R.string.dns_system), "cloudflare" to "Cloudflare (1.1.1.1)", "google" to "Google (8.8.8.8)", "quad9" to "Quad9 (9.9.9.9)")
@@ -237,7 +261,7 @@ fun SettingsScreen() {
             val n = acc?.let { Prefs.custom(it.id).hidden.size } ?: 0
             Row_(stringResource(R.string.set_hidden, n), stringResource(R.string.set_unhide_all)) { if (n > 0) confirm = ctx.getString(R.string.set_unhide_all) to { acc?.let { Prefs.unhideAll(it.id) } } }
         }
-        item { Row_(stringResource(R.string.set_refresh_hours), "${s.refreshHours} h") { ask(ctx.getString(R.string.set_refresh_hours), listOf(1, 3, 6, 12, 24).map { it to "$it h" }, s.refreshHours) { v -> set { it.copy(refreshHours = v) } } } }
+        item { Row_(stringResource(R.string.set_refresh_hours), "${s.refreshHours} h") { num(ctx.getString(R.string.set_refresh_hours), s.refreshHours, 1, 72, 1, "h", presets = listOf(1, 3, 6, 12, 24)) { v -> set { it.copy(refreshHours = v) } } } }
         item {
             Row_(stringResource(R.string.set_clear_history), "") {
                 confirm = ctx.getString(R.string.set_clear_history) to {
@@ -272,7 +296,7 @@ fun SettingsScreen() {
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            item { Row_(stringResource(R.string.sync_gh_repo), s.ghRepo.ifBlank { "—" }) { textEdit = Triple(ctx.getString(R.string.sync_gh_repo), s.ghRepo.ifBlank { "Moh-F/FA-IPTV-sync" }) { t -> set { it.copy(ghRepo = t.trim()) } } } }
+            item { Row_(stringResource(R.string.sync_gh_repo), s.ghRepo.ifBlank { "—" }) { textEdit = Triple(ctx.getString(R.string.sync_gh_repo), s.ghRepo.ifBlank { "Moh-F/FA-IPTV-sync" }) { t -> set { it.copy(ghRepo = Sync.repoName(t)) } } } }
             item { Row_(stringResource(R.string.sync_gh_token), if (s.ghToken.isBlank()) "—" else "••••" + s.ghToken.takeLast(4)) { textEdit = Triple(ctx.getString(R.string.sync_gh_token), s.ghToken) { t -> set { it.copy(ghToken = t.trim()) } } } }
             item {
                 val last = if (Sync.lastSync > 0) fmtDay(Sync.lastSync) + " " + fmtTime(Sync.lastSync) else "—"
@@ -323,13 +347,14 @@ fun SettingsScreen() {
         }
     }
 
+    numEdit?.let { r -> NumberDialog(r) { numEdit = null } }
     choice?.let { c -> ChoiceDialog(c.title, c.options, c.selected, onDismiss = { choice = null }) { v -> choice = null; c.pick(v) } }
     textEdit?.let { (title, initial, save) ->
         var t by remember { mutableStateOf(initial) }
         AlertDialog(
             onDismissRequest = { textEdit = null },
             title = { Text(title) },
-            text = { QrTextField(t, { t = it }, Modifier.fillMaxWidth()) },
+            text = { QrTextField(t, { t = it }, Modifier.fillMaxWidth(), singleLine = true, title = title, keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { save(t); textEdit = null })) },
             confirmButton = { TextButton(onClick = { save(t); textEdit = null }) { Text(stringResource(R.string.action_save)) } },
             dismissButton = { TextButton(onClick = { textEdit = null }) { Text(stringResource(R.string.action_cancel)) } },
         )

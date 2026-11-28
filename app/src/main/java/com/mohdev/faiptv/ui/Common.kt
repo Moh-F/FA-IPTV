@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -242,13 +243,18 @@ fun PinDialog(onDismiss: () -> Unit, onOk: () -> Unit, forceCreate: Boolean = fa
 /** Single-choice list dialog. */
 @Composable
 fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onPick: (T) -> Unit) {
+    // the cursor starts on the current choice (not on the first line)
+    val sel = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (sel - 2).coerceAtLeast(0))
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { repeat(5) { kotlinx.coroutines.delay(60); if (runCatching { fr.requestFocus() }.isSuccess) return@LaunchedEffect } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            LazyColumn {
-                items(options) { (v, label) ->
-                    FocusCard(onClick = { onPick(v) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), color = Color.Transparent, zoom = 1f) {
+            LazyColumn(state = list) {
+                itemsIndexed(options) { i, (v, label) ->
+                    FocusCard(onClick = { onPick(v) }, Modifier.fillMaxWidth().padding(vertical = 2.dp).then(if (i == sel) Modifier.focusRequester(fr) else Modifier), color = Color.Transparent, zoom = 1f) {
                         Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = v == selected, onClick = null)
                             Spacer(Modifier.width(8.dp))
@@ -435,6 +441,70 @@ fun MultiChoiceDialog(title: String, options: List<Pair<String, String>>, select
             }
         },
         confirmButton = { TextButton(onClick = { onSave(sel); onDismiss() }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** A number chosen freely: − / + (also ◀ ▶ on the remote, held = fast), quick values, or typed in. */
+data class NumReq(val title: String, val value: Int, val min: Int, val max: Int, val step: Int, val unit: String, val zeroLabel: String? = null, val presets: List<Int> = emptyList(), val pick: (Int) -> Unit)
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun NumberDialog(r: NumReq, onDismiss: () -> Unit) {
+    var v by remember { mutableStateOf(r.value.coerceIn(r.min, r.max)) }
+    var typed by remember { mutableStateOf("") }
+    fun label(x: Int) = if (x == 0 && r.zeroLabel != null) r.zeroLabel else (if (r.min < 0 && x > 0) "+" else "") + "$x ${r.unit}".trim()
+    fun bump(d: Int, fast: Boolean) { v = (v + d * r.step * (if (fast) 5 else 1)).coerceIn(r.min, r.max) }
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { repeat(5) { kotlinx.coroutines.delay(60); if (runCatching { fr.requestFocus() }.isSuccess) return@LaunchedEffect } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(r.title) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FocusCard(onClick = { bump(-1, false) }, onLongClick = { bump(-1, true) }, shape = androidx.compose.foundation.shape.CircleShape) {
+                        Text("−", fontSize = 28.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
+                    }
+                    var held by remember { mutableStateOf(0) }
+                    FocusCard(
+                        onClick = { r.pick(v); onDismiss() },
+                        modifier = Modifier.padding(horizontal = 12.dp).width(170.dp).focusRequester(fr).onPreviewKeyEvent { e ->
+                            val dir = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+                            if (dir == 0) return@onPreviewKeyEvent false
+                            if (e.type == KeyEventType.KeyDown) { held++; bump(dir, held > 6) } else held = 0
+                            true
+                        },
+                        zoom = 1.05f,
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(label(v), fontSize = 30.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = tabular, maxLines = 1)
+                            Text("◀  ▶", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    FocusCard(onClick = { bump(1, false) }, onLongClick = { bump(1, true) }, shape = androidx.compose.foundation.shape.CircleShape) {
+                        Text("+", fontSize = 28.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
+                    }
+                }
+                androidx.compose.material3.Slider(
+                    value = v.toFloat(), onValueChange = { x -> v = ((x / r.step).toInt() * r.step).coerceIn(r.min, r.max) },
+                    valueRange = r.min.toFloat()..r.max.toFloat(), modifier = Modifier.fillMaxWidth().focusProperties { canFocus = false },
+                )
+                if (r.presets.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                    r.presets.forEach { p ->
+                        FocusCard(onClick = { v = p }, selected = p == v, shape = RoundedCornerShape(16.dp), zoom = 1.05f) {
+                            Text(label(p), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = tabular)
+                        }
+                    }
+                }
+                QrTextField(
+                    typed, { t -> typed = t.filter { it.isDigit() || it == '-' }.take(6); typed.toIntOrNull()?.let { v = it.coerceIn(r.min, r.max) } },
+                    Modifier.fillMaxWidth(), label = { Text("${r.min} … ${r.max} ${r.unit}") }, singleLine = true, title = r.title,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { r.pick(v); onDismiss() }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

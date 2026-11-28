@@ -22,7 +22,10 @@ import java.util.UUID
 data class AppSettings(
     val theme: String = "system",          // system | dark | light
     val palette: String = "navy",          // navy | gold | red
-    val textSize: String = "m",            // m | l | xl
+    val textSize: String = "m",
+    /** place for the sun theme (999 = guess from the time zone) */
+    val sunLat: Double = 999.0,
+    val sunLon: Double = 999.0,            // m | l | xl
     val layout: String = "auto",           // auto | tv | phone
     val player: String = "internal",       // internal | external | ask
     val engine: String = "auto",           // auto (Exo, VLC on failure) | exo | vlc

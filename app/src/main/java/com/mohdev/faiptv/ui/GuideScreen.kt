@@ -54,6 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.runtime.key
+import androidx.compose.foundation.verticalScroll
 import com.mohdev.faiptv.R
 import com.mohdev.faiptv.core.Prefs
 import com.mohdev.faiptv.core.Reminder
@@ -73,7 +76,6 @@ fun ProgrammeActions(acc: Account, ch: Live, p: Programme, onDismiss: () -> Unit
     val now = System.currentTimeMillis()
     val name = Prefs.nameOf(acc.id, "live:${ch.id}", ch.name)
     val archived = p.isPast(now) && (p.hasArchive || (ch.archiveDays > 0 && p.start > now - ch.archiveDays * 86_400_000L))
-    var details by remember { mutableStateOf(false) }
     val actions = mutableListOf<Pair<String, () -> Unit>>()
     if (p.isNow(now)) actions += stringResource(R.string.action_play) to { Nav.liveQueue = emptyList(); Nav.play(ctx, Repo.playLive(acc, ch)) }
     if (archived) actions += stringResource(R.string.epg_catchup) to { Nav.liveQueue = emptyList(); Nav.play(ctx, Repo.playCatchup(acc, ch, p)) }
@@ -88,20 +90,49 @@ fun ProgrammeActions(acc: Account, ch: Live, p: Programme, onDismiss: () -> Unit
         }
     }
     if (p.end > now && !Prefs.isKids) actions += stringResource(R.string.action_record_program) to { scheduleRecording(ctx, acc, ch, p) }
-    if (p.desc.isNotBlank()) actions += stringResource(R.string.action_info) to { details = true }
-    if (details) {
-        AlertDialog(
-            onDismissRequest = { details = false; onDismiss() },
-            title = { Text(p.title) },
-            text = { Text("${fmtDayShort(p.start)} ${fmtTime(p.start)}–${fmtTime(p.end)} · $name\n\n${p.desc}") },
-            confirmButton = { TextButton(onClick = { details = false; onDismiss() }) { Text(stringResource(R.string.action_close)) } },
-        )
-    } else {
-        ActionMenu("${fmtTime(p.start)} · ${p.title}", actions, onDismiss)
-    }
+    ProgrammeDialog(p, name, archived, actions, onDismiss)
+}
+
+/** Everything about one programme (time, length, channel, replay, full description) + what can be done with it. */
+@Composable
+fun ProgrammeDialog(p: Programme, channel: String, archived: Boolean, actions: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { repeat(5) { kotlinx.coroutines.delay(60); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
+    val now = System.currentTimeMillis()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(p.title, maxLines = 3) },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val mins = ((p.end - p.start) / 60_000).toInt()
+                Text("${fmtDayShort(p.start)}  ${fmtTime(p.start)} – ${fmtTime(p.end)}  ·  $mins min", style = tabular, fontWeight = FontWeight.Bold)
+                Text(channel, color = MaterialTheme.colorScheme.primary)
+                when {
+                    p.isNow(now) -> {
+                        val left = ((p.end - now) / 60_000).toInt()
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { ((now - p.start).toFloat() / (p.end - p.start).coerceAtLeast(1)).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(4.dp),
+                        )
+                        Text(stringResource(R.string.epg_left, left), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    archived -> Text("⟲ " + stringResource(R.string.epg_catchup), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(p.desc.ifBlank { stringResource(R.string.epg_no_desc) }, fontSize = 15.sp, lineHeight = 22.sp)
+                Spacer(Modifier.height(4.dp))
+                actions.forEachIndexed { i, (label, action) ->
+                    FocusCard(onClick = { onDismiss(); action() }, modifier = Modifier.fillMaxWidth(), zoom = 1f, focusRequester = if (i == 0) first else null) {
+                        Text(label, Modifier.padding(12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
 }
 
 /** Grid programme guide: channels × time, 2–3 hours visible, shift by one hour. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun GuideScreen(group0: String, wide: Boolean) {
     val acc = Prefs.active ?: return
@@ -114,6 +145,7 @@ fun GuideScreen(group0: String, wide: Boolean) {
     var winStart by remember { mutableLongStateOf(now - now % HALF_HOUR - HALF_HOUR) }
     val winLen = if (wide) 3 * 2 * HALF_HOUR else 2 * 2 * HALF_HOUR
     var action by remember { mutableStateOf<Pair<Live, Programme>?>(null) }
+    var focusedP by remember { mutableStateOf<Pair<Live, Programme>?>(null) }
     val chW = if (wide) 190.dp else 120.dp
 
     Column(
@@ -145,6 +177,25 @@ fun GuideScreen(group0: String, wide: Boolean) {
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(groups, key = { it.id }) { g -> Chip(g.label, g.id == group, { Nav.guarded(g.locked) { group = g.id } }, locked = g.locked) }
         }
+        // the focused programme in full: title and description scroll so everything can be read
+        Column(Modifier.fillMaxWidth().height(86.dp).padding(horizontal = 16.dp, vertical = 4.dp)) {
+            focusedP?.let { (ch, p) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${fmtTime(p.start)} – ${fmtTime(p.end)}", style = tabular, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    key(p) { Text(p.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1200)) }
+                    Spacer(Modifier.width(10.dp))
+                    Text(vis.liveName(ch), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                if (p.desc.isNotBlank()) key(p) {
+                    Text(
+                        p.desc.replace('\n', ' '), fontSize = 14.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2500, velocity = 45.dp),
+                    )
+                }
+                Text(stringResource(R.string.epg_ok_details), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
         // time ruler
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(24.dp)) {
             Spacer(Modifier.width(chW))
@@ -160,15 +211,16 @@ fun GuideScreen(group0: String, wide: Boolean) {
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(channels, key = { it.id }) { ch ->
-                GuideRow(acc, ch, vis.liveName(ch), winStart, winLen, chW) { p -> action = ch to p }
+                GuideRow(acc, ch, vis.liveName(ch), winStart, winLen, chW, onFocus = { p -> focusedP = ch to p }) { p -> action = ch to p }
             }
         }
     }
     action?.let { (ch, p) -> ProgrammeActions(acc, ch, p) { action = null } }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun GuideRow(acc: Account, ch: Live, name: String, winStart: Long, winLen: Long, chW: androidx.compose.ui.unit.Dp, onPick: (Programme) -> Unit) {
+private fun GuideRow(acc: Account, ch: Live, name: String, winStart: Long, winLen: Long, chW: androidx.compose.ui.unit.Dp, onFocus: (Programme) -> Unit, onPick: (Programme) -> Unit) {
     val ctx = LocalContext.current
     var list by remember(ch.id) { mutableStateOf<List<Programme>?>(null) }
     LaunchedEffect(ch.id) { list = Repo.epg(acc, ch, full = true) }
@@ -200,13 +252,17 @@ private fun GuideRow(acc: Account, ch: Live, name: String, winStart: Long, winLe
                     val pw = w * ((e - s).toFloat() / winLen)
                     val live = p.isNow(now)
                     FocusCard(
-                        onClick = { onPick(p) },
+                        onClick = { onPick(p) }, onFocus = { onFocus(p) },
                         modifier = Modifier.offset(x = x).width(pw).fillMaxHeight().padding(horizontal = 1.dp),
                         selected = live, zoom = 1f, shape = RoundedCornerShape(6.dp),
                         color = if (p.isPast(now)) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
+                    ) { focused ->
                         Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
-                            Text(p.title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (live) FontWeight.Bold else FontWeight.Normal)
+                            Text(
+                                p.title, fontSize = 12.sp, maxLines = 1, overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis,
+                                fontWeight = if (live) FontWeight.Bold else FontWeight.Normal,
+                                modifier = if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 600) else Modifier,
+                            )
                             Text(fmtTime(p.start), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular, maxLines = 1)
                         }
                     }
