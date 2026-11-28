@@ -1,8 +1,7 @@
-## FA IPTV 1.6.0
-- Three-column live page with live picture and guide
-- Long names scroll so they can be read
-- Cursor remembers its place between groups and channels
-- New settings layout with main topics
-- Font thickness and width
-- Button names shown on focus
-- Players always left-to-right
+## FA IPTV 1.6.1
+- Fix: crash while moving through settings
+- Cursor memory everywhere, first time at the top
+- Side bar returns to the open page
+- Text scrolls and aligns by its language
+- Live page left-to-right, bigger third column and live picture
+- Player info centred

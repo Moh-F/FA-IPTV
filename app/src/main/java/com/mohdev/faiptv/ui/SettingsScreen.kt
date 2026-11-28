@@ -2,6 +2,15 @@
 
 package com.mohdev.faiptv.ui
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
@@ -18,7 +27,6 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -98,7 +106,7 @@ fun SettingsScreen() {
     fun set(f: (AppSettings) -> AppSettings) = Prefs.update(f)
     var numEdit by remember { mutableStateOf<NumReq?>(null) }
     var sec by rememberSaveable { mutableIntStateOf(0) }
-    val right = remember { androidx.compose.ui.focus.FocusRequester() }
+    val rowFocus = remember { RowFocus() }
     fun num(title: String, value: Int, min: Int, max: Int, step: Int, unit: String, zero: String? = null, presets: List<Int> = emptyList(), pick: (Int) -> Unit) {
         numEdit = NumReq(title, value, min, max, step, unit, zero, presets, pick)
     }
@@ -401,20 +409,34 @@ fun SettingsScreen() {
         }
         if (wide) Row(Modifier.fillMaxSize()) {
             SettingsCats(cats, sec, wide = true, modifier = Modifier.weight(0.34f).fillMaxHeight(), onFocus = { sec = it }) { id ->
-                if (id == -1) Nav.push(Route.Stats) else { sec = id; runCatching { right.requestFocus() } }
+                if (id == -1) Nav.push(Route.Stats) else { sec = id; rowFocus.focusLater(sec) }
             }
-            LazyColumn(
-                Modifier.weight(0.66f).fillMaxHeight().focusRequester(right).focusRestorer(),
-                state = rememberSaveable(sec, saver = androidx.compose.foundation.lazy.LazyListState.Saver) { androidx.compose.foundation.lazy.LazyListState() },
-                contentPadding = PaddingValues(16.dp), content = body,
-            )
+            // own list per topic; entering it lands on the first setting, later on the last one used in this topic
+            key(sec) {
+                val st = rememberSaveable(sec, saver = androidx.compose.foundation.lazy.LazyListState.Saver) { androidx.compose.foundation.lazy.LazyListState() }
+                LaunchedEffect(rowFocus.openTick) {
+                    if (!rowFocus.pending) return@LaunchedEffect
+                    kotlinx.coroutines.delay(150)
+                    rowFocus.pending = false
+                    rowFocus.target(sec)?.let { runCatching { it.requestFocus() } }
+                }
+                androidx.compose.runtime.CompositionLocalProvider(LocalRowFocus provides rowFocus.forSection(sec)) {
+                    LazyColumn(
+                        Modifier.weight(0.66f).fillMaxHeight().onGloballyPositioned { rowFocus.top = it.positionInRoot().y }
+                            .focusProperties { enter = { rowFocus.enter(sec) } }.focusGroup(),
+                        state = st, contentPadding = PaddingValues(16.dp), content = body,
+                    )
+                }
+            }
         } else if (sec == 0) {
             SettingsCats(cats, sec, wide = false, modifier = Modifier.fillMaxSize(), onFocus = {}) { id -> if (id == -1) Nav.push(Route.Stats) else sec = id }
         } else {
             androidx.activity.compose.BackHandler { sec = 0 }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
-                item { TextButton(onClick = { sec = 0 }) { Text("← " + stringResource(R.string.nav_settings)) } }
-                body()
+            androidx.compose.runtime.CompositionLocalProvider(LocalRowFocus provides rowFocus.forSection(sec)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+                    item { TextButton(onClick = { sec = 0 }) { Text("← " + stringResource(R.string.nav_settings)) } }
+                    body()
+                }
             }
         }
     }
@@ -476,7 +498,7 @@ private fun Header(res: Int) {
 
 @Composable
 private fun Row_(title: String, value: String, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp), zoom = 1.01f) {
+    FocusCard(onClick = onClick, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title), zoom = 1.01f) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f))
             if (value.isNotBlank()) {
@@ -489,7 +511,7 @@ private fun Row_(title: String, value: String, onClick: () -> Unit) {
 
 @Composable
 private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    FocusCard(onClick = { onChange(!checked) }, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp), zoom = 1.01f) {
+    FocusCard(onClick = { onChange(!checked) }, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title), zoom = 1.01f) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, Modifier.weight(1f))
             Switch(checked = checked, onCheckedChange = null)
@@ -520,13 +542,16 @@ private fun SettingsCats(
     cats: List<Triple<Int, androidx.compose.ui.graphics.vector.ImageVector, String>>, sec: Int, wide: Boolean,
     modifier: Modifier, onFocus: (Int) -> Unit, onOpen: (Int) -> Unit,
 ) {
-    LazyColumn(modifier.focusRestorer(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val state = rememberLazyListState()
+    val itemFocus = remember { ItemFocus() }
+    LaunchedEffect(Unit) { itemFocus.last = sec.takeIf { it != 0 } }
+    LazyColumn(modifier.enterAtFirstVisible(state, itemFocus), state = state, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Text(stringResource(R.string.nav_settings), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)) }
         items(cats, key = { it.first }) { (id, icon, hint) ->
             val on = wide && id == sec
             FocusCard(
                 onClick = { onOpen(id) }, onFocus = { if (id != -1) onFocus(id) },
-                modifier = Modifier.fillMaxWidth(), selected = on, zoom = 1.02f,
+                modifier = Modifier.fillMaxWidth(), selected = on, zoom = 1.02f, focusRequester = itemFocus.req(id),
                 color = if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -541,4 +566,46 @@ private fun SettingsCats(
             }
         }
     }
+}
+
+
+/**
+ * Cursor memory for the settings rows (they have no list keys): each row registers itself by its title.
+ * Entering a topic lands on the row used last in it, otherwise on the top visible row.
+ */
+class RowFocus {
+    class Entry(val fr: androidx.compose.ui.focus.FocusRequester) { var y = 0f; var placed = false }
+    private val rows = HashMap<String, Entry>()
+    private val lastBySec = HashMap<Int, String>()
+    var top = 0f
+    private var sec = 0
+    var pending = false
+
+    fun forSection(s: Int): RowFocus { sec = s; return this }
+    fun entry(title: String) = rows.getOrPut(title) { Entry(androidx.compose.ui.focus.FocusRequester()) }
+    fun drop(title: String) { rows[title]?.placed = false }
+    fun focused(title: String) { lastBySec[sec] = title }
+
+    fun target(s: Int): androidx.compose.ui.focus.FocusRequester? {
+        lastBySec[s]?.let { rows[it] }?.takeIf { it.placed && it.y >= top - 4 }?.let { return it.fr }
+        return rows.values.filter { it.placed && it.y >= top - 4 }.minByOrNull { it.y }?.fr
+    }
+
+    fun enter(s: Int): androidx.compose.ui.focus.FocusRequester = target(s) ?: androidx.compose.ui.focus.FocusRequester.Default
+
+    /** after a click on a topic: move into it once its rows are on screen */
+    var openTick by androidx.compose.runtime.mutableIntStateOf(0)
+    fun focusLater(s: Int) { sec = s; pending = true; openTick++ }
+}
+
+val LocalRowFocus = androidx.compose.runtime.staticCompositionLocalOf<RowFocus?> { null }
+
+@Composable
+private fun Modifier.rowFocus(title: String): Modifier {
+    val reg = LocalRowFocus.current ?: return this
+    val e = remember(title) { reg.entry(title) }
+    DisposableEffect(title) { onDispose { reg.drop(title) } }
+    return this.focusRequester(e.fr)
+        .onGloballyPositioned { e.y = it.positionInRoot().y; e.placed = true }
+        .onFocusChanged { if (it.isFocused) reg.focused(title) }
 }

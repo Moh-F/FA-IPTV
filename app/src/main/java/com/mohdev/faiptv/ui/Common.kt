@@ -111,7 +111,7 @@ fun FocusCard(
             .onFocusChanged {
                 if (it.isFocused != focused) {
                     focused = it.isFocused
-                    if (it.isFocused) onFocus?.invoke()
+                    if (it.isFocused) { focusRequester?.let { fr -> ItemFocus.focused(fr) }; onFocus?.invoke() }
                 }
             }
             .onPreviewKeyEvent { e ->
@@ -289,7 +289,13 @@ fun ConfirmDialog(text: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
 /** Per-item focus requesters for lazy lists, so focus can enter a list at the first fully visible item. */
 class ItemFocus {
     private val map = HashMap<Any, FocusRequester>()
-    fun req(key: Any): FocusRequester = map.getOrPut(key) { FocusRequester() }
+    fun req(key: Any): FocusRequester = map.getOrPut(key) { FocusRequester().also { owner[it] = this to key } }
+
+    companion object {
+        /** focus requester → its list and key: a focused card tells its list "I was the last one" */
+        internal val owner = java.util.WeakHashMap<FocusRequester, Pair<ItemFocus, Any>>()
+        fun focused(fr: FocusRequester) { owner[fr]?.let { (f, k) -> f.last = k } }
+    }
     fun has(key: Any) = map.containsKey(key)
     /** item that had the focus last: coming back into the list lands there again (if visible) */
     var last: Any? = null
@@ -547,17 +553,37 @@ fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
     }
 }
 
-/** Text that scrolls when it does not fit and [active] (focused): every name can be read completely. */
+/** Direction of a text from its first letter: Arabic / Hebrew / Persian → right-to-left, everything else left-to-right. */
+fun textDir(text: String): androidx.compose.ui.unit.LayoutDirection {
+    for (c in text) {
+        when (Character.getDirectionality(c)) {
+            Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return androidx.compose.ui.unit.LayoutDirection.Rtl
+            Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return androidx.compose.ui.unit.LayoutDirection.Ltr
+        }
+    }
+    return androidx.compose.ui.unit.LayoutDirection.Ltr
+}
+
+/**
+ * Text that scrolls when it does not fit and [active] (focused): every name can be read completely.
+ * Follows the language of the text itself: English starts on the left and runs to the left, Arabic starts on the right
+ * and runs to the right. [fill] = take the full width so the alignment (left / right) is visible.
+ */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun MarqueeText(
     text: String, active: Boolean, modifier: Modifier = Modifier, color: Color = Color.Unspecified,
     fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     fontWeight: androidx.compose.ui.text.font.FontWeight? = null, style: androidx.compose.ui.text.TextStyle = androidx.compose.material3.LocalTextStyle.current,
+    fill: Boolean = false, center: Boolean = false,
 ) {
-    Text(
-        text, color = color, fontSize = fontSize, fontWeight = fontWeight, style = style, maxLines = 1,
-        overflow = if (active) androidx.compose.ui.text.style.TextOverflow.Clip else androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        modifier = modifier.then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 700, repeatDelayMillis = 1500) else Modifier),
-    )
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides textDir(text)) {
+        Text(
+            text, color = color, fontSize = fontSize, fontWeight = fontWeight, maxLines = 1,
+            style = style.copy(textAlign = if (center) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start),
+            overflow = if (active) androidx.compose.ui.text.style.TextOverflow.Clip else androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = modifier.then(if (fill) Modifier.fillMaxWidth() else Modifier)
+                .then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 700, repeatDelayMillis = 1500) else Modifier),
+        )
+    }
 }

@@ -124,6 +124,18 @@ private fun VodBrowser(wide: Boolean, kind: String, cats: List<Category>, all: L
 
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val gridFocus = remember { ItemFocus() }
+    // another group: start at the top, or where the cursor was the last time in this group
+    val gridPos = remember { HashMap<String, Any>() }
+    var shownCat by remember { mutableStateOf(cat) }
+    LaunchedEffect(cat) {
+        if (shownCat == cat) return@LaunchedEffect
+        gridFocus.last?.let { gridPos[shownCat] = it }
+        shownCat = cat
+        val back = gridPos[cat]
+        val idx = back?.let { k -> shown.indexOfFirst { it.id == k } } ?: -1
+        gridFocus.last = if (idx >= 0) back else null
+        gridState.scrollToItem(if (idx > 4) idx - 4 else 0)
+    }
     val grid: @Composable (Modifier) -> Unit = { mod ->
         if (shown.isEmpty()) Box(mod) { EmptyBox(stringResource(R.string.empty_list)) }
         else LazyVerticalGrid(

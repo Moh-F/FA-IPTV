@@ -1,5 +1,9 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.mohdev.faiptv.ui
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -335,7 +339,9 @@ private val railItems = listOf(
 private fun Rail(focus: FocusRequester) {
     val selIdx = railItems.indexOfFirst { it.tab == Nav.tab }.coerceAtLeast(0)
     Column(
+        // coming back from a page, the cursor lands on that page's own entry (e.g. Settings), not on the nearest one
         Modifier.fillMaxHeight().width(96.dp).background(MaterialTheme.colorScheme.surface)
+            .focusProperties { enter = { focus } }.focusGroup()
             .verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),

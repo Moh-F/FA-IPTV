@@ -697,8 +697,9 @@ private fun InfoBar(
                 }
                 Spacer(Modifier.width((12 * scale).dp))
             }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            // texts in the middle of the bar (centred)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     if (!catchup && ch != null) {
                         Text(
                             stringResource(R.string.player_live), color = Color.White, fontSize = (10 * scale).sp, fontWeight = FontWeight.Bold,
@@ -706,10 +707,10 @@ private fun InfoBar(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    com.mohdev.faiptv.ui.MarqueeText(title, true, color = Color.White, fontSize = (20 * scale).sp, fontWeight = FontWeight.Bold)
+                    com.mohdev.faiptv.ui.MarqueeText(title, true, color = Color.White, fontSize = (20 * scale).sp, fontWeight = FontWeight.Bold, center = true)
                 }
                 val line = now?.let { "${fmtTime(it.start)}–${fmtTime(it.end)}  ${it.title}" } ?: sub
-                com.mohdev.faiptv.ui.MarqueeText(line.ifBlank { " " }, true, color = Color(0xFFE2E8F0), fontSize = (14 * scale).sp)
+                com.mohdev.faiptv.ui.MarqueeText(line.ifBlank { " " }, true, color = Color(0xFFE2E8F0), fontSize = (14 * scale).sp, center = true)
                 val t = System.currentTimeMillis()
                 LinearProgressIndicator(
                     progress = { now?.let { p -> ((t - p.start).toFloat() / (p.end - p.start).coerceAtLeast(1)).coerceIn(0f, 1f) } ?: 0f },
@@ -719,6 +720,7 @@ private fun InfoBar(
                 Text(
                     next?.let { "${stringResource(R.string.epg_next)}: ${fmtTime(it.start)}  ${it.title}" } ?: " ",
                     color = Color(0xFFCBD5E1), fontSize = (12 * scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
             com.mohdev.faiptv.ui.ClockView(Color.White, 18 * scale)
@@ -742,7 +744,7 @@ private fun InfoBar(
                 add(engine to 76)
                 if (stats.dropped > 0) add("⚠ ${stats.dropped}" to 56)
             }
-            Row(Modifier.padding(top = (8 * scale).dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = (8 * scale).dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
                 chips.forEach { (text, w) ->
                     Box(
                         Modifier.width((w * scale).dp).clip(RoundedCornerShape(6.dp)).background(Color(0x33FFFFFF)).padding(vertical = 2.dp),

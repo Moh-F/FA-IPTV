@@ -213,7 +213,7 @@ fun LiveScreen(wide: Boolean) {
                             Icon(Icons.Default.Lock, null, Modifier.size(14.dp), tint = Brand.Amber); Spacer(Modifier.width(6.dp))
                         }
                         MarqueeText(
-                            g.label, it, Modifier.weight(1f), fontSize = 14.sp,
+                            g.label, it, Modifier.weight(1f), fontSize = 14.sp, fill = true,
                             color = if (cat == g.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                         if (g.count > 0) Text("  ${g.count}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular)
@@ -236,18 +236,22 @@ fun LiveScreen(wide: Boolean) {
     }
 
     if (wide) {
-        // three columns: groups 30 % · channels 40 % · picture + programme 30 %
-        Row(Modifier.fillMaxSize()) {
-            catColumn(Modifier.weight(0.3f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer))
-            channelList(Modifier.weight(0.4f))
-            Column(Modifier.weight(0.3f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)) {
-                if (Prefs.s.livePreview) {
-                    val ch = focused.value ?: channels.firstOrNull()
-                    Box(Modifier.fillMaxWidth().padding(8.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Color.Black)) {
-                        if (ch != null) com.mohdev.faiptv.player.LivePreview(acc, ch) { play(ch) }
+        // three columns, always left to right: groups 30 % · channels 30 % · picture (upper half) + programme (lower half) 40 %
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxSize()) {
+                catColumn(Modifier.weight(0.3f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer))
+                channelList(Modifier.weight(0.3f))
+                Column(Modifier.weight(0.4f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)) {
+                    if (Prefs.s.livePreview) {
+                        val ch = focused.value ?: channels.firstOrNull()
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black)) {
+                                if (ch != null) com.mohdev.faiptv.player.LivePreview(acc, ch) { play(ch) }
+                            }
+                        }
                     }
+                    Box(Modifier.weight(1f).fillMaxWidth()) { EpgHolder(acc, focused, channels.firstOrNull(), ::play) }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) { EpgHolder(acc, focused, channels.firstOrNull(), ::play) }
             }
         }
     } else {
@@ -409,9 +413,9 @@ private fun ChannelList(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        MarqueeText(vis.liveName(ch), hasFocus, fontWeight = FontWeight.Medium)
+                        MarqueeText(vis.liveName(ch), hasFocus, fontWeight = FontWeight.Medium, fill = true)
                         Repo.nowTitle(ch)?.let {
-                            MarqueeText(it, hasFocus, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            MarqueeText(it, hasFocus, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fill = true)
                         }
                     }
                     if (isMoving) {
@@ -451,7 +455,7 @@ fun EpgPane(acc: Account, ch: Live, title: String, onPlayLive: () -> Unit) {
             }
             Spacer(Modifier.width(10.dp))
             Column {
-                MarqueeText(title, true, fontWeight = FontWeight.Bold)
+                MarqueeText(title, true, fontWeight = FontWeight.Bold, fill = true)
                 if (ch.archiveDays > 0) Text(stringResource(R.string.epg_archive_days, ch.archiveDays), fontSize = 12.sp, color = Brand.Cyan)
             }
         }
@@ -497,8 +501,8 @@ fun EpgPane(acc: Account, ch: Live, title: String, onPlayLive: () -> Unit) {
                                             future -> Badge("●REC", recColor)
                                         }
                                     }
-                                    MarqueeText(p.title, f, fontWeight = if (live) FontWeight.Bold else FontWeight.Normal)
-                                    if (live && p.desc.isNotBlank()) Text(p.desc, fontSize = 12.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    MarqueeText(p.title, f, fontWeight = if (live) FontWeight.Bold else FontWeight.Normal, fill = true)
+                                    if (live && p.desc.isNotBlank()) Text(p.desc, Modifier.fillMaxWidth(), fontSize = 12.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
