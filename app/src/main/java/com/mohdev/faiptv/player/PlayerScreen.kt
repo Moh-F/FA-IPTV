@@ -64,7 +64,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -164,8 +163,16 @@ private fun engineFor(req: PlayRequest): String = when (Prefs.s.engine) {
     else -> if (req.key in Prefs.s.vlcKeys) "vlc" else "exo"
 }
 
+/** Players always run left-to-right (channel names, seek bar, buttons), also with Arabic UI. */
 @Composable
 fun PlayerScreen(req: PlayRequest) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        PlayerContent(req)
+    }
+}
+
+@Composable
+private fun PlayerContent(req: PlayRequest) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val cur by rememberUpdatedState(req)
@@ -699,10 +706,10 @@ private fun InfoBar(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(title, color = Color.White, fontSize = (20 * scale).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    com.mohdev.faiptv.ui.MarqueeText(title, true, color = Color.White, fontSize = (20 * scale).sp, fontWeight = FontWeight.Bold)
                 }
                 val line = now?.let { "${fmtTime(it.start)}–${fmtTime(it.end)}  ${it.title}" } ?: sub
-                Text(line.ifBlank { " " }, color = Color(0xFFE2E8F0), fontSize = (14 * scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                com.mohdev.faiptv.ui.MarqueeText(line.ifBlank { " " }, true, color = Color(0xFFE2E8F0), fontSize = (14 * scale).sp)
                 val t = System.currentTimeMillis()
                 LinearProgressIndicator(
                     progress = { now?.let { p -> ((t - p.start).toFloat() / (p.end - p.start).coerceAtLeast(1)).coerceIn(0f, 1f) } ?: 0f },
@@ -780,10 +787,9 @@ private fun ChannelOverlay(vis: Vis, currentId: String?, opacity: Float, poke: (
                 FocusCard(
                     onClick = { group = g.id; poke() }, onFocus = poke, modifier = Modifier.fillMaxWidth(),
                     selected = g.id == group, color = Color.Transparent, zoom = 1f, focusRequester = gFocus.req(g.id),
-                ) {
-                    Text(
-                        g.label, color = if (g.id == group) Brand.Cyan else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontSize = 13.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                ) { gf ->
+                    com.mohdev.faiptv.ui.MarqueeText(
+                        g.label, gf, Modifier.padding(horizontal = 10.dp, vertical = 9.dp), color = if (g.id == group) Brand.Cyan else Color.White, fontSize = 13.sp,
                     )
                 }
             }
@@ -796,16 +802,16 @@ private fun ChannelOverlay(vis: Vis, currentId: String?, opacity: Float, poke: (
                 FocusCard(
                     onClick = { onPick(ch, channels, group) }, onFocus = poke, modifier = Modifier.fillMaxWidth(),
                     selected = ch.id == currentId, color = Color.Transparent, zoom = 1f, focusRequester = chFocus.req(ch.id),
-                ) {
+                ) { cf ->
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (ch.num > 0) ch.num.toString() else "", color = Color(0xFF9FB0C8), fontSize = 12.sp, modifier = Modifier.width(36.dp))
+                        Text(if (ch.num > 0) ch.num.toString() else "", color = Color(0xFFCBD5E1), fontSize = 12.sp, modifier = Modifier.width(36.dp), style = com.mohdev.faiptv.ui.tabular)
                         Box(Modifier.size(width = 48.dp, height = 30.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x22FFFFFF))) {
                             NetImage(ch.logo, Modifier.fillMaxSize().padding(2.dp), ContentScale.Fit, fallback = ch.name)
                         }
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text(vis.liveName(ch), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
-                            Repo.nowTitle(ch)?.let { Text(it, color = Color(0xFF9FB0C8), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            com.mohdev.faiptv.ui.MarqueeText(vis.liveName(ch), cf, color = Color.White, fontSize = 14.sp)
+                            Repo.nowTitle(ch)?.let { com.mohdev.faiptv.ui.MarqueeText(it, cf, color = Color(0xFFCBD5E1), fontSize = 11.sp) }
                         }
                     }
                 }
@@ -899,7 +905,7 @@ private fun CtlButton(
     var focused by remember { mutableStateOf(false) }
     // fixed width: the label under the focused button must not push the other buttons around
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(if (big) 76.dp else 64.dp)) {
-        IconButton(
+        androidx.compose.material3.IconButton(
             onClick = { poke(); onClick() },
             modifier = Modifier
                 .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
@@ -910,10 +916,10 @@ private fun CtlButton(
         ) {
             Icon(icon, desc, tint = if (focused) Color.Black else tint, modifier = Modifier.size(if (big) 34.dp else 24.dp))
         }
-        Text(
-            if (label && focused) desc else " ", color = Color.White, fontSize = 11.sp, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
+        // the name of the button always appears while it has the focus (scrolls if long)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            com.mohdev.faiptv.ui.MarqueeText(if (focused && (label || Prefs.s.showTips)) desc else " ", focused, color = Color.White, fontSize = 11.sp)
+        }
     }
 }
 

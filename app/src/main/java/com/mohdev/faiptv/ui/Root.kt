@@ -340,7 +340,7 @@ private fun Rail(focus: FocusRequester) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        FocusCard(onClick = { Nav.pickProfile = true }, shape = androidx.compose.foundation.shape.CircleShape, color = Color.Transparent) {
+        FocusCard(onClick = { Nav.pickProfile = true }, shape = androidx.compose.foundation.shape.CircleShape, color = Color.Transparent, tip = stringResource(R.string.profile_switch)) {
             Avatar(Prefs.profile, 44.dp)
         }
         Text(profileName(Prefs.profile), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -356,8 +356,8 @@ private fun Rail(focus: FocusRequester) {
             ) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(item.icon, null, tint = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        stringResource(item.label), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    MarqueeText(
+                        stringResource(item.label), it, fontSize = 11.sp,
                         color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

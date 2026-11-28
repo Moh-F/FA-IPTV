@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,6 +94,8 @@ fun FocusCard(
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     focusRequester: FocusRequester? = null,
     zoom: Float = 1.03f,
+    /** name shown under the card while focused (for icon-only buttons) */
+    tip: String? = null,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -120,7 +124,10 @@ fun FocusCard(
                 }
             }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    ) { content(focused) }
+    ) {
+        content(focused)
+        if (focused && tip != null) Tip(tip)
+    }
 }
 
 @Composable
@@ -284,6 +291,8 @@ class ItemFocus {
     private val map = HashMap<Any, FocusRequester>()
     fun req(key: Any): FocusRequester = map.getOrPut(key) { FocusRequester() }
     fun has(key: Any) = map.containsKey(key)
+    /** item that had the focus last: coming back into the list lands there again (if visible) */
+    var last: Any? = null
 }
 
 /** When the remote moves focus into this list from outside, land on the first fully visible item (not the one opposite). */
@@ -292,7 +301,8 @@ fun Modifier.enterAtFirstVisible(state: androidx.compose.foundation.lazy.LazyLis
     this.focusProperties {
         enter = {
             val info = state.layoutInfo.visibleItemsInfo
-            val k = (info.firstOrNull { it.offset >= state.layoutInfo.viewportStartOffset } ?: info.firstOrNull())?.key
+            val back = items.last?.takeIf { l -> info.any { it.key == l } }
+            val k = back ?: (info.firstOrNull { it.offset >= state.layoutInfo.viewportStartOffset } ?: info.firstOrNull())?.key
             if (k != null && items.has(k)) items.req(k) else FocusRequester.Default
         }
     }.focusGroup()
@@ -302,7 +312,8 @@ fun Modifier.enterAtFirstVisible(state: androidx.compose.foundation.lazy.grid.La
     this.focusProperties {
         enter = {
             val info = state.layoutInfo.visibleItemsInfo
-            val k = (info.firstOrNull { it.offset.y >= state.layoutInfo.viewportStartOffset } ?: info.firstOrNull())?.key
+            val back = items.last?.takeIf { l -> info.any { it.key == l } }
+            val k = back ?: (info.firstOrNull { it.offset.y >= state.layoutInfo.viewportStartOffset } ?: info.firstOrNull())?.key
             if (k != null && items.has(k)) items.req(k) else FocusRequester.Default
         }
     }.focusGroup()
@@ -506,5 +517,47 @@ fun NumberDialog(r: NumReq, onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = { r.pick(v); onDismiss() }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Small label under a focused button saying what it does. */
+@Composable
+fun Tip(text: String, below: Boolean = true) {
+    if (!Prefs.s.showTips || text.isBlank()) return
+    val dy = with(androidx.compose.ui.platform.LocalDensity.current) { (if (below) 6.dp else (-6).dp).roundToPx() }
+    androidx.compose.ui.window.Popup(
+        alignment = if (below) Alignment.BottomCenter else Alignment.TopCenter,
+        offset = androidx.compose.ui.unit.IntOffset(0, dy),
+        properties = androidx.compose.ui.window.PopupProperties(focusable = false, clippingEnabled = false),
+    ) {
+        Box(
+            Modifier.offset(y = if (below) 30.dp else (-30).dp).clip(RoundedCornerShape(6.dp)).background(Color(0xEE0B1220))
+                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+        ) { Text(text, color = Color.White, fontSize = 12.sp, maxLines = 1) }
+    }
+}
+
+/** Icon button that shows its name while focused (same use as material3 IconButton, plus [tip]). */
+@Composable
+fun IconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tip: String? = null, content: @Composable () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box {
+        androidx.compose.material3.IconButton(onClick, modifier.onFocusChanged { focused = it.isFocused }, enabled, content = content)
+        if (focused && tip != null) Tip(tip)
+    }
+}
+
+/** Text that scrolls when it does not fit and [active] (focused): every name can be read completely. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun MarqueeText(
+    text: String, active: Boolean, modifier: Modifier = Modifier, color: Color = Color.Unspecified,
+    fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    fontWeight: androidx.compose.ui.text.font.FontWeight? = null, style: androidx.compose.ui.text.TextStyle = androidx.compose.material3.LocalTextStyle.current,
+) {
+    Text(
+        text, color = color, fontSize = fontSize, fontWeight = fontWeight, style = style, maxLines = 1,
+        overflow = if (active) androidx.compose.ui.text.style.TextOverflow.Clip else androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        modifier = modifier.then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 700, repeatDelayMillis = 1500) else Modifier),
     )
 }

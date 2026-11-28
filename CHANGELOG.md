@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0
+- Live page in three columns: groups 30 % · channels 40 % · live picture of the focused channel + programme 30 % (picture starts after 0.8 s rest, sound optional)
+- Long names scroll (marquee) while focused: groups, channels, now-playing, movies, series, episodes, rail, in-player lists, info bar
+- Cursor memory: entering the channel list goes to its top (new group) or back to where it was in that group; coming back to the groups lands on the current group
+- Settings rebuilt: main topics with icon and hint on the left, their settings on the right (phone: topics first, then the page)
+- Font thickness (light … bold) and width (narrow / normal / wide)
+- Every button shows its name while focused (can be turned off)
+- Players always left-to-right (also with Arabic UI)
+
 ## 1.5.0
 - Settings lists open with the cursor on the current choice
 - New palettes: high contrast, graphite grey, ocean, forest green, night purple; brighter secondary text in all palettes

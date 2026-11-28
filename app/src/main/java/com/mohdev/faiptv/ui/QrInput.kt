@@ -85,7 +85,7 @@ fun QrTextField(
             label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
             visualTransformation = visualTransformation, keyboardOptions = kb, keyboardActions = actions, singleLine = singleLine,
         )
-        FocusCard(onClick = { qr = true }, modifier = Modifier.padding(start = 6.dp), shape = RoundedCornerShape(10.dp), zoom = 1.08f) {
+        FocusCard(onClick = { qr = true }, modifier = Modifier.padding(start = 6.dp), shape = RoundedCornerShape(10.dp), zoom = 1.08f, tip = stringResource(R.string.qr_input)) {
             Icon(Icons.Default.QrCode2, stringResource(R.string.qr_input), Modifier.padding(10.dp).size(28.dp), tint = MaterialTheme.colorScheme.primary)
         }
     }

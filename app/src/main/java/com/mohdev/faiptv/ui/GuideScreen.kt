@@ -27,7 +27,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -159,18 +158,18 @@ fun GuideScreen(group0: String, wide: Boolean) {
         },
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { Nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_close)) }
+            IconButton(onClick = { Nav.pop() }, tip = stringResource(R.string.action_close)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_close)) }
             Text(stringResource(R.string.guide), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(16.dp))
             Text(fmtDay(winStart), color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular)
             Spacer(Modifier.weight(1f))
-            FocusCard(onClick = { winStart -= 2 * HALF_HOUR }, color = Color.Transparent) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, Modifier.padding(8.dp)) }
+            FocusCard(onClick = { winStart -= 2 * HALF_HOUR }, color = Color.Transparent, tip = stringResource(R.string.guide_earlier)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, Modifier.padding(8.dp)) }
             FocusCard(onClick = { val n = System.currentTimeMillis(); winStart = n - n % HALF_HOUR - HALF_HOUR }, color = Color.Transparent) {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.epg_now))
                 }
             }
-            FocusCard(onClick = { winStart += 2 * HALF_HOUR }, color = Color.Transparent) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.padding(8.dp)) }
+            FocusCard(onClick = { winStart += 2 * HALF_HOUR }, color = Color.Transparent, tip = stringResource(R.string.guide_later)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.padding(8.dp)) }
             Spacer(Modifier.width(8.dp))
             ClockView(MaterialTheme.colorScheme.onBackground, 16f)
         }

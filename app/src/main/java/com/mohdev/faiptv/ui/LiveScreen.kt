@@ -1,5 +1,6 @@
 package com.mohdev.faiptv.ui
 
+import androidx.compose.foundation.layout.aspectRatio
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -183,9 +183,14 @@ fun LiveScreen(wide: Boolean) {
         else if (!g.id.startsWith("*")) Prefs.move(acc.id, "cats:live", vis.liveCats.map { it.id }, g.id, delta)
     }
 
+    // where the cursor was in each group (coming back to a group returns there)
+    val groupPos = remember { HashMap<String, String>() }
+    val catState = rememberLazyListState()
+    val catFocus = remember { ItemFocus() }
     val catColumn: @Composable (Modifier) -> Unit = { mod ->
-        val state = rememberLazyListState()
-        val itemFocus = remember { ItemFocus() }
+        val state = catState
+        val itemFocus = catFocus
+        LaunchedEffect(Unit) { itemFocus.last = cat }
         val movingCat = moving?.takeIf { it.scope == "cats" }
         LazyColumn(
             mod.enterAtFirstVisible(state, itemFocus).moveKeys(movingCat) { d ->
@@ -198,6 +203,7 @@ fun LiveScreen(wide: Boolean) {
                 FocusCard(
                     onClick = { if (moving != null) moving = null else pick(g) },
                     onLongClick = if ((g.id.startsWith("*") && !g.isList) || vis.kids) null else ({ catMenu = g }),
+                    onFocus = { itemFocus.last = g.id },
                     modifier = Modifier.fillMaxWidth(), selected = cat == g.id || isMoving, color = Color.Transparent, zoom = 1f,
                     focusRequester = itemFocus.req(g.id),
                 ) {
@@ -206,10 +212,11 @@ fun LiveScreen(wide: Boolean) {
                         if (g.locked || Prefs.isLockedManually(acc.id, "live:${g.id}")) {
                             Icon(Icons.Default.Lock, null, Modifier.size(14.dp), tint = Brand.Amber); Spacer(Modifier.width(6.dp))
                         }
-                        Text(
-                            g.label + if (g.count > 0) "  ${g.count}" else "", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
+                        MarqueeText(
+                            g.label, it, Modifier.weight(1f), fontSize = 14.sp,
                             color = if (cat == g.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
+                        if (g.count > 0) Text("  ${g.count}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular)
                     }
                 }
             }
@@ -218,7 +225,7 @@ fun LiveScreen(wide: Boolean) {
 
     val channelList: @Composable (Modifier) -> Unit = { mod ->
         ChannelList(
-            channels, mod, acc, vis,
+            channels, mod, acc, vis, cat, groupPos,
             moving = moving?.takeIf { it.scope == "ch" }?.key,
             onPlay = { ch -> if (moving != null) moving = null else play(ch) },
             onMenu = { menuFor = it },
@@ -229,11 +236,18 @@ fun LiveScreen(wide: Boolean) {
     }
 
     if (wide) {
+        // three columns: groups 30 % · channels 40 % · picture + programme 30 %
         Row(Modifier.fillMaxSize()) {
-            catColumn(Modifier.width(260.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer))
-            channelList(Modifier.weight(1f))
-            Box(Modifier.width(360.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)) {
-                EpgHolder(acc, focused, channels.firstOrNull(), ::play)
+            catColumn(Modifier.weight(0.3f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer))
+            channelList(Modifier.weight(0.4f))
+            Column(Modifier.weight(0.3f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)) {
+                if (Prefs.s.livePreview) {
+                    val ch = focused.value ?: channels.firstOrNull()
+                    Box(Modifier.fillMaxWidth().padding(8.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Color.Black)) {
+                        if (ch != null) com.mohdev.faiptv.player.LivePreview(acc, ch) { play(ch) }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { EpgHolder(acc, focused, channels.firstOrNull(), ::play) }
             }
         }
     } else {
@@ -342,7 +356,7 @@ private fun EpgHolder(acc: Account, focused: MutableState<Live?>, first: Live?, 
 
 @Composable
 private fun ChannelList(
-    channels: List<Live>, modifier: Modifier, acc: Account, vis: Vis, moving: String?,
+    channels: List<Live>, modifier: Modifier, acc: Account, vis: Vis, group: String, groupPos: HashMap<String, String>, moving: String?,
     onPlay: (Live) -> Unit, onMenu: (Live) -> Unit, onFocus: (Live) -> Unit,
     onMove: (Live, Int) -> Unit, onMoveDone: () -> Unit,
 ) {
@@ -360,6 +374,16 @@ private fun ChannelList(
             runCatching { itemFocus.req(lastId).requestFocus() }
         }
     }
+    // another group: start at its top, or where the cursor was the last time in this group
+    var shownGroup by remember { mutableStateOf(group) }
+    LaunchedEffect(group) {
+        if (shownGroup == group) return@LaunchedEffect
+        shownGroup = group
+        val back = groupPos[group]
+        val idx = back?.let { id -> channels.indexOfFirst { it.id == id } } ?: -1
+        itemFocus.last = if (idx >= 0) back else null
+        state.scrollToItem(if (idx > 2) idx - 2 else 0)
+    }
     LazyColumn(
         modifier.fillMaxHeight().enterAtFirstVisible(state, itemFocus).moveKeys(moving) { d ->
             channels.firstOrNull { it.id == moving }?.let { onMove(it, d) }
@@ -370,13 +394,14 @@ private fun ChannelList(
             val fav = Prefs.isFav(acc.id, "live:${ch.id}")
             val isMoving = moving == ch.id
             FocusCard(
-                onClick = { if (isMoving) onMoveDone() else onPlay(ch) }, onLongClick = { onMenu(ch) }, onFocus = { onFocus(ch) },
+                onClick = { if (isMoving) onMoveDone() else onPlay(ch) }, onLongClick = { onMenu(ch) },
+                onFocus = { onFocus(ch); itemFocus.last = ch.id; groupPos[group] = ch.id },
                 modifier = Modifier.fillMaxWidth(), zoom = 1.01f, selected = isMoving,
                 focusRequester = itemFocus.req(ch.id),
-            ) {
+            ) { hasFocus ->
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (ch.num > 0) ch.num.toString() else "", Modifier.width(40.dp), fontSize = 13.sp,
+                        if (ch.num > 0) ch.num.toString() else "", Modifier.width(40.dp), fontSize = 13.sp, style = tabular,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Box(Modifier.size(width = 64.dp, height = 40.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
@@ -384,14 +409,14 @@ private fun ChannelList(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(vis.liveName(ch), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                        MarqueeText(vis.liveName(ch), hasFocus, fontWeight = FontWeight.Medium)
                         Repo.nowTitle(ch)?.let {
-                            Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            MarqueeText(it, hasFocus, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     if (isMoving) {
-                        IconButton(onClick = { onMove(ch, -1) }) { Icon(Icons.Default.KeyboardArrowUp, null) }
-                        IconButton(onClick = { onMove(ch, 1) }) { Icon(Icons.Default.KeyboardArrowDown, null) }
+                        IconButton(onClick = { onMove(ch, -1) }, tip = stringResource(R.string.action_up)) { Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.action_up)) }
+                        IconButton(onClick = { onMove(ch, 1) }, tip = stringResource(R.string.action_down)) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.action_down)) }
                     } else {
                         if (ch.archiveDays > 0) Icon(Icons.Default.History, null, Modifier.size(18.dp), tint = Brand.Cyan)
                         if (fav) Icon(Icons.Default.Favorite, null, Modifier.padding(start = 6.dp).size(18.dp), tint = Brand.Pink)
@@ -426,7 +451,7 @@ fun EpgPane(acc: Account, ch: Live, title: String, onPlayLive: () -> Unit) {
             }
             Spacer(Modifier.width(10.dp))
             Column {
-                Text(title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                MarqueeText(title, true, fontWeight = FontWeight.Bold)
                 if (ch.archiveDays > 0) Text(stringResource(R.string.epg_archive_days, ch.archiveDays), fontSize = 12.sp, color = Brand.Cyan)
             }
         }
@@ -462,6 +487,7 @@ fun EpgPane(acc: Account, ch: Live, title: String, onPlayLive: () -> Unit) {
                                 color = if (p.isPast(now) && !archived) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
                                 Column(Modifier.padding(10.dp)) {
+                                    val f = it
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("${fmtTime(p.start)}–${fmtTime(p.end)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Spacer(Modifier.weight(1f))
@@ -471,7 +497,7 @@ fun EpgPane(acc: Account, ch: Live, title: String, onPlayLive: () -> Unit) {
                                             future -> Badge("●REC", recColor)
                                         }
                                     }
-                                    Text(p.title, fontWeight = if (live) FontWeight.Bold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    MarqueeText(p.title, f, fontWeight = if (live) FontWeight.Bold else FontWeight.Normal)
                                     if (live && p.desc.isNotBlank()) Text(p.desc, fontSize = 12.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
