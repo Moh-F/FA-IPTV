@@ -499,34 +499,32 @@ fun UpdateDialog(info: UpdateInfo) {
     }
     LaunchedEffect(Unit) { if (Prefs.s.updateMode == "auto" && !forced) start() }
 
-    AlertDialog(
-        onDismissRequest = { if (!forced) { Updater.snooze(ctx, info); Nav.update = null } },
-        properties = DialogProperties(dismissOnBackPress = !forced, dismissOnClickOutside = false),
-        icon = { Image(painterResource(R.drawable.app_logo_plain), null, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))) },
-        title = { Text(stringResource(R.string.update_title, info.version)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(info.notes[lang] ?: info.notes["en"] ?: "")
-                progress?.let {
-                    Spacer(Modifier.height(16.dp))
-                    Text(stringResource(R.string.update_downloading), fontSize = 13.sp)
-                    LinearProgressIndicator(progress = { it }, Modifier.fillMaxWidth().padding(top = 6.dp))
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { file?.let { Updater.install(ctx, it) } ?: start() }, enabled = progress == null || file != null) {
-                Text(stringResource(R.string.update_install))
-            }
-        },
-        dismissButton = {
-            if (!forced) Row {
+    val installFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(120); runCatching { installFocus.requestFocus() } }
+    // long notes scroll inside, the buttons always stay on screen
+    FitDialog(
+        onDismiss = { Updater.snooze(ctx, info); Nav.update = null },
+        title = stringResource(R.string.update_title, info.version),
+        icon = { Image(painterResource(R.drawable.app_logo_plain), null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))) },
+        dismissible = !forced,
+        buttons = {
+            if (!forced) {
                 TextButton(onClick = { Updater.skip(ctx, info); Nav.update = null }) { Text(stringResource(R.string.update_skip)) }
                 TextButton(onClick = { Updater.snooze(ctx, info); Nav.update = null }) { Text(stringResource(R.string.update_later)) }
             }
+            Button(onClick = { file?.let { Updater.install(ctx, it) } ?: start() }, enabled = progress == null || file != null, modifier = Modifier.focusRequester(installFocus)) {
+                Text(stringResource(R.string.update_install))
+            }
         },
-    )
+    ) {
+        Text(info.notes[lang] ?: info.notes["en"] ?: "", style = centeredText.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Start), modifier = Modifier.fillMaxWidth())
+        progress?.let {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.update_downloading), fontSize = 13.sp)
+            LinearProgressIndicator(progress = { it }, Modifier.fillMaxWidth().padding(top = 6.dp))
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
 }
 
 @Composable
