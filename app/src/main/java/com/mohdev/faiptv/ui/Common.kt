@@ -99,6 +99,7 @@ fun FocusCard(
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val press = remember { LongArray(2) }
     val scale by animateFloatAsState(if (focused) zoom else 1f, label = "focus")
     val primary = MaterialTheme.colorScheme.primary
     Box(
@@ -115,6 +116,27 @@ fun FocusCard(
                 }
             }
             .onPreviewKeyEvent { e ->
+                // holding OK (0.5 s) = long press, on every remote: handled here so it never also opens the item
+                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                // after a long press the menu opens while OK is still held: its first entry must not get that press
+                if (ok && OkKey.swallow) {
+                    if (e.type == KeyEventType.KeyUp) OkKey.swallow = false
+                    return@onPreviewKeyEvent true
+                }
+                if (ok && onLongClick != null) {
+                    val now = System.currentTimeMillis()
+                    when (e.type) {
+                        KeyEventType.KeyDown -> {
+                            if (e.nativeKeyEvent.repeatCount == 0) { press[0] = now; press[1] = 0 }
+                            else if (press[1] == 0L && now - press[0] >= 500) { press[1] = 1; OkKey.swallow = true; onLongClick() }
+                        }
+                        KeyEventType.KeyUp -> {
+                            if (press[0] > 0 && press[1] == 0L) { if (now - press[0] >= 600) onLongClick() else onClick() }
+                            press[0] = 0; press[1] = 0
+                        }
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 when {
                     onLongClick != null && e.key == Key.Menu && e.type == KeyEventType.KeyUp -> { onLongClick(); true }
                     // game pads / some remotes: A = OK, Y = menu
@@ -331,7 +353,7 @@ fun ActionMenu(title: String, actions: List<Pair<String, () -> Unit>>, onDismiss
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(title, Modifier.fillMaxWidth(), maxLines = 3, overflow = TextOverflow.Ellipsis, style = centeredText) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(actions.size) { i ->
@@ -339,7 +361,7 @@ fun ActionMenu(title: String, actions: List<Pair<String, () -> Unit>>, onDismiss
                     FocusCard(
                         onClick = { onDismiss(); action() }, modifier = Modifier.fillMaxWidth(), zoom = 1f,
                         focusRequester = if (i == 0) first else null,
-                    ) { Text(label, Modifier.padding(14.dp)) }
+                    ) { Text(label, Modifier.fillMaxWidth().padding(14.dp), style = centeredText) }
                 }
             }
         },
@@ -398,12 +420,12 @@ fun clockText(ms: Long = System.currentTimeMillis()): Pair<String, String> {
 }
 
 @Composable
-fun ClockView(color: Color, size: Float = 18f, modifier: Modifier = Modifier) {
+fun ClockView(color: Color, size: Float = 18f, modifier: Modifier = Modifier, center: Boolean = false) {
     if (!Prefs.s.showClock && !Prefs.s.showDate) return
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(if (Prefs.s.clockSeconds) 1000 else 5000); now = System.currentTimeMillis() } }
     val (d, t) = clockText(now)
-    Column(modifier, horizontalAlignment = Alignment.End) {
+    Column(modifier, horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.End) {
         if (Prefs.s.showClock) Text(t, color = color, fontSize = size.sp, fontWeight = FontWeight.Medium, style = tabular)
         if (Prefs.s.showDate) Text(d, color = color.copy(alpha = 0.8f), fontSize = (size * 0.62f).sp, style = tabular)
     }
@@ -586,4 +608,31 @@ fun MarqueeText(
                 .then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 700, repeatDelayMillis = 1500) else Modifier),
         )
     }
+}
+
+/**
+ * Where the user was, kept while the app runs: the pages are rebuilt after the full-screen player,
+ * so groups, scroll positions and the last focused items are stored here (not in the page itself).
+ */
+object UiMemory {
+    val text = HashMap<String, String>()
+    val pos = HashMap<String, Pair<Int, Int>>()
+    val maps = HashMap<String, HashMap<String, String>>()
+    fun map(key: String) = maps.getOrPut(key) { HashMap() }
+}
+
+@Composable
+fun rememberListMemory(key: String): androidx.compose.foundation.lazy.LazyListState {
+    val p = UiMemory.pos[key]
+    val st = androidx.compose.foundation.lazy.rememberLazyListState(p?.first ?: 0, p?.second ?: 0)
+    androidx.compose.runtime.DisposableEffect(key) { onDispose { UiMemory.pos[key] = st.firstVisibleItemIndex to st.firstVisibleItemScrollOffset } }
+    return st
+}
+
+@Composable
+fun rememberGridMemory(key: String): androidx.compose.foundation.lazy.grid.LazyGridState {
+    val p = UiMemory.pos[key]
+    val st = androidx.compose.foundation.lazy.grid.rememberLazyGridState(p?.first ?: 0, p?.second ?: 0)
+    androidx.compose.runtime.DisposableEffect(key) { onDispose { UiMemory.pos[key] = st.firstVisibleItemIndex to st.firstVisibleItemScrollOffset } }
+    return st
 }

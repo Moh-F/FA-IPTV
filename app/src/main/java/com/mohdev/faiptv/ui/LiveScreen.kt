@@ -141,8 +141,9 @@ fun LiveScreen(wide: Boolean) {
     val lists = Prefs.favLists(acc.id)
     val defaultList = stringResource(R.string.cat_favorites)
     var cat by rememberSaveable(acc.id) {
-        mutableStateOf(lists.firstOrNull { l -> l.items.any { it.startsWith("live:") } }?.let { LIST_PREFIX + it.id } ?: CAT_ALL)
+        mutableStateOf(UiMemory.text["live.cat.${acc.id}"] ?: lists.firstOrNull { l -> l.items.any { it.startsWith("live:") } }?.let { LIST_PREFIX + it.id } ?: CAT_ALL)
     }
+    LaunchedEffect(cat) { UiMemory.text["live.cat.${acc.id}"] = cat }
     val focused = remember { mutableStateOf<Live?>(null) }   // read only by the EPG pane (no list recomposition)
     var menuFor by remember { mutableStateOf<Live?>(null) }
     var catMenu by remember { mutableStateOf<Group?>(null) }
@@ -184,8 +185,8 @@ fun LiveScreen(wide: Boolean) {
     }
 
     // where the cursor was in each group (coming back to a group returns there)
-    val groupPos = remember { HashMap<String, String>() }
-    val catState = rememberLazyListState()
+    val groupPos = remember(acc.id) { UiMemory.map("live.pos.${acc.id}") }
+    val catState = rememberListMemory("live.cats.${acc.id}")
     val catFocus = remember { ItemFocus() }
     val catColumn: @Composable (Modifier) -> Unit = { mod ->
         val state = catState
@@ -236,11 +237,17 @@ fun LiveScreen(wide: Boolean) {
     }
 
     if (wide) {
-        // three columns, always left to right: groups 30 % · channels 30 % · picture (upper half) + programme (lower half) 40 %
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        // three columns in reading order (Arabic: from the right) — groups 30 % · channels 30 % · picture + programme 40 %;
+        // inside the lists the rows are left to right (number · logo · name)
+        val ltr = androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+        run {
             Row(Modifier.fillMaxSize()) {
-                catColumn(Modifier.weight(0.3f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer))
-                channelList(Modifier.weight(0.3f))
+                Box(Modifier.weight(0.3f).fillMaxHeight()) {
+                    androidx.compose.runtime.CompositionLocalProvider(ltr) { catColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) }
+                }
+                Box(Modifier.weight(0.3f).fillMaxHeight()) {
+                    androidx.compose.runtime.CompositionLocalProvider(ltr) { channelList(Modifier.fillMaxSize()) }
+                }
                 Column(Modifier.weight(0.4f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)) {
                     if (Prefs.s.livePreview) {
                         val ch = focused.value ?: channels.firstOrNull()
@@ -366,14 +373,16 @@ private fun ChannelList(
 ) {
     if (channels.isEmpty()) { Box(modifier.fillMaxHeight()) { EmptyBox(stringResource(R.string.empty_list)) }; return }
     @Suppress("UNUSED_VARIABLE") val epgTick = Repo.epgVersion
-    val state = rememberLazyListState()
+    val state = rememberListMemory("live.ch.${acc.id}")
     val itemFocus = remember { ItemFocus() }
-    // TV: put the focus back on the channel that was played last
-    val lastId = Prefs.pd.recentLive[acc.id]?.firstOrNull()?.takeIf { id -> channels.any { it.id == id } }
+    // TV, back from the full-screen player: the cursor returns to the channel it was on (else the one played last)
+    val lastId = (groupPos[group] ?: Prefs.pd.recentLive[acc.id]?.firstOrNull())?.takeIf { id -> channels.any { it.id == id } }
     LaunchedEffect(Unit) {
+        itemFocus.last = lastId
         if (UiEnv.isTv && lastId != null) {
             val idx = channels.indexOfFirst { it.id == lastId }
-            if (idx > 3) state.scrollToItem(idx - 3)
+            val vis = state.layoutInfo.visibleItemsInfo.map { it.index }
+            if (idx !in vis) state.scrollToItem((idx - 3).coerceAtLeast(0))
             delay(150)
             runCatching { itemFocus.req(lastId).requestFocus() }
         }

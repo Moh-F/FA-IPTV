@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.2
+- Live page columns follow the reading direction (Arabic: side bar right, then groups, channels, picture + programme); rows inside stay left-to-right
+- Back from the full-screen player: same group, same scroll position, cursor on the channel it was on (also movies / series)
+- Long press on OK (0.5 s) works on every remote and never opens the item; the menu that opens does not receive that press
+- Player info bar: logo far left with the channel number centred below, clock and date centred
+- Programme and channel menus centred, each text in its own direction
+
 ## 1.6.1
 - Fix: crash while moving through the settings (focusRestorer on a list whose content changes) — own cursor memory instead
 - Settings remember the cursor per topic; first time on the top row. Back to the side bar lands on "Settings" (the open page), not the nearest entry

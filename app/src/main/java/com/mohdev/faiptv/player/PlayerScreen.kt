@@ -684,16 +684,18 @@ private fun InfoBar(
             .clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = opacity)).padding((14 * scale).dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // fixed sizes for every part: the bar keeps its size while zapping, only the content changes
+            // fixed sizes for every part: the bar keeps its size while zapping, only the content changes.
+            // far left: channel logo, its number centred below
             if (ch != null) {
-                Box(Modifier.width((76 * scale).dp), contentAlignment = Alignment.Center) {
-                    Text(if (ch.num > 0) ch.num.toString() else "", color = Brand.Cyan, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold, maxLines = 1, style = com.mohdev.faiptv.ui.tabular)
-                }
-                Spacer(Modifier.width((8 * scale).dp))
-            }
-            if (ch != null) {
-                Box(Modifier.size(width = (78 * scale).dp, height = (48 * scale).dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF))) {
-                    NetImage(ch.logo, Modifier.fillMaxSize().padding(4.dp), ContentScale.Fit, fallback = ch.name)
+                Column(Modifier.width((96 * scale).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(width = (88 * scale).dp, height = (54 * scale).dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF)), contentAlignment = Alignment.Center) {
+                        NetImage(ch.logo, Modifier.fillMaxSize().padding(4.dp), ContentScale.Fit, fallback = ch.name)
+                    }
+                    Text(
+                        if (ch.num > 0) ch.num.toString() else " ", color = Brand.Cyan, fontSize = (18 * scale).sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, style = com.mohdev.faiptv.ui.tabular, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
                 Spacer(Modifier.width((12 * scale).dp))
             }
@@ -723,7 +725,7 @@ private fun InfoBar(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
-            com.mohdev.faiptv.ui.ClockView(Color.White, 18 * scale)
+            com.mohdev.faiptv.ui.ClockView(Color.White, 18 * scale, center = true)
         }
         if (Prefs.s.infoTech) {
             // fixed slots and widths: nothing jumps while the numbers change

@@ -100,12 +100,12 @@ fun ProgrammeDialog(p: Programme, channel: String, archived: Boolean, actions: L
     val now = System.currentTimeMillis()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(p.title, maxLines = 3) },
+        title = { Text(p.title, maxLines = 3, style = centeredText, modifier = Modifier.fillMaxWidth()) },
         text = {
-            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val mins = ((p.end - p.start) / 60_000).toInt()
-                Text("${fmtDayShort(p.start)}  ${fmtTime(p.start)} – ${fmtTime(p.end)}  ·  $mins min", style = tabular, fontWeight = FontWeight.Bold)
-                Text(channel, color = MaterialTheme.colorScheme.primary)
+                Text("${fmtDayShort(p.start)}  ${fmtTime(p.start)} – ${fmtTime(p.end)}  ·  $mins min", style = tabular.merge(centeredText), fontWeight = FontWeight.Bold)
+                Text(channel, color = MaterialTheme.colorScheme.primary, style = centeredText)
                 when {
                     p.isNow(now) -> {
                         val left = ((p.end - now) / 60_000).toInt()
@@ -113,15 +113,15 @@ fun ProgrammeDialog(p: Programme, channel: String, archived: Boolean, actions: L
                             progress = { ((now - p.start).toFloat() / (p.end - p.start).coerceAtLeast(1)).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().height(4.dp),
                         )
-                        Text(stringResource(R.string.epg_left, left), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.epg_left, left), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = centeredText)
                     }
-                    archived -> Text("⟲ " + stringResource(R.string.epg_catchup), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    archived -> Text("⟲ " + stringResource(R.string.epg_catchup), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = centeredText)
                 }
-                Text(p.desc.ifBlank { stringResource(R.string.epg_no_desc) }, fontSize = 15.sp, lineHeight = 22.sp)
+                Text(p.desc.ifBlank { stringResource(R.string.epg_no_desc) }, Modifier.fillMaxWidth(), fontSize = 15.sp, lineHeight = 22.sp, style = centeredText)
                 Spacer(Modifier.height(4.dp))
                 actions.forEachIndexed { i, (label, action) ->
                     FocusCard(onClick = { onDismiss(); action() }, modifier = Modifier.fillMaxWidth(), zoom = 1f, focusRequester = if (i == 0) first else null) {
-                        Text(label, Modifier.padding(12.dp))
+                        Text(label, Modifier.fillMaxWidth().padding(12.dp), style = centeredText)
                     }
                 }
             }
