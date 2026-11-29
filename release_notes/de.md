@@ -1,7 +1,12 @@
-## FA IPTV 1.7.0
-- Zurück aus dem Vollbild auf den gesehenen Sender
-- Feine Linien zwischen den Sendern
-- Film-/Serien-Player im YouTube-Stil
-- Schnellerer Start, Arbeit im Hintergrund
-- Beenden-Bestätigung
-- Qualität: klare Erklärung und andere Senderversionen
+## FA IPTV 1.8.0
+- Feine Linien zwischen Gruppen, niedrigere Zeilen
+- Film-/Serien-Player: Prozent im Fortschrittsbalken, Zeit über dem Regler, kleinere Tasten
+- Intro überspringen, Countdown zur nächsten Folge, Ton/Untertitel je Serie
+- Untertitel von OpenSubtitles
+- Nächtliche Prüfung defekter Sender (durchstreichen + überspringen oder Ersatz)
+- Sender in der Ecke
+- Bildschirmschoner mit Uhr, Wetter und Gebetszeiten
+- Zeile „Für diese Tageszeit“
+- Frühere Sicherung nach Datum wiederherstellen
+- Abo-Warnung und Serververgleich
+- Bilder bleiben gespeichert und erscheinen sofort
