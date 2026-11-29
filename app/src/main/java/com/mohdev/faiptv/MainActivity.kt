@@ -94,4 +94,9 @@ class MainActivity : AppCompatActivity() {
             if (Nav.top is Route.Player) Nav.pop()
         }
     }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        com.mohdev.faiptv.ui.UiEnv.lastInput = System.currentTimeMillis()
+    }
 }

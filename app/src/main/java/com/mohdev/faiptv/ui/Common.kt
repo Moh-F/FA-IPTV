@@ -79,6 +79,9 @@ object UiEnv {
     var pipSupported = false
     var inPip by mutableStateOf(false)
     @Volatile var foreground = false
+    /** last key press / touch (screen saver) */
+    @Volatile var lastInput = System.currentTimeMillis()
+    var saver by mutableStateOf(false)
 }
 
 /** Card that works with touch AND the TV remote: focus ring, slight zoom, Menu key = long press. */

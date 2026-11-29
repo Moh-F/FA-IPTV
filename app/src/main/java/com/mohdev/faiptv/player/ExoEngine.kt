@@ -42,6 +42,10 @@ class ExoEngine(private val ctx: Context, private val l: EngineListener, private
     private var dropped = 0
     private var view: PlayerView? = null
     private var resize = AspectRatioFrameLayout.RESIZE_MODE_FIT
+    private var lastReq: PlayRequest? = null
+    private var lastHls = false
+    private val subs = ArrayList<MediaItem.SubtitleConfiguration>()
+    private var subStyle = Triple(Prefs.s.subSize, Prefs.s.subBottom, Prefs.s.subBg)
 
     private val transfer = object : TransferListener {
         override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
@@ -131,7 +135,9 @@ class ExoEngine(private val ctx: Context, private val l: EngineListener, private
     override fun load(r: PlayRequest, forceHls: Boolean) {
         val ds = OkHttpDataSource.Factory(Net.streamClient).setUserAgent(Net.userAgent(r.userAgent)).setTransferListener(transfer)
         if (r.referrer.isNotBlank()) ds.setDefaultRequestProperties(mapOf("Referer" to r.referrer))
-        val b = MediaItem.Builder().setUri(r.url)
+        if (lastReq?.url != r.url) subs.clear()
+        lastReq = r; lastHls = forceHls
+        val b = MediaItem.Builder().setUri(r.url).setSubtitleConfigurations(subs.toList())
         val lower = r.url.lowercase(Locale.US)
         if (forceHls || lower.contains(".m3u8")) b.setMimeType(MimeTypes.APPLICATION_M3U8)
         else if (lower.substringBefore('?').endsWith(".mpd")) b.setMimeType(MimeTypes.APPLICATION_MPD)
@@ -181,7 +187,7 @@ class ExoEngine(private val ctx: Context, private val l: EngineListener, private
             tracks.groups.filter { it.type == type }.forEach { g ->
                 for (i in 0 until g.length) {
                     if (!g.isTrackSupported(i)) continue
-                    out += TrackOpt(label(g.getTrackFormat(i), type), g.isTrackSelected(i)) {
+                    out += TrackOpt(label(g.getTrackFormat(i), type), g.isTrackSelected(i), g.getTrackFormat(i).language.orEmpty()) {
                         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                             .setTrackTypeDisabled(type, false)
                             .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
@@ -224,6 +230,47 @@ class ExoEngine(private val ctx: Context, private val l: EngineListener, private
         return parts.joinToString(" · ").ifBlank { "#${f.id ?: "?"}" }
     }
 
+    override fun addSubtitle(file: java.io.File, lang: String) {
+        val r = lastReq ?: return
+        val mime = if (file.name.endsWith(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
+        subs += MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(file)).setMimeType(mime).setLanguage(lang)
+            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT).setLabel("⇩ " + lang.uppercase(Locale.US)).build()
+        val at = player.currentPosition
+        load(r.copy(startAtMs = at), lastHls)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(lang).build()
+    }
+
+    override fun preferLanguages(audio: String, text: String) {
+        val b = player.trackSelectionParameters.buildUpon()
+        if (audio.isNotBlank()) b.setPreferredAudioLanguage(audio)
+        when {
+            text == "off" -> b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            text.isNotBlank() -> b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(text)
+        }
+        player.trackSelectionParameters = b.build()
+    }
+
+    override fun subtitleStyle(sizeSp: Int, bottomPct: Int, background: Boolean) {
+        subStyle = Triple(sizeSp, bottomPct, background)
+        view?.let { applySubStyle(it) }
+    }
+
+    private fun applySubStyle(v: PlayerView) {
+        val (size, bottom, bg) = subStyle
+        v.subtitleView?.apply {
+            setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, size.toFloat())
+            setBottomPaddingFraction(bottom / 100f)
+            setApplyEmbeddedStyles(false)
+            setStyle(
+                androidx.media3.ui.CaptionStyleCompat(
+                    android.graphics.Color.WHITE, if (bg) 0x99000000.toInt() else android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT,
+                    androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null,
+                ),
+            )
+        }
+    }
+
     override fun release() {
         view?.player = null
         player.release()
@@ -242,6 +289,7 @@ class ExoEngine(private val ctx: Context, private val l: EngineListener, private
                     resizeMode = resize
                     player = this@ExoEngine.player
                     view = this
+                    applySubStyle(this)
                 }
             },
             modifier = modifier,

@@ -117,6 +117,14 @@ fun StatsScreen() {
                         Line(stringResource(R.string.stats_logins), "${au.logins}" + (if (au.loginErrors > 0) "  ·  ✗ ${au.loginErrors}" else "") + (if (au.lastLogin > 0) "  ·  " + fmtDay(au.lastLogin) + " " + fmtTime(au.lastLogin) else ""))
                         Line(stringResource(R.string.stats_refreshes), au.refreshes.toString())
                         Line(stringResource(R.string.stats_data), "▼ ${fmtSize(au.rx)}  ▲ ${fmtSize(au.tx)}  Σ ${fmtSize(au.rx + au.tx)}")
+                        // for comparing servers: how reliably and how fast they start
+                        val tries = au.starts + au.failures
+                        if (tries > 0) {
+                            Line(stringResource(R.string.stats_success), "${au.starts * 100 / tries} %  (${au.starts} / $tries)")
+                            if (au.starts > 0) Line(stringResource(R.string.stats_start_avg), String.format(Locale.US, "%.1f s", au.startMsSum / au.starts / 1000f))
+                        }
+                        val broken = com.mohdev.faiptv.data.Broken.count(a.id)
+                        if (broken > 0) Line(stringResource(R.string.stats_broken), broken.toString())
                     }
                     val ms = w.sumOf { it.ms }
                     Line(stringResource(R.string.stats_watch_total), hours(ms) + pct(ms))

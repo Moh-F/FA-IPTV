@@ -87,6 +87,12 @@ object Repo {
     fun playlistDir() = File(app.filesDir, "playlists").apply { mkdirs() }
 
     @OptIn(ExperimentalSerializationApi::class)
+    /** Saved list of another server (for background checks), without making it the active one. */
+    fun cached(a: Account): Library? = runCatching {
+        val f = cacheFile(a.id)
+        if (f.exists()) proto.decodeFromByteArray(Library.serializer(), f.readBytes()) else null
+    }.getOrNull()
+
     suspend fun loadCache(a: Account): Boolean = withContext(Dispatchers.IO) {
         val f = cacheFile(a.id)
         if (!f.exists()) return@withContext false

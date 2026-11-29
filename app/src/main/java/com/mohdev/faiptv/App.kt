@@ -17,14 +17,21 @@ class App : Application(), ImageLoaderFactory {
         Repo.init(this)
         com.mohdev.faiptv.data.Quality.init(this)
         com.mohdev.faiptv.data.Usage.init(this)
+        com.mohdev.faiptv.data.SeriesMemory.init(this)
+        com.mohdev.faiptv.data.Broken.init(this)
+        com.mohdev.faiptv.record.Nightly.schedule(this)
         com.mohdev.faiptv.core.Sync.init(this)
     }
 
-    /** Logos/posters: shared OkHttp client, 200 MB disk cache, ignore "no-cache" headers of IPTV panels. */
+    /**
+     * Logos/posters: shared OkHttp client, 400 MB disk cache in app storage (the system does not empty it like the
+     * normal cache folder, so pictures appear at once even after a restart), ignore "no-cache" headers of IPTV panels.
+     */
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .okHttpClient { Net.client }
-        .crossfade(true)
+        .crossfade(150)
         .respectCacheHeaders(false)
-        .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(200L * 1024 * 1024).build() }
+        .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.20).build() }
+        .diskCache { DiskCache.Builder().directory(filesDir.resolve("images")).maxSizeBytes(400L * 1024 * 1024).build() }
         .build()
 }

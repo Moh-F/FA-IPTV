@@ -26,7 +26,7 @@ data class Stats(
     val dropped: Int = 0,
 )
 
-class TrackOpt(val label: String, val selected: Boolean, val apply: () -> Unit)
+class TrackOpt(val label: String, val selected: Boolean, val lang: String = "", val apply: () -> Unit)
 
 class TrackSet(
     val audio: List<TrackOpt> = emptyList(),
@@ -59,6 +59,12 @@ interface Engine {
     /** Android audio session (0 = unknown), for night mode / volume levelling */
     fun audioSession(): Int
     fun tracks(): TrackSet
+    /** subtitle file from the internet (OpenSubtitles), added to what plays now */
+    fun addSubtitle(file: java.io.File, lang: String) {}
+    /** pick these languages when the tracks are known ("" = no wish, text "off" = subtitles off) */
+    fun preferLanguages(audio: String, text: String) {}
+    /** size (sp), distance from the bottom (%), dark background */
+    fun subtitleStyle(sizeSp: Int, bottomPct: Int, background: Boolean) {}
     fun stats(): Stats
     fun release()
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0
+- Live page: soft lines also between the groups; lower rows in both lists
+- Movie / series player: title = series + season · episode (aligned by its language), progress bar with the percent running inside and the time above the knob (◀ ▶ preview, held = faster), smaller buttons, "more" as small half-transparent tiles with clear icons
+- Series: "skip intro" in the first 2 minutes (learns where the intro ends from your own seeking), "next episode in N s" with OK = now / Back = stay, audio and subtitle language kept per series
+- Subtitles from OpenSubtitles (search for the film / episode, AR / DE first), size, distance and background adjustable
+- Channels that do not work: checked every night (favourites and recent), struck through and skipped while zapping, or replaced by another version; cleared as soon as they play again
+- Channel in the corner (muted, swap with one button)
+- Screen saver after N idle minutes: clock, date + Hijri, weather (Open-Meteo), prayer times from the mosque's Mawaqit page or calculated (Aladhan / Diyanet), slight movement against burn-in
+- Home row "for this time of day" per profile
+- Earlier saved states: every change on GitHub is a dated backup; go back to any day
+- Subscription warning N days before the end; servers compared in the statistics (success rate, start time, broken channels)
+- Pictures cached in app storage (400 MB) so they appear at once after restarts
+
 ## 1.7.0
 - Back from the full-screen player the cursor returns to the channel watched last (also after zapping) — repeated until it really has the focus; same for movies / series posters
 - Soft lines between the channels (rows)

@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
@@ -98,6 +99,7 @@ fun SettingsScreen() {
     var langDialog by remember { mutableStateOf(false) }
     var keyDialog by remember { mutableStateOf(false) }
     var restoreDialog by remember { mutableStateOf(false) }
+    var backupDialog by remember { mutableStateOf(false) }
 
     @Suppress("UNCHECKED_CAST")
     fun <T> ask(title: String, options: List<Pair<T, String>>, selected: T?, pick: (T) -> Unit) {
@@ -138,6 +140,18 @@ fun SettingsScreen() {
                 Text(stringResource(sec), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
             }
         if (sec == R.string.set_general) {
+            // screen saver
+            item { Row_(stringResource(R.string.set_saver), if (s.saverMin == 0) stringResource(R.string.afr_none) else "${s.saverMin} min") { num(ctx.getString(R.string.set_saver), s.saverMin, 0, 120, 1, "min", zero = ctx.getString(R.string.afr_none), presets = listOf(0, 5, 10, 15, 30, 60)) { v -> set { it.copy(saverMin = v) } } } }
+            if (s.saverMin > 0) {
+                item { Toggle(stringResource(R.string.set_saver_weather), s.saverWeather) { v -> set { it.copy(saverWeather = v) } } }
+                item { Toggle(stringResource(R.string.set_saver_prayer), s.saverPrayer) { v -> set { it.copy(saverPrayer = v) } } }
+                if (s.saverPrayer) item {
+                    Row_(stringResource(R.string.set_mawaqit), s.mawaqitUrl.ifBlank { stringResource(R.string.mawaqit_calc) }) {
+                        textEdit = Triple(ctx.getString(R.string.set_mawaqit), s.mawaqitUrl) { v -> set { it.copy(mawaqitUrl = v.trim()) }; com.mohdev.faiptv.data.SaverData.reset() }
+                    }
+                }
+                item { Row_(stringResource(R.string.saver_try), "") { UiEnv.saver = true } }
+            }
             item {
                 Row_(stringResource(R.string.set_language), langs.firstOrNull { it.first == lang }?.second ?: langs[0].second) {
                     ask(ctx.getString(R.string.set_language), langs, lang) { t ->
@@ -243,6 +257,17 @@ fun SettingsScreen() {
 
         }
         if (sec == R.string.set_player_more) {
+            // series helpers
+            item { Toggle(stringResource(R.string.set_intro), s.introSkip) { v -> set { it.copy(introSkip = v) } } }
+            item { Row_(stringResource(R.string.set_countdown), if (s.nextCountdown == 0) stringResource(R.string.afr_none) else "${s.nextCountdown} s") { num(ctx.getString(R.string.set_countdown), s.nextCountdown, 0, 30, 1, "s", zero = ctx.getString(R.string.afr_none), presets = listOf(0, 5, 10, 15, 20)) { v -> set { it.copy(nextCountdown = v) } } } }
+            // subtitles
+            item { Row_(stringResource(R.string.set_sub_size), "${s.subSize} sp") { num(ctx.getString(R.string.set_sub_size), s.subSize, 12, 60, 1, "sp", presets = listOf(18, 22, 24, 28, 34, 40)) { v -> set { it.copy(subSize = v) } } } }
+            item { Row_(stringResource(R.string.set_sub_bottom), "${s.subBottom} %") { num(ctx.getString(R.string.set_sub_bottom), s.subBottom, 0, 40, 1, "%", presets = listOf(2, 5, 8, 12, 20)) { v -> set { it.copy(subBottom = v) } } } }
+            item { Toggle(stringResource(R.string.set_sub_bg), s.subBg) { v -> set { it.copy(subBg = v) } } }
+            item { Row_(stringResource(R.string.set_sub_langs), s.subLangs) { textEdit = Triple(ctx.getString(R.string.set_sub_langs), s.subLangs) { v -> set { it.copy(subLangs = v.lowercase().replace(" ", "")) } } } }
+            item { Row_(stringResource(R.string.set_os_key), if (s.osApiKey.isBlank()) "—" else "••••" + s.osApiKey.takeLast(4)) { textEdit = Triple(ctx.getString(R.string.set_os_key), s.osApiKey) { v -> set { it.copy(osApiKey = v.trim()) } } } }
+            item { Row_(stringResource(R.string.set_os_user), s.osUser.ifBlank { "—" }) { textEdit = Triple(ctx.getString(R.string.set_os_user), s.osUser) { v -> set { it.copy(osUser = v.trim()) } } } }
+            item { Row_(stringResource(R.string.set_os_pass), if (s.osPass.isBlank()) "—" else "••••") { textEdit = Triple(ctx.getString(R.string.set_os_pass), s.osPass) { v -> set { it.copy(osPass = v) } } } }
             item { Row_(stringResource(R.string.set_live_pause), if (s.livePauseMin == 0) stringResource(R.string.afr_none) else "${s.livePauseMin} min") { num(ctx.getString(R.string.set_live_pause), s.livePauseMin, 0, 10, 1, "min", zero = ctx.getString(R.string.afr_none), presets = listOf(0, 1, 2, 3, 5)) { v -> set { it.copy(livePauseMin = v) } } } }
             item { Toggle(stringResource(R.string.set_alt_source), s.altSource) { v -> set { it.copy(altSource = v) } } }
             item { Toggle(stringResource(R.string.set_night), s.nightMode) { v -> set { it.copy(nightMode = v) } } }
@@ -289,6 +314,19 @@ fun SettingsScreen() {
 
         }
         if (sec == R.string.set_data) {
+            // channels that do not answer
+            item {
+                val modes = listOf("mark" to stringResource(R.string.broken_mark), "alt" to stringResource(R.string.broken_alt), "off" to stringResource(R.string.afr_none))
+                Row_(stringResource(R.string.set_broken), modes.first { it.first == s.brokenMode }.second) { ask(ctx.getString(R.string.set_broken), modes, s.brokenMode) { v -> set { it.copy(brokenMode = v) } } }
+            }
+            if (s.brokenMode != "off") item {
+                val b = com.mohdev.faiptv.data.Broken
+                val info = if (b.running) "…" else if (b.lastRun == 0L) "—" else fmtDay(b.lastRun) + " " + fmtTime(b.lastRun) + " · " + stringResource(R.string.broken_result, b.checked, acc?.let { b.count(it.id) } ?: 0)
+                Row_(stringResource(R.string.broken_now), info) { com.mohdev.faiptv.record.Nightly.runNow(ctx.applicationContext) }
+            }
+            if (s.brokenMode != "off") item { Row_(stringResource(R.string.broken_clear), "") { com.mohdev.faiptv.data.Broken.clear() } }
+            item { Toggle(stringResource(R.string.set_smart_row), s.smartRow) { v -> set { it.copy(smartRow = v) } } }
+            item { Row_(stringResource(R.string.set_sub_warn), if (s.subWarnDays == 0) stringResource(R.string.afr_none) else "${s.subWarnDays} " + stringResource(R.string.days)) { num(ctx.getString(R.string.set_sub_warn), s.subWarnDays, 0, 30, 1, ctx.getString(R.string.days), zero = ctx.getString(R.string.afr_none), presets = listOf(0, 3, 7, 14)) { v -> set { it.copy(subWarnDays = v) } } } }
             item {
                 val keep = acc?.let { s.langFilter[it.id] }.orEmpty()
                 Row_(stringResource(R.string.set_lang_filter), if (keep.isEmpty()) stringResource(R.string.lang_all) else keep.joinToString(", ")) { if (acc != null) langDialog = true }
@@ -338,6 +376,7 @@ fun SettingsScreen() {
 
         }
         if (sec == R.string.set_sync) {
+            if (Sync.enabled && s.ghRepo.isNotBlank() && s.ghToken.isNotBlank()) item { Row_(stringResource(R.string.backup_title), stringResource(R.string.backup_hint)) { backupDialog = true } }
             item { Row_(stringResource(R.string.restore_title), "") { restoreDialog = true } }
             item { Text(stringResource(R.string.sync_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             item {
@@ -456,6 +495,7 @@ fun SettingsScreen() {
     confirm?.let { (text, action) -> ConfirmDialog(text, onDismiss = { confirm = null }, onConfirm = action) }
     if (keyDialog) RestoreKeyDialog { keyDialog = false }
     if (restoreDialog) RestoreDialog { restoreDialog = false }
+    if (backupDialog) BackupDialog { backupDialog = false }
     if (langDialog && acc != null) {
         val full = Repo.full
         val codes = remember(full) { full?.let { com.mohdev.faiptv.data.LangFilter.available(it) }.orEmpty() }
@@ -608,4 +648,48 @@ private fun Modifier.rowFocus(title: String): Modifier {
     return this.focusRequester(e.fr)
         .onGloballyPositioned { e.y = it.positionInRoot().y; e.placed = true }
         .onFocusChanged { if (it.isFocused) reg.focused(title) }
+}
+
+
+/** Earlier saved states from GitHub (one per day): pick a date to go back to it. */
+@Composable
+private fun BackupDialog(onDismiss: () -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var list by remember { mutableStateOf<List<Sync.Backup>?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    var pick by remember { mutableStateOf<Sync.Backup?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { Sync.backups() }.onSuccess { list = it }.onFailure { err = it.message } }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.backup_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.backup_explain), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+                if ((list == null && err == null) || busy) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(12.dp).size(26.dp))
+                list?.let { l ->
+                    if (l.isEmpty()) Text("—")
+                    LazyColumn(Modifier.height(320.dp)) {
+                        items(l) { b ->
+                            FocusCard(onClick = { pick = b }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), zoom = 1f) {
+                                Text(fmtDay(b.at) + "   " + fmtTime(b.at), Modifier.padding(12.dp), style = tabular)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.action_close)) } },
+    )
+    pick?.let { b ->
+        ConfirmDialog(stringResource(R.string.backup_confirm, fmtDay(b.at) + " " + fmtTime(b.at)), onDismiss = { pick = null }) {
+            busy = true; pick = null
+            scope.launch {
+                val e = Sync.restoreBackup(b)
+                busy = false
+                if (e == null) { Nav.toast = "✓"; onDismiss() } else err = e
+            }
+        }
+    }
 }

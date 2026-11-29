@@ -147,6 +147,10 @@ class VlcEngine(ctx: Context, private val l: EngineListener) : Engine {
         )
     }
 
+    override fun addSubtitle(file: java.io.File, lang: String) {
+        runCatching { mp.addSlave(org.videolan.libvlc.interfaces.IMedia.Slave.Type.Subtitle, android.net.Uri.fromFile(file), true) }
+    }
+
     override fun release() {
         released = true
         runCatching { mp.stop() }

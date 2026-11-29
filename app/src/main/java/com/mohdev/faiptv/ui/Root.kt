@@ -195,6 +195,12 @@ fun Main() {
         val a = Prefs.active ?: run { Repo.clear(); return@LaunchedEffect }
         if (Repo.lib?.raw?.accountId != a.id && !Repo.loading) Repo.activate(a)
     }
+    // channel check / subscription warning when the nightly run did not happen (device was off)
+    LaunchedEffect(Unit) {
+        delay(90_000L)
+        if (System.currentTimeMillis() - com.mohdev.faiptv.data.Broken.lastRun > 20 * 3_600_000L) com.mohdev.faiptv.record.Nightly.runNow(ctx.applicationContext)
+        else com.mohdev.faiptv.record.Nightly.warnSubscriptions(ctx.applicationContext)
+    }
     // statistics: data volume every 30 s
     LaunchedEffect(Unit) { while (true) { delay(30_000L); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.mohdev.faiptv.data.Usage.sample(Prefs.active?.id) } } }
     // periodic refresh while the app is open
@@ -276,6 +282,17 @@ fun Main() {
         if (ch != null && a != null) { Nav.pickProfile = false; Nav.liveQueue = emptyList(); Nav.play(ctx, Repo.playLive(a, ch), forceInternal = true) }
     }
     if (Nav.showLog) LogDialog()
+
+    // screen saver after N idle minutes — never while a film / channel plays full screen
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000L)
+            val m = Prefs.s.saverMin
+            val playing = Nav.top is Route.Player || Nav.top is Route.Multi || UiEnv.inPip
+            if (m > 0 && !playing && !UiEnv.saver && System.currentTimeMillis() - UiEnv.lastInput > m * 60_000L) UiEnv.saver = true
+        }
+    }
+    if (UiEnv.saver) SaverScreen { UiEnv.saver = false; UiEnv.lastInput = System.currentTimeMillis() }
 }
 
 @Composable
