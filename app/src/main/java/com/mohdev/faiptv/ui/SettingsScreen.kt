@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
@@ -325,7 +326,7 @@ fun SettingsScreen() {
             }
             if (s.brokenMode != "off") item { Row_(stringResource(R.string.broken_clear), "") { com.mohdev.faiptv.data.Broken.clear() } }
             item { Toggle(stringResource(R.string.set_smart_row), s.smartRow) { v -> set { it.copy(smartRow = v) } } }
-            item { Row_(stringResource(R.string.set_sub_warn), if (s.subWarnDays == 0) stringResource(R.string.afr_none) else "${s.subWarnDays} " + stringResource(R.string.days)) { num(ctx.getString(R.string.set_sub_warn), s.subWarnDays, 0, 30, 1, stringResource(R.string.days), zero = ctx.getString(R.string.afr_none), presets = listOf(0, 3, 7, 14)) { v -> set { it.copy(subWarnDays = v) } } } }
+            item { Row_(stringResource(R.string.set_sub_warn), if (s.subWarnDays == 0) stringResource(R.string.afr_none) else "${s.subWarnDays} " + stringResource(R.string.days)) { num(ctx.getString(R.string.set_sub_warn), s.subWarnDays, 0, 30, 1, ctx.getString(R.string.days), zero = ctx.getString(R.string.afr_none), presets = listOf(0, 3, 7, 14)) { v -> set { it.copy(subWarnDays = v) } } } }
             item {
                 val keep = acc?.let { s.langFilter[it.id] }.orEmpty()
                 Row_(stringResource(R.string.set_lang_filter), if (keep.isEmpty()) stringResource(R.string.lang_all) else keep.joinToString(", ")) { if (acc != null) langDialog = true }
