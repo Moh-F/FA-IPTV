@@ -1,5 +1,11 @@
 package com.mohdev.faiptv.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -656,5 +662,53 @@ suspend fun restoreFocus(fr: FocusRequester, hasFocus: () -> Boolean, isVisible:
         if (!isVisible()) runCatching { scrollTo() }
         kotlinx.coroutines.delay(if (n == 0) 60 else 100)
         if (isVisible()) runCatching { fr.requestFocus() }
+    }
+}
+
+/**
+ * Dialog that always fits the screen (TV 720p, large text): at most ~88 % of the height, the middle part scrolls
+ * — also with the remote (▲ ▼ while it has the focus) — and the buttons stay visible at the bottom.
+ */
+@Composable
+fun FitDialog(
+    onDismiss: () -> Unit,
+    title: String,
+    icon: (@Composable () -> Unit)? = null,
+    dismissible: Boolean = true,
+    maxWidth: androidx.compose.ui.unit.Dp = 640.dp,
+    buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { if (dismissible) onDismiss() },
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = false, usePlatformDefaultWidth = false),
+    ) {
+        Column(
+            Modifier.padding(16.dp).widthIn(max = maxWidth).heightIn(max = (h * 0.88f).dp)
+                .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(22.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                icon?.let { it(); Spacer(Modifier.width(12.dp)) }
+                Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+            }
+            Spacer(Modifier.height(12.dp))
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(scroll)
+                    .onPreviewKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when {
+                            e.key == Key.DirectionDown && scroll.value < scroll.maxValue -> { scope.launch { scroll.animateScrollBy(220f) }; true }
+                            e.key == Key.DirectionUp && scroll.value > 0 -> { scope.launch { scroll.animateScrollBy(-220f) }; true }
+                            else -> false
+                        }
+                    }.focusable(),
+                content = content,
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = buttons)
+        }
     }
 }

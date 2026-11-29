@@ -1,5 +1,6 @@
 package com.mohdev.faiptv.player
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.PictureInPicture
@@ -1048,17 +1049,17 @@ private fun CtlButton(
 ) {
     var focused by remember { mutableStateOf(false) }
     // fixed width: the label under the focused button must not push the other buttons around
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(if (big) 70.dp else 60.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(if (big) 62.dp else 54.dp)) {
         androidx.compose.material3.IconButton(
             onClick = { poke(); onClick() },
             modifier = Modifier
                 .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) poke() }
-                .size(if (big) 52.dp else 40.dp)
+                .size(if (big) 46.dp else 36.dp)
                 .clip(CircleShape)
                 .background(if (focused) Brand.Cyan else Color(0x40FFFFFF)),
         ) {
-            Icon(icon, desc, tint = if (focused) Color.Black else tint, modifier = Modifier.size(if (big) 28.dp else 21.dp))
+            Icon(icon, desc, tint = if (focused) Color.Black else tint, modifier = Modifier.size(if (big) 25.dp else 19.dp))
         }
         // the name of the button always appears while it has the focus (scrolls if long)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -1156,13 +1157,13 @@ private fun VodControls(
     LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
     var showMore by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0000000))))
-            .padding(horizontal = 28.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
+            .padding(horizontal = 28.dp, vertical = 8.dp),
     ) {
         // series: name + season and episode number; film: its title. Aligned by the language of the text
         val se = Regex("""S(\d+)\s*E(\d+)""").find(req.subtitle)
         val title = if (req.kind == Kind.SERIES && se != null) "${req.title}  ·  S${se.groupValues[1]} · E${se.groupValues[2]}" else req.title
-        com.mohdev.faiptv.ui.MarqueeText(title, true, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, fill = true)
+        com.mohdev.faiptv.ui.MarqueeText(title, true, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, fill = true)
         if (dur > 0) {
             SeekBar(pos, dur, poke, onSeek)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1176,7 +1177,7 @@ private fun VodControls(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             CtlButton(Icons.Default.Close, stringResource(R.string.action_close), poke, onBack, label = true)
             if (req.kind == Kind.SERIES) CtlButton(Icons.Default.SkipPrevious, stringResource(R.string.player_prev_ep), poke, { if (hasPrev) onPrev() }, label = true, tint = if (hasPrev) Color.White else Color(0x66FFFFFF))
             CtlButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(if (isPlaying) R.string.player_pause else R.string.player_play), poke, onPlayPause, big = true, focus = playFocus, label = true)
@@ -1187,33 +1188,35 @@ private fun VodControls(
     if (showMore) MoreSheet(more, poke) { showMore = false }
 }
 
-/** The other player functions as small tiles (from "more"): half-transparent panel, clear icons and names. */
+/** The other player functions as a light, see-through list at the side (from "more"). */
 @Composable
 private fun MoreSheet(items: List<Triple<ImageVector, String, () -> Unit>>, poke: () -> Unit, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { repeat(5) { kotlinx.coroutines.delay(60); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        // no dark veil over the picture
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f)
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-            Column(
-                Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xB30B1220)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp)).padding(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                items.chunked(4).forEachIndexed { r, row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                        row.forEachIndexed { c, (icon, label, action) ->
-                            FocusCard(
-                                onClick = { poke(); onDismiss(); action() }, color = Color(0x2EFFFFFF), zoom = 1.06f,
-                                shape = RoundedCornerShape(12.dp), focusRequester = if (r == 0 && c == 0) first else null,
-                                modifier = Modifier.width(104.dp).height(72.dp),
-                            ) { f ->
-                                Column(
-                                    Modifier.fillMaxSize().background(if (f) Brand.Cyan else Color.Transparent).padding(6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                                ) {
-                                    Icon(icon, null, tint = if (f) Color.Black else Color.White, modifier = Modifier.size(22.dp))
-                                    Spacer(Modifier.height(4.dp))
-                                    com.mohdev.faiptv.ui.MarqueeText(label, f, color = if (f) Color.Black else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, center = true, fill = true)
-                                }
+            Box(Modifier.fillMaxSize().padding(end = 28.dp, bottom = 120.dp), contentAlignment = Alignment.BottomEnd) {
+                LazyColumn(
+                    Modifier.width(260.dp).heightIn(max = 420.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x8C0B1220))
+                        .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(14.dp)).padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items(items.size) { i ->
+                        val (icon, label, action) = items[i]
+                        FocusCard(
+                            onClick = { poke(); onDismiss(); action() }, color = Color.Transparent, zoom = 1f,
+                            shape = RoundedCornerShape(10.dp), focusRequester = if (i == 0) first else null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { f ->
+                            Row(
+                                Modifier.fillMaxWidth().background(if (f) Brand.Cyan else Color.Transparent).padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(icon, null, tint = if (f) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(12.dp))
+                                com.mohdev.faiptv.ui.MarqueeText(label, f, color = if (f) Color.Black else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, fill = true)
                             }
                         }
                     }
@@ -1237,7 +1240,7 @@ private fun SeekBar(pos: Long, dur: Long, poke: () -> Unit, onSeek: (Long) -> Un
     val pct = (f * 100).toInt()
     LaunchedEffect(target) { val t = target ?: return@LaunchedEffect; delay(800); onSeek(t); target = null }
     androidx.compose.foundation.layout.BoxWithConstraints(
-        Modifier.fillMaxWidth().height(50.dp).padding(top = 2.dp)
+        Modifier.fillMaxWidth().height(40.dp).padding(top = 2.dp)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { e ->
                 val dir = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
@@ -1258,24 +1261,24 @@ private fun SeekBar(pos: Long, dur: Long, poke: () -> Unit, onSeek: (Long) -> Un
             },
     ) {
         val w = maxWidth
-        val trackH = if (focused) 18.dp else 14.dp
+        val trackH = if (focused) 14.dp else 10.dp
         // time above the knob
-        val bubbleW = 74.dp
+        val bubbleW = 66.dp
         Box(
             Modifier.offset(x = (w * f - bubbleW / 2).coerceIn(0.dp, w - bubbleW)).width(bubbleW)
                 .clip(RoundedCornerShape(6.dp)).background(if (focused || target != null) Brand.Cyan else Color(0xCC000000)).padding(vertical = 1.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(fmtDur(shown), color = if (focused || target != null) Color.Black else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular)
+            Text(fmtDur(shown), color = if (focused || target != null) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular)
         }
         Box(Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp).fillMaxWidth().height(trackH).clip(RoundedCornerShape(trackH / 2)).background(Color(0x55FFFFFF))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(f).background(Brand.Cyan), contentAlignment = Alignment.CenterEnd) {
-                if (f > 0.07f) Text("$pct%", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular, modifier = Modifier.padding(end = 8.dp))
+                if (f > 0.07f) Text("$pct%", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular, modifier = Modifier.padding(end = 8.dp))
             }
-            if (f <= 0.07f) Text("$pct%", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular,
+            if (f <= 0.07f) Text("$pct%", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular,
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = w * f + 6.dp))
         }
-        val knob = if (focused) 22.dp else 16.dp
+        val knob = if (focused) 18.dp else 13.dp
         Box(
             Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp + trackH / 2 - knob / 2)
                 .offset(x = (w * f - knob / 2).coerceIn(0.dp, w - knob)).size(knob).clip(CircleShape).background(Color.White)

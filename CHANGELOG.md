@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1
+- QR text input window fits every screen: QR beside the explanation, nothing cut off (scrolls if needed)
+- Update window with long notes: notes scroll (also with ▲ ▼), the buttons always stay visible, Install has the focus
+- Movie / series player smaller (title, progress bar, buttons); "more" is now a light see-through list at the side without darkening the picture
+- Releases are published automatically after every merge that raises the version
+
 ## 1.8.0
 - Live page: soft lines also between the groups; lower rows in both lists
 - Movie / series player: title = series + season · episode (aligned by its language), progress bar with the percent running inside and the time above the knob (◀ ▶ preview, held = faster), smaller buttons, "more" as small half-transparent tiles with clear icons

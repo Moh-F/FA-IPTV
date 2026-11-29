@@ -1,12 +1,5 @@
-## FA IPTV 1.8.0
-- Soft lines between groups, lower rows
-- Movie/series player: percent inside the progress bar, time above the knob, smaller buttons
-- Skip intro, next-episode countdown, audio/subtitle language per series
-- Subtitles from OpenSubtitles
-- Nightly check for broken channels (strike + skip or alternative)
-- Channel in the corner
-- Screen saver with clock, weather and prayer times
-- "For this time of day" row
-- Restore an earlier backup by date
-- Subscription warning and server comparison
-- Pictures cached for instant display
+## FA IPTV 1.8.1
+- QR text input window fits every screen
+- Update window: long notes scroll, buttons always visible
+- Smaller movie/series player, "more" as a see-through side list
+- Releases are published automatically

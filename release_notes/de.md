@@ -1,12 +1,5 @@
-## FA IPTV 1.8.0
-- Feine Linien zwischen Gruppen, niedrigere Zeilen
-- Film-/Serien-Player: Prozent im Fortschrittsbalken, Zeit über dem Regler, kleinere Tasten
-- Intro überspringen, Countdown zur nächsten Folge, Ton/Untertitel je Serie
-- Untertitel von OpenSubtitles
-- Nächtliche Prüfung defekter Sender (durchstreichen + überspringen oder Ersatz)
-- Sender in der Ecke
-- Bildschirmschoner mit Uhr, Wetter und Gebetszeiten
-- Zeile „Für diese Tageszeit“
-- Frühere Sicherung nach Datum wiederherstellen
-- Abo-Warnung und Serververgleich
-- Bilder bleiben gespeichert und erscheinen sofort
+## FA IPTV 1.8.1
+- QR-Texteingabe passt auf jeden Bildschirm
+- Update-Fenster: lange Hinweise scrollen, Tasten immer sichtbar
+- Kleinerer Film-/Serien-Player, „Mehr“ als durchsichtige Seitenliste
+- Versionen werden automatisch veröffentlicht

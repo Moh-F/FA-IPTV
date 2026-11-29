@@ -1,5 +1,7 @@
 package com.mohdev.faiptv.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,20 +104,20 @@ fun QrInputDialog(label: String, value: String, secret: Boolean = false, multi: 
     val got by rememberUpdatedState(onValue)
     val session = remember { RemoteInput.start(ctx, label, value, secret, multi) { got(it) } }
     DisposableEffect(Unit) { onDispose { session?.let { RemoteInput.stop(it.first) } } }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.qr_input)) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (session == null) Text(stringResource(R.string.qr_no_network), color = MaterialTheme.colorScheme.error)
-                else {
-                    Text(stringResource(R.string.qr_input_hint), fontSize = 14.sp)
-                    QrCode(session.second, Modifier.size(220.dp))
-                    Text(session.second, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular)
-                    if (label.isNotBlank()) Text(label, fontSize = 13.sp, color = Color.Unspecified)
-                }
+    // fits every screen: QR on one side, the explanation, the address and the field name on the other (scrolls if needed)
+    FitDialog(
+        onDismiss = onDismiss, title = stringResource(R.string.qr_input), maxWidth = 760.dp,
+        buttons = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    ) {
+        if (session == null) Text(stringResource(R.string.qr_no_network), color = MaterialTheme.colorScheme.error)
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            QrCode(session.second, Modifier.size(200.dp))
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (label.isNotBlank()) Text(label, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.qr_input_hint), fontSize = 14.sp, lineHeight = 20.sp)
+                Text(session.second, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular)
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
-    )
+        }
+    }
 }
