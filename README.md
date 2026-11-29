@@ -57,22 +57,15 @@ gh secret list -R Moh-F/FA-IPTV
 `KEYSTORE_PASSWORD` و`KEY_PASSWORD` نفس كلمة المرور التي اخترتها في الخطوة 1. النتيجة: `gh secret list` يعرض الأسرار الأربعة.
 (بدون gh: GitHub ← المستودع ← Settings ← Secrets and variables ← Actions ← New repository secret.)
 
-### 3) إصدار جديد
-```powershell
-git pull
-git tag v1.0.0
-git push origin v1.0.0
-```
-بعد 5–8 دقائق: GitHub ← Releases ← مسودة `v1.0.0` ← **Publish release**.
-لكل إصدار لاحق: غيّر `VERSION_NAME` في `gradle.properties` واكتب ملاحظات `release_notes/*.md` ثم tag جديد.
+### 3) إصدار جديد — تلقائي بالكامل
+كل دمج في `main` يرفع `VERSION_NAME` في `gradle.properties` (مع ملاحظات `release_notes/*.md`) يُبنى ويُوقَّع
+ويُنشر تلقائياً كإصدار `vX.Y.Z` خلال 6–8 دقائق، ثم يعرض التطبيق التحديث وحده. دمج بدون رقم جديد لا يصدر شيئاً.
 
-### 3ب) إصدار جديد من الجوال (بدون git)
-1. كروم ← المستودع ← **Releases** ← **Draft a new release**.
-2. **Choose a tag** ← اكتب `v1.2.0` ← **Create new tag: v1.2.0 on publish** (الهدف `main`).
-3. العنوان `v1.2.0` ← **Publish release**.
-4. بعد 8 دقائق تقريباً تُضاف ملفات APK و`latest.json` تلقائياً للإصدار ويصل التحديث للأجهزة.
-(إنشاء الـ tag مسموح لك فقط كمدير للمستودع، لذلك يتم من صفحة الإصدارات وليس من سير العمل.)
-تعديل رقم الإصدار أو الملاحظات من الجوال: افتح الملف ← أيقونة القلم ← Commit ← Pull request ← Merge.
+شرط لمرة واحدة: قاعدة **Protect release tags** تسمح لـ GitHub Actions بإنشاء الوسوم:
+Settings ← Rules ← Rulesets ← Protect release tags ← Bypass list ← **Add bypass** ← **GitHub Actions** (Always) ← Save changes.
+
+الطرق اليدوية تبقى تعمل: وسم من الكمبيوتر (`git tag v1.2.0` ثم `git push origin v1.2.0`)، أو إصدار من صفحة
+Releases ← Draft a new release، أو Actions ← Release ← Run workflow لإعادة بناء وسم موجود.
 
 ### 4) التثبيت على Fire TV
 ```powershell
