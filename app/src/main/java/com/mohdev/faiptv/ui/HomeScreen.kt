@@ -147,6 +147,20 @@ fun HomeScreen(wide: Boolean) {
                         }, progress = r.fraction)
                     }
                 }
+                // what this profile usually watches at this time of day (news in the morning, the series in the evening …)
+                if (Prefs.s.smartRow) item {
+                    val smart = com.mohdev.faiptv.data.Usage.forThisTime(Prefs.profileId, acc.id).mapNotNull { w ->
+                        when {
+                            w.key.startsWith("live:") -> lib.liveById[w.key.removePrefix("live:")]?.takeIf(vis::liveOk)?.let { ch ->
+                                Triple(vis.liveName(ch), ch.logo) { Nav.liveQueue = emptyList(); Nav.play(ctx, Repo.playLive(acc, ch)) }
+                            }
+                            w.key.startsWith("movie:") -> lib.movieById[w.key.removePrefix("movie:")]?.takeIf(vis::movieOk)?.let { m -> Triple(m.name, m.poster) { Nav.push(Route.MovieDetail(m)) } }
+                            w.key.startsWith("series:") -> lib.seriesById[w.key.removePrefix("series:")]?.takeIf(vis::seriesOk)?.let { sr -> Triple(sr.name, sr.cover) { Nav.push(Route.SeriesDetail(sr)) } }
+                            else -> null
+                        }
+                    }
+                    Shelf(stringResource(R.string.home_for_now), smart) { (t, img, go) -> PosterCard(t, img, onClick = go) }
+                }
                 val favs = Prefs.favKeys(acc.id)
                 item {
                     Shelf(stringResource(R.string.home_fav_channels), favs.filter { it.startsWith("live:") }.mapNotNull { lib.liveById[it.removePrefix("live:")] }.filter(vis::liveOk)) { ch ->

@@ -61,6 +61,9 @@
             android:name=".record.ReminderReceiver"
             android:exported="false" />
         <receiver
+            android:name=".record.NightlyReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".record.BootReceiver"
             android:exported="true">
             <intent-filter>

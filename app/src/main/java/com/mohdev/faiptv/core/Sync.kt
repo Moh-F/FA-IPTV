@@ -77,6 +77,60 @@ object Sync {
         }
     }
 
+    /** One saved state in the cloud: every upload to GitHub is a commit, so the history is the backup. */
+    data class Backup(val sha: String, val at: Long)
+
+    /** Saved states of the last weeks, newest first, at most one per day (the last of that day). */
+    suspend fun backups(): List<Backup> = withContext(Dispatchers.IO) {
+        val url = "https://api.github.com/repos/${repoName()}/commits?path=$GH_PATH&per_page=100"
+        Net.client.newCall(ghUrl(url).get().build()).execute().use { r ->
+            if (!r.isSuccessful) throw IllegalStateException(if (r.code == 404 || r.code == 403) diagnose() else "HTTP ${r.code}")
+            val arr = org.json.JSONArray(r.body!!.string())
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            val all = (0 until arr.length()).mapNotNull { i ->
+                val o = arr.getJSONObject(i)
+                val d = o.optJSONObject("commit")?.optJSONObject("committer")?.optString("date") ?: return@mapNotNull null
+                runCatching { Backup(o.getString("sha"), fmt.parse(d)!!.time) }.getOrNull()
+            }
+            val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+            all.sortedByDescending { it.at }.distinctBy { day.format(java.util.Date(it.at)) }
+        }
+    }
+
+    /**
+     * Back to a saved state: servers, profiles, lists and settings of that day replace the current ones
+     * (stamped as newest so the other devices take them over too). Returns an error text or null.
+     */
+    suspend fun restoreBackup(b: Backup): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val old = Net.client.newCall(gh("$GH_PATH?ref=${b.sha}").get().build()).execute().use { r ->
+                if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
+                val o = JSONObject(r.body!!.string())
+                SyncCrypto.open(Base64.decode(o.getString("content").replace("\n", ""), Base64.DEFAULT), Prefs.s.syncPass)
+            }
+            val now = System.currentTimeMillis()
+            val cur = localDoc()
+            val tomb = HashMap(cur.tomb)
+            cur.accounts.filter { a -> old.accounts.none { it.id == a.id } }.forEach { tomb["acc:${it.id}"] = now }
+            cur.profiles.filter { p -> old.profiles.none { it.id == p.id } }.forEach { tomb["prof:${it.id}"] = now }
+            cur.pdata.values.flatMap { it.favLists }.filter { l -> old.pdata.values.none { pd -> pd.favLists.any { it.id == l.id } } }.forEach { tomb["fav:${it.id}"] = now }
+            val doc = old.copy(
+                accounts = old.accounts.map { it.copy(updated = now) },
+                profiles = old.profiles.map { it.copy(updated = now) },
+                pdata = old.pdata.mapValues { (_, pd) -> pd.copy(updated = now, favLists = pd.favLists.map { it.copy(updated = now) }) },
+                tomb = tomb, at = now, settingsAt = if (old.settings.isNotBlank()) now else 0,
+            )
+            withContext(Dispatchers.Main) {
+                Prefs.applySynced(doc.accounts, doc.profiles, doc.pdata, doc.tomb)
+                if (doc.settings.isNotBlank()) Prefs.applySharedSettings(doc.settings, now)
+            }
+            AppLog.i("sync", "restored the state of ${java.util.Date(b.at)}")
+            lastGitHub = 0
+            syncNow(manual = true)
+            null
+        }.getOrElse { why(it) }
+    }
+
     /** New device / reinstalled: "repo|token|pass phrase" from the restore key or typed in. */
     suspend fun restore(repo: String, token: String, pass: String): String? {
         Prefs.update { it.copy(ghRepo = repoName(repo), ghToken = token.trim(), syncPass = pass.trim()) }

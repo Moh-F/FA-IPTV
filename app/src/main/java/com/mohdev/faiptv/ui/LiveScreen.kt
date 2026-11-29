@@ -190,6 +190,7 @@ fun LiveScreen(wide: Boolean) {
     val groupPos = remember(acc.id) { UiMemory.map("live.pos.${acc.id}") }
     val catState = rememberListMemory("live.cats.${acc.id}")
     val catFocus = remember { ItemFocus() }
+    val groupLine = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val catColumn: @Composable (Modifier) -> Unit = { mod ->
         val state = catState
         val itemFocus = catFocus
@@ -199,7 +200,7 @@ fun LiveScreen(wide: Boolean) {
             mod.enterAtFirstVisible(state, itemFocus).moveKeys(movingCat) { d ->
                 groups.firstOrNull { it.id == movingCat?.key }?.let { moveGroup(it, d) }
             },
-            state = state, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+            state = state, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             items(groups, key = { it.id }) { g ->
                 val isMoving = movingCat?.key == g.id
@@ -207,10 +208,14 @@ fun LiveScreen(wide: Boolean) {
                     onClick = { if (moving != null) moving = null else pick(g) },
                     onLongClick = if ((g.id.startsWith("*") && !g.isList) || vis.kids) null else ({ catMenu = g }),
                     onFocus = { itemFocus.last = g.id },
-                    modifier = Modifier.fillMaxWidth(), selected = cat == g.id || isMoving, color = Color.Transparent, zoom = 1f,
+                    // soft line under each group, like the channel rows
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp).drawBehind {
+                        drawLine(groupLine, androidx.compose.ui.geometry.Offset(12f, size.height + 1.dp.toPx()), androidx.compose.ui.geometry.Offset(size.width - 12f, size.height + 1.dp.toPx()), 1f)
+                    },
+                    selected = cat == g.id || isMoving, color = Color.Transparent, zoom = 1f,
                     focusRequester = itemFocus.req(g.id),
                 ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (isMoving) { Icon(Icons.Default.SwapVert, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(6.dp)) }
                         if (g.locked || Prefs.isLockedManually(acc.id, "live:${g.id}")) {
                             Icon(Icons.Default.Lock, null, Modifier.size(14.dp), tint = Brand.Amber); Spacer(Modifier.width(6.dp))
@@ -416,23 +421,29 @@ private fun ChannelList(
                 onClick = { if (isMoving) onMoveDone() else onPlay(ch) }, onLongClick = { onMenu(ch) },
                 onFocus = { onFocus(ch); itemFocus.last = ch.id; groupPos[group] = ch.id },
                 // soft line under each channel: the list reads like rows
-                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).drawBehind {
-                    drawLine(divider, androidx.compose.ui.geometry.Offset(12f, size.height + 2.dp.toPx()), androidx.compose.ui.geometry.Offset(size.width - 12f, size.height + 2.dp.toPx()), 1f)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp).drawBehind {
+                    drawLine(divider, androidx.compose.ui.geometry.Offset(12f, size.height + 1.dp.toPx()), androidx.compose.ui.geometry.Offset(size.width - 12f, size.height + 1.dp.toPx()), 1f)
                 },
                 zoom = 1.01f, selected = isMoving,
                 focusRequester = itemFocus.req(ch.id),
             ) { hasFocus ->
-                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (ch.num > 0) ch.num.toString() else "", Modifier.width(40.dp), fontSize = 13.sp, style = tabular,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Box(Modifier.size(width = 64.dp, height = 40.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Box(Modifier.size(width = 56.dp, height = 34.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                         NetImage(ch.logo, Modifier.fillMaxSize().padding(4.dp), ContentScale.Fit, fallback = ch.name)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        MarqueeText(vis.liveName(ch), hasFocus, fontWeight = FontWeight.Medium, fill = true)
+                        // not working (night check): struck through and dimmed
+                        val broken = com.mohdev.faiptv.data.Broken.version.let { com.mohdev.faiptv.data.Broken.isBroken(acc.id, ch.id) }
+                        MarqueeText(
+                            vis.liveName(ch), hasFocus, fontWeight = FontWeight.Medium, fill = true,
+                            color = if (broken) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else Color.Unspecified,
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(textDecoration = if (broken) androidx.compose.ui.text.style.TextDecoration.LineThrough else null),
+                        )
                         Repo.nowTitle(ch)?.let {
                             MarqueeText(it, hasFocus, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fill = true)
                         }

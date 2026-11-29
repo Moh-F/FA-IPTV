@@ -1,5 +1,12 @@
 package com.mohdev.faiptv.player
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.PictureInPicture
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.border
+import androidx.compose.runtime.key
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Close
@@ -263,9 +270,13 @@ private fun PlayerContent(req: PlayRequest) {
     val queue: List<Live> = Nav.liveQueue.ifEmpty { vis?.allLive ?: emptyList() }
     fun currentLive(): Live? = cur.liveId?.let { id -> lib?.liveById?.get(id) }
 
-    fun playLive(ch: Live) {
+    fun playLive(ch0: Live) {
         val a = acc ?: return
         zapTarget = null
+        // a channel marked as not working: play another version of it instead (setting "alternative")
+        val ch = if (Prefs.s.brokenMode == "alt" && com.mohdev.faiptv.data.Broken.isBroken(a.id, ch0.id))
+            Alternatives.find(vis?.allLive ?: emptyList(), ch0) { Quality["live:${it.id}"].score }.firstOrNull { !com.mohdev.faiptv.data.Broken.isBroken(a.id, it.id) } ?: ch0
+        else ch0
         Prefs.pushRecent(a.id, ch.id)
         Nav.replaceTop(Route.Player(Repo.playLive(a, ch)))
     }
@@ -282,7 +293,13 @@ private fun PlayerContent(req: PlayRequest) {
         if (!isLive || queue.isEmpty()) return
         val from = zapTarget?.id ?: cur.liveId
         val i = queue.indexOfFirst { it.id == from }
-        zapTarget = queue[((if (i < 0) 0 else i) + step).mod(queue.size)]
+        // channels marked as not working are skipped while zapping
+        var j = (if (i < 0) 0 else i)
+        for (n in queue.indices) {
+            j = (j + step).mod(queue.size)
+            if (acc == null || Prefs.s.brokenMode != "mark" || !com.mohdev.faiptv.data.Broken.isBroken(acc.id, queue[j].id)) break
+        }
+        zapTarget = queue[j]
         showInfo()
     }
 
@@ -295,6 +312,28 @@ private fun PlayerContent(req: PlayRequest) {
         val (s, e) = q[i + 1]
         Nav.replaceTop(Route.Player(Repo.playEpisode(a, s, e).copy(startAtMs = 0)))
         return true
+    }
+
+    // series helpers: "skip intro" in the first 2 minutes, "next episode in N s" at the end
+    val nextCancel = remember(cur.key) { booleanArrayOf(false) }
+    var nextCancelState by remember(cur.key) { mutableStateOf(false) }
+    var introDone by remember(cur.key) { mutableStateOf(false) }
+    var cornerId by remember { mutableStateOf<String?>(null) }
+    val epIdx = Nav.episodeQueue.indexOfFirst { it.second.id == cur.episodeId }
+    val hasNextEp = cur.kind == Kind.SERIES && epIdx >= 0 && epIdx + 1 < Nav.episodeQueue.size
+    val introEnd = cur.seriesId?.let { com.mohdev.faiptv.data.SeriesMemory.introEnd(it) } ?: 0L
+    val introOn = Prefs.s.introSkip && cur.kind == Kind.SERIES && !introDone && dur > 10 * 60_000 && pos in 3_000..120_000 && pos < introEnd - 3_000
+    val countdownOn = Prefs.s.nextCountdown > 0 && hasNextEp && Prefs.s.autoNext && !nextCancelState && dur > 60_000 && dur - pos in 1..(Prefs.s.nextCountdown * 1000L + 400)
+    fun skipIntro() { introDone = true; cur.seriesId?.let { engine.seekTo(com.mohdev.faiptv.data.SeriesMemory.introEnd(it)) } }
+    LaunchedEffect(countdownOn, pos / 1000) { if (countdownOn && dur - pos <= 600) nextEpisode() }
+
+    /** Seeking by hand early in an episode teaches where the intro of this series ends. */
+    fun userSeek(to0: Long) {
+        val to = to0.coerceAtLeast(0)
+        val from = engine.position()
+        val sid = cur.seriesId
+        if (sid != null && from < 180_000 && to > from && to in 20_000..300_000) com.mohdev.faiptv.data.SeriesMemory.setIntro(sid, to)
+        engine.seekTo(to)
     }
 
     fun prevEpisode(): Boolean {
@@ -310,16 +349,23 @@ private fun PlayerContent(req: PlayRequest) {
 
     listener.onEnd = {
         saveResume()
-        if (cur.kind == Kind.SERIES && Prefs.s.autoNext) nextEpisode()
+        if (cur.kind == Kind.SERIES && Prefs.s.autoNext && !nextCancel[0]) nextEpisode()
         else if (isLive) engine.load(cur)
     }
     listener.onReadyHook = {
         if (loadStart[1] == 0L) {
             loadStart[1] = 1L
             Quality.started(cur.key, System.currentTimeMillis() - loadStart[0])
+            acc?.let { a ->
+                com.mohdev.faiptv.data.Usage.started(a.id, System.currentTimeMillis() - loadStart[0])
+                cur.liveId?.let { com.mohdev.faiptv.data.Broken.ok(a.id, it) }
+            }
             acc?.let { com.mohdev.faiptv.data.Usage.watch(Prefs.profileId, it.id, cur, 0, true) }
         }
         fx.apply(engine.audioSession(), Prefs.s.nightMode, Prefs.s.leveling)
+        engine.subtitleStyle(Prefs.s.subSize, Prefs.s.subBottom, Prefs.s.subBg)
+        // the same audio / subtitle language as last time in this series
+        cur.seriesId?.let { id -> com.mohdev.faiptv.data.SeriesMemory[id].let { p -> if (p.audio.isNotBlank() || p.text.isNotBlank()) engine.preferLanguages(p.audio, p.text) } }
     }
     listener.onErr = { code, unsupported ->
         val r = cur
@@ -348,7 +394,7 @@ private fun PlayerContent(req: PlayRequest) {
                     engine.load(cur, forceHls = triedHls)
                 }
             }
-            else -> { Quality.failed(r.key); error = code }
+            else -> { Quality.failed(r.key); acc?.let { com.mohdev.faiptv.data.Usage.failed(it.id) }; error = code }
         }
     }
 
@@ -479,6 +525,7 @@ private fun PlayerContent(req: PlayRequest) {
 
     BackHandler {
         when {
+            countdownOn -> { nextCancel[0] = true; nextCancelState = true }
             UiEnv.inPip -> Nav.pop()
             digits.isNotEmpty() -> digits = ""
             overlay -> overlay = false
@@ -528,9 +575,18 @@ private fun PlayerContent(req: PlayRequest) {
                         else -> false
                     }
                     else -> when (e.key) {
-                        Key.DirectionLeft -> { engine.seekTo((engine.position() - 10_000).coerceAtLeast(0)); showHint("-10s"); true }
-                        Key.DirectionRight -> { engine.seekTo(engine.position() + 10_000); showHint("+10s"); true }
-                        Key.DirectionUp, Key.DirectionDown, Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Menu, Key.ButtonA -> { controls = true; true }
+                        Key.DirectionLeft -> { userSeek(engine.position() - 10_000); showHint("-10s"); true }
+                        Key.DirectionRight -> { userSeek(engine.position() + 10_000); showHint("+10s"); true }
+                        // OK while "skip intro" / "next episode" is offered = take it
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.ButtonA -> {
+                            when {
+                                countdownOn -> nextEpisode()
+                                introOn -> skipIntro()
+                                else -> controls = true
+                            }
+                            true
+                        }
+                        Key.DirectionUp, Key.DirectionDown, Key.Menu -> { controls = true; true }
                         else -> false
                     }
                 }
@@ -573,6 +629,32 @@ private fun PlayerContent(req: PlayRequest) {
             )
         }
 
+        // second channel small in the corner (muted), e.g. a match while watching something else
+        val cornerCh = cornerId?.let { lib?.liveById?.get(it) }
+        if (isLive && cornerCh != null && acc != null && !UiEnv.inPip) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(24.dp).fillMaxWidth(0.3f).aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(10.dp)).border(2.dp, Brand.Cyan, RoundedCornerShape(10.dp)).background(Color.Black),
+            ) { key(cornerCh.id) { CornerPlayer(acc, cornerCh) } }
+        }
+        // "skip intro" / "next episode in N s": OK takes it
+        if (!isLive && (introOn || countdownOn) && !UiEnv.inPip && dialog == null) {
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(end = 32.dp, bottom = if (controls) 190.dp else 48.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(Color(0xD90B1220)).border(1.dp, Brand.Cyan, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (countdownOn) {
+                    val left = ((dur - pos) / 1000).coerceAtLeast(0)
+                    Text(stringResource(R.string.next_in, left), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular)
+                    Text(stringResource(R.string.next_hint), color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                } else {
+                    Text("⏭  " + stringResource(R.string.skip_intro), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.skip_hint), color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                }
+            }
+        }
         if (isLive && behindMs > 2000 && !UiEnv.inPip) {
             Text(
                 "⏸ -" + fmtDur(behindMs), color = Color.White, fontSize = 14.sp, style = com.mohdev.faiptv.ui.tabular,
@@ -631,10 +713,12 @@ private fun PlayerContent(req: PlayRequest) {
                         onPlayPause = { togglePause() },
                         behindMs = behindMs, onLive = { backToLive() }, onLast = { lastChannel() },
                         onMulti = { cur.liveId?.let { id -> Nav.push(Route.Multi(listOf(id) + queue.map { it.id }.filter { it != id }.take(1))) } },
-                        onSeek = { engine.seekTo(it) },
+                        onSeek = { userSeek(it) },
                         onZap = ::zap,
                         onChannels = { controls = false; overlay = true },
                         onNext = { nextEpisode() }, onPrev = { prevEpisode() },
+                        cornerOn = cornerId != null,
+                        onSwap = { val c = cornerId?.let { lib?.liveById?.get(it) }; if (c != null) { cornerId = cur.liveId; playLive(c) } },
                         hasPrev = cur.kind == Kind.SERIES && Nav.episodeQueue.indexOfFirst { it.second.id == cur.episodeId } > 0,
                         hasNext = cur.kind == Kind.SERIES && Nav.episodeQueue.indexOfFirst { it.second.id == cur.episodeId }.let { it >= 0 && it + 1 < Nav.episodeQueue.size },
                         onDialog = { dialog = it },
@@ -677,7 +761,17 @@ private fun PlayerContent(req: PlayRequest) {
     }
 
     when (dialog) {
-        "tracks" -> TracksDialog(engine) { dialog = null; poke() }
+        "tracks" -> TracksDialog(
+            engine,
+            onAudio = { l -> cur.seriesId?.let { if (l.isNotBlank()) com.mohdev.faiptv.data.SeriesMemory.setAudio(it, l) } },
+            onText = { l -> cur.seriesId?.let { if (l.isNotBlank()) com.mohdev.faiptv.data.SeriesMemory.setText(it, l) } },
+        ) { dialog = null; poke() }
+        "subs" -> SubtitleSearchDialog(cur, onDismiss = { dialog = null }) { file, lang ->
+            engine.addSubtitle(file, lang)
+            cur.seriesId?.let { com.mohdev.faiptv.data.SeriesMemory.setText(it, lang) }
+            dialog = null; showHint("✓ " + lang.uppercase(Locale.US))
+        }
+        "corner" -> CornerPickDialog(vis, queue, cur.liveId, onDismiss = { dialog = null }) { id -> cornerId = id; dialog = null }
         "quality" -> {
             // real other qualities of a live channel = its other versions on the server (FHD / HD / SD …)
             val alts = if (isLive) currentLive()?.let { ch ->
@@ -857,12 +951,14 @@ private fun Controls(
     onRecord: () -> Unit, onInfo: () -> Unit, onBack: () -> Unit, onGuide: () -> Unit, tech: String,
     behindMs: Long, onLive: () -> Unit, onLast: () -> Unit, onMulti: () -> Unit,
     onPrev: () -> Unit = {}, hasPrev: Boolean = false,
+    cornerOn: Boolean = false, onSwap: () -> Unit = {},
 ) {
     if (isVod) {
         VodControls(
             req, isPlaying, pos, dur, tech, poke, onPlayPause, onSeek, onPrev, hasPrev, onNext, hasNext, onBack,
             more = buildList {
                 add(Triple(Icons.Default.Subtitles, stringResource(R.string.player_tracks)) { onDialog("tracks") })
+                add(Triple(Icons.Default.ClosedCaption, stringResource(R.string.subs_online)) { onDialog("subs") })
                 add(Triple(Icons.Default.HighQuality, stringResource(R.string.player_video)) { onDialog("quality") })
                 add(Triple(Icons.Default.Speed, stringResource(R.string.player_speed)) { onDialog("speed") })
                 add(Triple(Icons.Default.AspectRatio, stringResource(R.string.player_aspect), onAspect))
@@ -922,6 +1018,8 @@ private fun Controls(
             if (isLive && behindMs > 2000) item { CtlButton(Icons.Default.SkipNext, stringResource(R.string.player_back_live) + " (-" + fmtDur(behindMs) + ")", poke, onLive, label = true, tint = Brand.Live) }
             if (isLive) item { CtlButton(Icons.Default.History, stringResource(R.string.player_last), poke, onLast, label = true) }
             if (isLive) item { CtlButton(Icons.Default.GridView, stringResource(R.string.player_multi), poke, onMulti, label = true) }
+            if (isLive) item { CtlButton(Icons.Default.PictureInPicture, stringResource(R.string.corner_title), poke, { onDialog("corner") }, label = true) }
+            if (isLive && cornerOn) item { CtlButton(Icons.Default.SwapHoriz, stringResource(R.string.corner_swap), poke, onSwap, label = true) }
             if (isLive) item { CtlButton(Icons.Default.Info, stringResource(R.string.player_info), poke, onInfo, label = true) }
             if (isLive) item { CtlButton(Icons.Default.CalendarViewWeek, stringResource(R.string.guide), poke, onGuide, label = true) }
             if (isLive && !req.isCatchup) {
@@ -950,17 +1048,17 @@ private fun CtlButton(
 ) {
     var focused by remember { mutableStateOf(false) }
     // fixed width: the label under the focused button must not push the other buttons around
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(if (big) 76.dp else 64.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(if (big) 70.dp else 60.dp)) {
         androidx.compose.material3.IconButton(
             onClick = { poke(); onClick() },
             modifier = Modifier
                 .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) poke() }
-                .size(if (big) 60.dp else 46.dp)
+                .size(if (big) 52.dp else 40.dp)
                 .clip(CircleShape)
                 .background(if (focused) Brand.Cyan else Color(0x40FFFFFF)),
         ) {
-            Icon(icon, desc, tint = if (focused) Color.Black else tint, modifier = Modifier.size(if (big) 34.dp else 24.dp))
+            Icon(icon, desc, tint = if (focused) Color.Black else tint, modifier = Modifier.size(if (big) 28.dp else 21.dp))
         }
         // the name of the button always appears while it has the focus (scrolls if long)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -970,7 +1068,7 @@ private fun CtlButton(
 }
 
 @Composable
-private fun TracksDialog(engine: Engine, onDismiss: () -> Unit) {
+private fun TracksDialog(engine: Engine, onAudio: (String) -> Unit = {}, onText: (String) -> Unit = {}, onDismiss: () -> Unit) {
     val t = remember { engine.tracks() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -979,10 +1077,10 @@ private fun TracksDialog(engine: Engine, onDismiss: () -> Unit) {
             LazyColumn(Modifier.height(380.dp)) {
                 item { TrackHeader(stringResource(R.string.player_audio)) }
                 if (t.audio.isEmpty()) item { Text("—") }
-                items(t.audio.size) { i -> val o = t.audio[i]; TrackRow(o.label, o.selected) { o.apply(); onDismiss() } }
+                items(t.audio.size) { i -> val o = t.audio[i]; TrackRow(o.label, o.selected) { o.apply(); onAudio(o.lang); onDismiss() } }
                 item { TrackHeader(stringResource(R.string.player_subtitles)) }
-                item { TrackRow(stringResource(R.string.player_off), t.textIsOff) { t.textOff(); onDismiss() } }
-                items(t.text.size) { i -> val o = t.text[i]; TrackRow(o.label, o.selected && !t.textIsOff) { o.apply(); onDismiss() } }
+                item { TrackRow(stringResource(R.string.player_off), t.textIsOff) { t.textOff(); onText("off"); onDismiss() } }
+                items(t.text.size) { i -> val o = t.text[i]; TrackRow(o.label, o.selected && !t.textIsOff) { o.apply(); onText(o.lang); onDismiss() } }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
@@ -1061,29 +1159,19 @@ private fun VodControls(
         Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0000000))))
             .padding(horizontal = 28.dp, vertical = 14.dp),
     ) {
-        // series name / film title, below it episode number and name
-        com.mohdev.faiptv.ui.MarqueeText(req.title, true, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        if (req.subtitle.isNotBlank()) com.mohdev.faiptv.ui.MarqueeText(req.subtitle.trim(), true, color = Color(0xFFE2E8F0), fontSize = 15.sp)
+        // series: name + season and episode number; film: its title. Aligned by the language of the text
+        val se = Regex("""S(\d+)\s*E(\d+)""").find(req.subtitle)
+        val title = if (req.kind == Kind.SERIES && se != null) "${req.title}  ·  S${se.groupValues[1]} · E${se.groupValues[2]}" else req.title
+        com.mohdev.faiptv.ui.MarqueeText(title, true, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, fill = true)
         if (dur > 0) {
-            var dragging by remember { mutableStateOf(false) }
-            var dragValue by remember { mutableFloatStateOf(0f) }
-            val shown = if (dragging) dragValue.toLong() else pos
-            val pct = (shown * 100 / dur.coerceAtLeast(1)).toInt().coerceIn(0, 100)
-            Slider(
-                value = shown.toFloat().coerceIn(0f, dur.toFloat()),
-                onValueChange = { dragging = true; dragValue = it; poke() },
-                onValueChangeFinished = { onSeek(dragValue.toLong()); dragging = false },
-                valueRange = 0f..dur.toFloat(),
-                modifier = Modifier.padding(top = 4.dp),
-                colors = SliderDefaults.colors(thumbColor = Brand.Cyan, activeTrackColor = Brand.Cyan, inactiveTrackColor = Color(0x55FFFFFF)),
-            )
+            SeekBar(pos, dur, poke, onSeek)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(fmtDur(shown) + " / " + fmtDur(dur), color = Color.White, fontSize = 13.sp, style = com.mohdev.faiptv.ui.tabular, modifier = Modifier.width(150.dp))
+                Text(fmtDur(pos) + " / " + fmtDur(dur), color = Color.White, fontSize = 13.sp, style = com.mohdev.faiptv.ui.tabular, modifier = Modifier.width(150.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(tech, color = Color(0xFFCBD5E1), fontSize = 12.sp, maxLines = 1, style = com.mohdev.faiptv.ui.tabular)
                 }
                 Text(
-                    "$pct %  ·  -" + fmtDur(dur - shown), color = Color.White, fontSize = 13.sp, style = com.mohdev.faiptv.ui.tabular,
+                    "-" + fmtDur(dur - pos), color = Color.White, fontSize = 13.sp, style = com.mohdev.faiptv.ui.tabular,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(150.dp),
                 )
             }
@@ -1099,29 +1187,33 @@ private fun VodControls(
     if (showMore) MoreSheet(more, poke) { showMore = false }
 }
 
-/** The other player functions as tiles (from "more"). */
+/** The other player functions as small tiles (from "more"): half-transparent panel, clear icons and names. */
 @Composable
 private fun MoreSheet(items: List<Triple<ImageVector, String, () -> Unit>>, poke: () -> Unit, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { repeat(5) { kotlinx.coroutines.delay(60); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xF20B1220)).padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(stringResource(R.string.player_more), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
-            items.chunked(3).forEachIndexed { r, row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 5.dp)) {
-                    row.forEachIndexed { c, (icon, label, action) ->
-                        FocusCard(
-                            onClick = { poke(); onDismiss(); action() }, color = Color(0x22FFFFFF), zoom = 1.05f,
-                            shape = RoundedCornerShape(14.dp), focusRequester = if (r == 0 && c == 0) first else null,
-                            modifier = Modifier.width(128.dp).height(96.dp),
-                        ) { f ->
-                            Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Icon(icon, null, tint = if (f) Brand.Cyan else Color.White, modifier = Modifier.size(30.dp))
-                                Spacer(Modifier.height(6.dp))
-                                com.mohdev.faiptv.ui.MarqueeText(label, f, color = Color.White, fontSize = 13.sp, center = true, fill = true)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Column(
+                Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xB30B1220)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp)).padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                items.chunked(4).forEachIndexed { r, row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                        row.forEachIndexed { c, (icon, label, action) ->
+                            FocusCard(
+                                onClick = { poke(); onDismiss(); action() }, color = Color(0x2EFFFFFF), zoom = 1.06f,
+                                shape = RoundedCornerShape(12.dp), focusRequester = if (r == 0 && c == 0) first else null,
+                                modifier = Modifier.width(104.dp).height(72.dp),
+                            ) { f ->
+                                Column(
+                                    Modifier.fillMaxSize().background(if (f) Brand.Cyan else Color.Transparent).padding(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(icon, null, tint = if (f) Color.Black else Color.White, modifier = Modifier.size(22.dp))
+                                    Spacer(Modifier.height(4.dp))
+                                    com.mohdev.faiptv.ui.MarqueeText(label, f, color = if (f) Color.Black else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, center = true, fill = true)
+                                }
                             }
                         }
                     }
@@ -1129,4 +1221,146 @@ private fun MoreSheet(items: List<Triple<ImageVector, String, () -> Unit>>, poke
             }
         }
     }
+}
+
+/**
+ * Progress like YouTube: the percent runs inside the filled part, the time sits above the knob.
+ * ◀ ▶ preview the new position (held = faster), it is taken after a short pause or with OK; touch: tap or drag.
+ */
+@Composable
+private fun SeekBar(pos: Long, dur: Long, poke: () -> Unit, onSeek: (Long) -> Unit) {
+    var target by remember { mutableStateOf<Long?>(null) }
+    var focused by remember { mutableStateOf(false) }
+    var held by remember { mutableIntStateOf(0) }
+    val shown = (target ?: pos).coerceIn(0, dur)
+    val f = (shown.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val pct = (f * 100).toInt()
+    LaunchedEffect(target) { val t = target ?: return@LaunchedEffect; delay(800); onSeek(t); target = null }
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxWidth().height(50.dp).padding(top = 2.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { e ->
+                val dir = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+                if (dir != 0) {
+                    if (e.type == KeyEventType.KeyDown) {
+                        held++
+                        val step = when { held > 25 -> 120_000L; held > 8 -> 30_000L; else -> 10_000L }
+                        target = (shown + dir * step).coerceIn(0, dur); poke()
+                    } else held = 0
+                    return@onPreviewKeyEvent true
+                }
+                if ((e.key == Key.DirectionCenter || e.key == Key.Enter) && e.type == KeyEventType.KeyUp && target != null) { onSeek(target!!); target = null; return@onPreviewKeyEvent true }
+                false
+            }
+            .focusable()
+            .pointerInput(dur) {
+                detectTapGestures { o -> onSeek((dur * (o.x / size.width)).toLong()); poke() }
+            },
+    ) {
+        val w = maxWidth
+        val trackH = if (focused) 18.dp else 14.dp
+        // time above the knob
+        val bubbleW = 74.dp
+        Box(
+            Modifier.offset(x = (w * f - bubbleW / 2).coerceIn(0.dp, w - bubbleW)).width(bubbleW)
+                .clip(RoundedCornerShape(6.dp)).background(if (focused || target != null) Brand.Cyan else Color(0xCC000000)).padding(vertical = 1.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(fmtDur(shown), color = if (focused || target != null) Color.Black else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular)
+        }
+        Box(Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp).fillMaxWidth().height(trackH).clip(RoundedCornerShape(trackH / 2)).background(Color(0x55FFFFFF))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(f).background(Brand.Cyan), contentAlignment = Alignment.CenterEnd) {
+                if (f > 0.07f) Text("$pct%", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular, modifier = Modifier.padding(end = 8.dp))
+            }
+            if (f <= 0.07f) Text("$pct%", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, style = com.mohdev.faiptv.ui.tabular,
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = w * f + 6.dp))
+        }
+        val knob = if (focused) 22.dp else 16.dp
+        Box(
+            Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp + trackH / 2 - knob / 2)
+                .offset(x = (w * f - knob / 2).coerceIn(0.dp, w - knob)).size(knob).clip(CircleShape).background(Color.White)
+                .border(3.dp, Brand.Cyan, CircleShape),
+        )
+    }
+}
+
+/** Muted small player for the corner window. */
+@Composable
+private fun CornerPlayer(acc: com.mohdev.faiptv.data.Account, ch: Live) {
+    val ctx = LocalContext.current
+    val engine = remember {
+        ExoEngine(ctx, object : EngineListener {
+            override fun onState(playing: Boolean, buffering: Boolean) {}
+            override fun onReady() {}
+            override fun onEnded() {}
+            override fun onError(code: String, unsupported: Boolean) {}
+        })
+    }
+    DisposableEffect(Unit) { onDispose { engine.release() } }
+    LaunchedEffect(ch.id) { engine.setVolume(0f); engine.load(Repo.playLive(acc, ch)) }
+    engine.Surface(Modifier.fillMaxSize())
+}
+
+/** Pick the channel for the corner window. */
+@Composable
+private fun CornerPickDialog(vis: Vis?, queue: List<Live>, current: String?, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.corner_title)) },
+        text = {
+            LazyColumn(Modifier.height(420.dp)) {
+                item { TrackRow(stringResource(R.string.corner_off), false) { onPick(null) } }
+                items(queue.filter { it.id != current }.size) { i ->
+                    val ch = queue.filter { it.id != current }[i]
+                    TrackRow((if (ch.num > 0) "${ch.num}  " else "") + (vis?.liveName(ch) ?: ch.name), false) { onPick(ch.id) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+/** Subtitles from the internet (OpenSubtitles) for the film / episode playing now. */
+@Composable
+private fun SubtitleSearchDialog(req: PlayRequest, onDismiss: () -> Unit, onPick: (java.io.File, String) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var hits by remember { mutableStateOf<List<com.mohdev.faiptv.data.SubHit>?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val se = Regex("""S(\d+)\s*E(\d+)""").find(req.subtitle)
+    LaunchedEffect(Unit) {
+        if (!com.mohdev.faiptv.data.Subtitles.ready) { err = ctx.getString(R.string.subs_need_key); return@LaunchedEffect }
+        runCatching { com.mohdev.faiptv.data.Subtitles.search(req.title, se?.groupValues?.get(1)?.toIntOrNull(), se?.groupValues?.get(2)?.toIntOrNull()) }
+            .onSuccess { hits = it }.onFailure { err = it.message }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.subs_online)) },
+        text = {
+            Column {
+                Text(req.title + (se?.let { "  ·  " + it.value } ?: ""), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+                if (hits == null && err == null || busy) CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))
+                hits?.let { list ->
+                    if (list.isEmpty()) Text(stringResource(R.string.subs_none))
+                    LazyColumn(Modifier.height(360.dp)) {
+                        items(list.size) { i ->
+                            val h = list[i]
+                            TrackRow("${h.lang.uppercase(Locale.US)}  ·  ${h.release.take(60)}  ·  ⇩${h.downloads}" + if (h.hearing) "  ·  HI" else "", false) {
+                                if (busy) return@TrackRow
+                                busy = true
+                                scope.launch {
+                                    runCatching { com.mohdev.faiptv.data.Subtitles.download(ctx, h) }
+                                        .onSuccess { f -> onPick(f, h.lang) }.onFailure { err = it.message }
+                                    busy = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
 }

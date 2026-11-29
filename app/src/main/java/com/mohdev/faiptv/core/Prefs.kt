@@ -32,6 +32,29 @@ data class AppSettings(
     val previewSound: Boolean = true,
     /** name of a button shown while it has the focus */
     val showTips: Boolean = true,
+    /** channels that do not answer: "mark" (struck through, skipped while zapping), "alt" (other version), "off" */
+    val brokenMode: String = "mark",
+    /** screen saver with clock, weather and prayer times after N idle minutes (0 = off) */
+    val saverMin: Int = 10,
+    val saverWeather: Boolean = true,
+    val saverPrayer: Boolean = true,
+    /** mosque page on mawaqit.net for the prayer times ("" = calculated for the place) */
+    val mawaqitUrl: String = "",
+    /** subtitles */
+    val subSize: Int = 24,
+    val subBottom: Int = 8,
+    val subBg: Boolean = true,
+    val subLangs: String = "ar,de",
+    val osApiKey: String = "",
+    val osUser: String = "",
+    val osPass: String = "",
+    /** series helpers */
+    val introSkip: Boolean = true,
+    val nextCountdown: Int = 10,
+    /** home row "for this time of day" */
+    val smartRow: Boolean = true,
+    /** warn N days before a subscription ends (0 = off) */
+    val subWarnDays: Int = 7,
     /** place for the sun theme (999 = guess from the time zone) */
     val sunLat: Double = 999.0,
     val sunLon: Double = 999.0,            // m | l | xl

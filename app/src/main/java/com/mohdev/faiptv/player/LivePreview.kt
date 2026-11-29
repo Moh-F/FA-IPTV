@@ -61,6 +61,7 @@ fun LivePreview(acc: Account, ch: Live, onOpen: () -> Unit) {
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs); engine.release() }
     }
+    LaunchedEffect(com.mohdev.faiptv.ui.UiEnv.saver) { if (com.mohdev.faiptv.ui.UiEnv.saver) engine.pause() else if (ready) engine.play() }
     LaunchedEffect(ch.id) {
         ready = false; failed = false
         engine.pause()
