@@ -1,5 +1,6 @@
 package com.mohdev.faiptv.ui
 
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -126,11 +127,13 @@ private fun VodBrowser(wide: Boolean, kind: String, cats: List<Category>, all: L
 
     val gridState = rememberGridMemory("vod.grid.$acc.$kind")
     val gridFocus = remember { ItemFocus() }
+    var gridFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         val last = UiMemory.text["vod.last.$acc.$kind"] ?: return@LaunchedEffect
         gridFocus.last = last
         // back from the player / details: the cursor returns to the poster it was on
-        if (UiEnv.isTv && shown.any { it.id == last }) { kotlinx.coroutines.delay(150); runCatching { gridFocus.req(last).requestFocus() } }
+        val idx = shown.indexOfFirst { it.id == last }
+        if (UiEnv.isTv && idx >= 0) restoreFocus(gridFocus.req(last), { gridFocused }, { gridState.layoutInfo.visibleItemsInfo.any { it.key == last } }) { gridState.scrollToItem(idx + 1) }
     }
     DisposableEffect(Unit) { onDispose { (gridFocus.last as? String)?.let { UiMemory.text["vod.last.$acc.$kind"] = it } } }
     // another group: start at the top, or where the cursor was the last time in this group
@@ -148,7 +151,7 @@ private fun VodBrowser(wide: Boolean, kind: String, cats: List<Category>, all: L
     val grid: @Composable (Modifier) -> Unit = { mod ->
         if (shown.isEmpty()) Box(mod) { EmptyBox(stringResource(R.string.empty_list)) }
         else LazyVerticalGrid(
-            columns = GridCells.Adaptive(if (wide) 140.dp else 108.dp), modifier = mod.enterAtFirstVisible(gridState, gridFocus), state = gridState,
+            columns = GridCells.Adaptive(if (wide) 140.dp else 108.dp), modifier = mod.onFocusChanged { gridFocused = it.hasFocus }.enterAtFirstVisible(gridState, gridFocus), state = gridState,
             contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {

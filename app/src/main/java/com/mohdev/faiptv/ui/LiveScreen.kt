@@ -1,5 +1,7 @@
 package com.mohdev.faiptv.ui
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.aspectRatio
 import android.content.Context
 import androidx.compose.foundation.background
@@ -375,16 +377,19 @@ private fun ChannelList(
     @Suppress("UNUSED_VARIABLE") val epgTick = Repo.epgVersion
     val state = rememberListMemory("live.ch.${acc.id}")
     val itemFocus = remember { ItemFocus() }
-    // TV, back from the full-screen player: the cursor returns to the channel it was on (else the one played last)
-    val lastId = (groupPos[group] ?: Prefs.pd.recentLive[acc.id]?.firstOrNull())?.takeIf { id -> channels.any { it.id == id } }
+    // Back from the full-screen player: the cursor returns to the channel that was watched last (also after zapping),
+    // otherwise to the one it was on in this group
+    var listFocused by remember { mutableStateOf(false) }
+    val watched = Prefs.pd.recentLive[acc.id]?.firstOrNull()?.takeIf { id -> channels.any { it.id == id } }
+    val lastId = watched ?: groupPos[group]?.takeIf { id -> channels.any { it.id == id } }
     LaunchedEffect(Unit) {
         itemFocus.last = lastId
-        if (UiEnv.isTv && lastId != null) {
+        if (lastId != null) {
+            groupPos[group] = lastId
             val idx = channels.indexOfFirst { it.id == lastId }
-            val vis = state.layoutInfo.visibleItemsInfo.map { it.index }
-            if (idx !in vis) state.scrollToItem((idx - 3).coerceAtLeast(0))
-            delay(150)
-            runCatching { itemFocus.req(lastId).requestFocus() }
+            val inView = { state.layoutInfo.visibleItemsInfo.any { it.index == idx } }
+            if (UiEnv.isTv) restoreFocus(itemFocus.req(lastId), { listFocused }, inView) { state.scrollToItem((idx - 3).coerceAtLeast(0)) }
+            else if (!inView()) state.scrollToItem((idx - 3).coerceAtLeast(0))
         }
     }
     // another group: start at its top, or where the cursor was the last time in this group
@@ -398,18 +403,23 @@ private fun ChannelList(
         state.scrollToItem(if (idx > 2) idx - 2 else 0)
     }
     LazyColumn(
-        modifier.fillMaxHeight().enterAtFirstVisible(state, itemFocus).moveKeys(moving) { d ->
+        modifier.fillMaxHeight().onFocusChanged { listFocused = it.hasFocus }.enterAtFirstVisible(state, itemFocus).moveKeys(moving) { d ->
             channels.firstOrNull { it.id == moving }?.let { onMove(it, d) }
         },
-        state = state, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        state = state, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         items(channels, key = { it.id }) { ch ->
+            val divider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             val fav = Prefs.isFav(acc.id, "live:${ch.id}")
             val isMoving = moving == ch.id
             FocusCard(
                 onClick = { if (isMoving) onMoveDone() else onPlay(ch) }, onLongClick = { onMenu(ch) },
                 onFocus = { onFocus(ch); itemFocus.last = ch.id; groupPos[group] = ch.id },
-                modifier = Modifier.fillMaxWidth(), zoom = 1.01f, selected = isMoving,
+                // soft line under each channel: the list reads like rows
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).drawBehind {
+                    drawLine(divider, androidx.compose.ui.geometry.Offset(12f, size.height + 2.dp.toPx()), androidx.compose.ui.geometry.Offset(size.width - 12f, size.height + 2.dp.toPx()), 1f)
+                },
+                zoom = 1.01f, selected = isMoving,
                 focusRequester = itemFocus.req(ch.id),
             ) { hasFocus ->
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

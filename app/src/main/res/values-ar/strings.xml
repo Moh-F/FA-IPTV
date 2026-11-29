@@ -391,5 +391,14 @@
     <string name="action_refresh">تحديث القائمة</string>
     <string name="guide_earlier">ساعتان للخلف</string>
     <string name="guide_later">ساعتان للأمام</string>
+    <string name="player_prev_ep">الحلقة السابقة</string>
+    <string name="player_play">تشغيل</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_more">المزيد</string>
+    <string name="quality_single">هذا البث يرسل دقة واحدة فقط: %1$s. المزوّد هو من يحددها — الخيارات أعلاه تعمل فقط مع البث الذي فيه عدة دقات. لدقة أقل استخدم نسخة أخرى من القناة في الأسفل (إن وجدت).</string>
+    <string name="quality_versions">نسخ أخرى من هذه القناة</string>
+    <string name="exit_title">الخروج من FA IPTV؟</string>
+    <string name="exit_text">سيتم إغلاق التطبيق.</string>
+    <string name="exit_yes">خروج</string>
     <string name="privacy_text">الخصوصية: لا تتبّع ولا تحليلات ولا إعلانات. الحسابات والمفضلة والسجل تُحفظ على هذا الجهاز فقط. سجل الأخطاء يحذف كلمات المرور وعناوين IP.</string>
 </resources>

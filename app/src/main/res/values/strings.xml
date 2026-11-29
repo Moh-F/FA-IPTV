@@ -392,5 +392,14 @@
     <string name="action_refresh">Refresh list</string>
     <string name="guide_earlier">2 hours earlier</string>
     <string name="guide_later">2 hours later</string>
+    <string name="player_prev_ep">Previous episode</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_more">More</string>
+    <string name="quality_single">This stream sends only one picture size: %1$s. The provider decides it — the choices above only work for streams with several qualities. For a lower quality use another version of the channel below (if there is one).</string>
+    <string name="quality_versions">Other versions of this channel</string>
+    <string name="exit_title">Exit FA IPTV?</string>
+    <string name="exit_text">The app will be closed.</string>
+    <string name="exit_yes">Exit</string>
     <string name="privacy_text">Privacy: no tracking, no analytics, no ads. Accounts, favorites and history are stored only on this device. The error log removes passwords and IP addresses.</string>
 </resources>
