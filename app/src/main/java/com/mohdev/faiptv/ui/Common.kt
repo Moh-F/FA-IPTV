@@ -636,3 +636,9 @@ fun rememberGridMemory(key: String): androidx.compose.foundation.lazy.grid.LazyG
     androidx.compose.runtime.DisposableEffect(key) { onDispose { UiMemory.pos[key] = st.firstVisibleItemIndex to st.firstVisibleItemScrollOffset } }
     return st
 }
+
+/** OK key held for a long press: swallow the rest of that press. */
+object OkKey { @Volatile var swallow = false }
+
+/** Centred, and each text in its own direction (Arabic right-to-left, English left-to-right). */
+val centeredText = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center, textDirection = androidx.compose.ui.text.style.TextDirection.Content)
