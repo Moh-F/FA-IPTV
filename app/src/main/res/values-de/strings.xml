@@ -391,5 +391,14 @@
     <string name="action_refresh">Liste aktualisieren</string>
     <string name="guide_earlier">2 Stunden früher</string>
     <string name="guide_later">2 Stunden später</string>
+    <string name="player_prev_ep">Vorherige Folge</string>
+    <string name="player_play">Abspielen</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_more">Mehr</string>
+    <string name="quality_single">Dieser Stream liefert nur eine Bildgröße: %1$s. Das bestimmt der Anbieter – die Auswahl oben wirkt nur bei Streams mit mehreren Qualitäten. Für weniger Qualität unten eine andere Version des Senders wählen (falls vorhanden).</string>
+    <string name="quality_versions">Andere Versionen dieses Senders</string>
+    <string name="exit_title">FA IPTV beenden?</string>
+    <string name="exit_text">Die App wird geschlossen.</string>
+    <string name="exit_yes">Beenden</string>
     <string name="privacy_text">Datenschutz: kein Tracking, keine Analyse, keine Werbung. Konten, Favoriten und Verlauf bleiben nur auf diesem Gerät. Das Fehlerprotokoll entfernt Passwörter und IP-Adressen.</string>
 </resources>

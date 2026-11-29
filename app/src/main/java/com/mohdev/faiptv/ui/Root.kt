@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.graphics.Brush
@@ -122,16 +123,18 @@ fun Splash(onDone: () -> Unit) {
         val acc = Prefs.active
         val steps = listOf(
             Step(R.string.splash_accounts) { if (acc != null) Repo.loadCache(acc) },
-            Step(R.string.splash_update) {
-                if (Prefs.s.checkUpdates) withTimeoutOrNull(3500) { Updater.check(ctx) }?.let { Nav.update = it }
-            },
+            // fast start: only the saved lists are read here; downloading lists, programme data and the update check
+            // run in the background once the app is open (the update window appears by itself when one is found)
             Step(R.string.splash_library) {
                 if (acc != null) {
                     when {
-                        Repo.lib == null -> withTimeoutOrNull(40_000) { Repo.refresh(acc) }
-                        Repo.isStale() -> appScope.launch { Repo.refresh(acc) }
-                        else -> Repo.startXmltv(acc)
+                        Repo.lib == null || Repo.isStale() -> appScope.launch { Repo.refresh(acc) }
+                        else -> appScope.launch { delay(1500); Repo.startXmltv(acc) }
                     }
+                }
+                if (Prefs.s.checkUpdates) appScope.launch {
+                    delay(4000)
+                    runCatching { withTimeoutOrNull(15_000) { Updater.check(ctx) } }.getOrNull()?.let { Nav.update = it }
                 }
             },
             Step(R.string.splash_ready) { },
@@ -141,7 +144,7 @@ fun Splash(onDone: () -> Unit) {
             runCatching { s.run() }.onFailure { AppLog.e("init", "splash step failed", it) }
             progress = (i + 1f) / steps.size
         }
-        val left = 900 - (System.currentTimeMillis() - started)
+        val left = 350 - (System.currentTimeMillis() - started)
         if (left > 0) delay(left)
         onDone()
     }
@@ -211,6 +214,20 @@ fun Main() {
     BackHandler(enabled = top !is com.mohdev.faiptv.ui.Route.Player && top !is Route.Multi && (Nav.stack.isNotEmpty() || Nav.tab != Tab.HOME)) {
         if (!Nav.pop()) Nav.tab = Tab.HOME
     }
+    // leaving the app: ask first
+    var askExit by remember { mutableStateOf(false) }
+    BackHandler(enabled = top == null && Nav.stack.isEmpty() && Nav.tab == Tab.HOME && !Nav.pickProfile) { askExit = true }
+    if (askExit) {
+        val exitFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { delay(80); runCatching { exitFocus.requestFocus() } }
+        AlertDialog(
+            onDismissRequest = { askExit = false },
+            title = { Text(stringResource(R.string.exit_title)) },
+            text = { Text(stringResource(R.string.exit_text)) },
+            confirmButton = { Button(onClick = { askExit = false; (ctx as? android.app.Activity)?.finish() }, Modifier.focusRequester(exitFocus)) { Text(stringResource(R.string.exit_yes)) } },
+            dismissButton = { TextButton(onClick = { askExit = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
 
     when {
         top is Route.Player -> PlayerScreen(top.req)
@@ -268,7 +285,7 @@ private fun Shell(top: Route?) {
     // TV: if nothing is focused after a screen change (e.g. back from the player), focus the menu
     LaunchedEffect(top, Nav.tab) {
         if (UiEnv.isTv) {
-            delay(450)
+            delay(1200)   // pages restore their own cursor first (back from the player)
             if (!hasFocus) runCatching { railFocus.requestFocus() }
         }
     }

@@ -642,3 +642,16 @@ object OkKey { @Volatile var swallow = false }
 
 /** Centred, and each text in its own direction (Arabic right-to-left, English left-to-right). */
 val centeredText = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center, textDirection = androidx.compose.ui.text.style.TextDirection.Content)
+
+/**
+ * Put the cursor back on an item after the page was rebuilt (e.g. back from the full-screen player).
+ * Tries for up to ~2 s: scrolls the item into view, requests focus, stops as soon as the list really has the focus.
+ */
+suspend fun restoreFocus(fr: FocusRequester, hasFocus: () -> Boolean, isVisible: () -> Boolean, scrollTo: suspend () -> Unit) {
+    repeat(20) { n ->
+        if (hasFocus()) return
+        if (!isVisible()) runCatching { scrollTo() }
+        kotlinx.coroutines.delay(if (n == 0) 60 else 100)
+        if (isVisible()) runCatching { fr.requestFocus() }
+    }
+}

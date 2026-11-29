@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0
+- Back from the full-screen player the cursor returns to the channel watched last (also after zapping) — repeated until it really has the focus; same for movies / series posters
+- Soft lines between the channels (rows)
+- Movie / series player like YouTube: title + episode on top, progress with percent and remaining time, only close · previous · play/pause · next · more; the other functions as tiles under "more"; technical info kept
+- Fast start: only the saved lists are read at start; downloading, programme data and update check run in the background (update window appears by itself)
+- Exit confirmation
+- Quality dialog: explains when a stream has only one picture size and offers the channel's other versions (FHD / HD / SD) — the real way to change quality on IPTV
+
 ## 1.6.2
 - Live page columns follow the reading direction (Arabic: side bar right, then groups, channels, picture + programme); rows inside stay left-to-right
 - Back from the full-screen player: same group, same scroll position, cursor on the channel it was on (also movies / series)

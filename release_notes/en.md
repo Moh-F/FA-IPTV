@@ -1,6 +1,7 @@
-## FA IPTV 1.6.2
-- Live page columns follow the reading direction
-- Back from full screen to the same channel and position
-- Long press on OK opens the channel menu
-- Logo and number far left, clock centred
-- Menus centred with correct text direction
+## FA IPTV 1.7.0
+- Back from full screen to the channel watched
+- Soft lines between channels
+- YouTube-style movie / series player
+- Faster start, work in the background
+- Exit confirmation
+- Quality: clear explanation and other channel versions

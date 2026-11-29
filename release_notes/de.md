@@ -1,6 +1,7 @@
-## FA IPTV 1.6.2
-- Spalten der Live-Seite folgen der Leserichtung
-- Zurück aus dem Vollbild auf denselben Sender und dieselbe Position
-- Langes Drücken auf OK öffnet das Sendermenü
-- Logo und Nummer ganz links, Uhr zentriert
-- Menüs zentriert mit richtiger Textrichtung
+## FA IPTV 1.7.0
+- Zurück aus dem Vollbild auf den gesehenen Sender
+- Feine Linien zwischen den Sendern
+- Film-/Serien-Player im YouTube-Stil
+- Schnellerer Start, Arbeit im Hintergrund
+- Beenden-Bestätigung
+- Qualität: klare Erklärung und andere Senderversionen
