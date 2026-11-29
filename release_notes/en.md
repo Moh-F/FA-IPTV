@@ -1,7 +1,6 @@
-## FA IPTV 1.6.1
-- Fix: crash while moving through settings
-- Cursor memory everywhere, first time at the top
-- Side bar returns to the open page
-- Text scrolls and aligns by its language
-- Live page left-to-right, bigger third column and live picture
-- Player info centred
+## FA IPTV 1.6.2
+- Live page columns follow the reading direction
+- Back from full screen to the same channel and position
+- Long press on OK opens the channel menu
+- Logo and number far left, clock centred
+- Menus centred with correct text direction

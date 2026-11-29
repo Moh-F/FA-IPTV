@@ -1,5 +1,6 @@
 package com.mohdev.faiptv.ui
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +93,8 @@ fun SeriesScreen(wide: Boolean) {
 
 @Composable
 private fun VodBrowser(wide: Boolean, kind: String, cats: List<Category>, all: List<VodItem>, acc: String, locked: Set<String>, kids: Boolean) {
-    var cat by rememberSaveable(kind) { mutableStateOf(CAT_ALL) }
+    var cat by rememberSaveable(kind) { mutableStateOf(UiMemory.text["vod.cat.$acc.$kind"] ?: CAT_ALL) }
+    LaunchedEffect(cat) { UiMemory.text["vod.cat.$acc.$kind"] = cat }
     var sort by rememberSaveable(kind) { mutableIntStateOf(0) } // 0 default, 1 newest, 2 A-Z
     val favs = Prefs.favKeys(acc)
     var menuFor by remember { mutableStateOf<VodItem?>(null) }
@@ -122,14 +124,21 @@ private fun VodBrowser(wide: Boolean, kind: String, cats: List<Category>, all: L
     fun pick(c: Category) { Nav.guarded(c.id in locked) { cat = c.id } }
     val sortLabels = listOf(R.string.sort_default, R.string.sort_newest, R.string.sort_az)
 
-    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val gridState = rememberGridMemory("vod.grid.$acc.$kind")
     val gridFocus = remember { ItemFocus() }
+    LaunchedEffect(Unit) {
+        val last = UiMemory.text["vod.last.$acc.$kind"] ?: return@LaunchedEffect
+        gridFocus.last = last
+        // back from the player / details: the cursor returns to the poster it was on
+        if (UiEnv.isTv && shown.any { it.id == last }) { kotlinx.coroutines.delay(150); runCatching { gridFocus.req(last).requestFocus() } }
+    }
+    DisposableEffect(Unit) { onDispose { (gridFocus.last as? String)?.let { UiMemory.text["vod.last.$acc.$kind"] = it } } }
     // another group: start at the top, or where the cursor was the last time in this group
-    val gridPos = remember { HashMap<String, Any>() }
+    val gridPos = remember { UiMemory.map("vod.pos.$acc.$kind") }
     var shownCat by remember { mutableStateOf(cat) }
     LaunchedEffect(cat) {
         if (shownCat == cat) return@LaunchedEffect
-        gridFocus.last?.let { gridPos[shownCat] = it }
+        (gridFocus.last as? String)?.let { gridPos[shownCat] = it }
         shownCat = cat
         val back = gridPos[cat]
         val idx = back?.let { k -> shown.indexOfFirst { it.id == k } } ?: -1
@@ -161,7 +170,7 @@ private fun VodBrowser(wide: Boolean, kind: String, cats: List<Category>, all: L
 
     if (wide) {
         Row(Modifier.fillMaxSize()) {
-            val catState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val catState = rememberListMemory("vod.cats.$acc.$kind")
             val catFocus = remember { ItemFocus() }
             LazyColumn(
                 Modifier.width(250.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer).enterAtFirstVisible(catState, catFocus),
