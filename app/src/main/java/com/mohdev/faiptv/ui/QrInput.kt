@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -86,6 +85,7 @@ fun QrTextField(
             value, onValueChange, Modifier.weight(1f).then(if (singleLine) dpad else Modifier),
             label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
             visualTransformation = visualTransformation, keyboardOptions = kb, keyboardActions = actions, singleLine = singleLine,
+            colors = fieldColors(),
         )
         FocusCard(onClick = { qr = true }, modifier = Modifier.padding(start = 6.dp), shape = RoundedCornerShape(10.dp), zoom = 1.08f, tip = stringResource(R.string.qr_input)) {
             Icon(Icons.Default.QrCode2, stringResource(R.string.qr_input), Modifier.padding(10.dp).size(28.dp), tint = MaterialTheme.colorScheme.primary)

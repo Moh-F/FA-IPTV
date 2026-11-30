@@ -1,9 +1,13 @@
 # Changelog
 
-## 1.9.1
+## 1.9.2
 - Dashboard: refresh button and automatic refresh every 5 minutes with a countdown (data only, no page reload: typing and unsaved control settings are never lost; waits while typing; can be switched off)
 - Dashboard: app errors with details (message, stack trace, the last log lines before the error, version, device, first/last time, count), grouped per distinct error, "copy for analysis" button, mark as solved / delete
 - App sends error details (redacted: no passwords, logins, e-mail or IP addresses) about a minute after an error, or at the next start after a crash — only when anonymous statistics are on
+
+## 1.9.1
+- Dark / night mode: every dialog has a solid background in the palette's colours with full-contrast title, text and input fields (was pale with white text, hard to read); thin outline so dialogs stand out on the TV; system "force dark" switched off for the app windows
+- Button names under focused icon buttons (e.g. the QR button in text dialogs) are no longer cut off: placed below the button, or above / kept on screen when there is no room
 
 ## 1.9.0
 - Shared developer dashboard for all apps (Cloudflare Worker + D1, folder dashboard/): active users per day / week / month, versions, devices, countries, languages, errors; message to users, forced update, feature switches, block a device

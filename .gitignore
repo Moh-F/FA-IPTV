@@ -12,3 +12,6 @@ build/
 *.iml
 captures/
 .DS_Store
+dist/
+tizen/node_modules/
+*.wgt

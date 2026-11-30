@@ -1,0 +1,361 @@
+/*
+ * Search, profiles ("who is watching", kids whitelist), settings by topic, error log.
+ * Copyright (c) Moh-F. All rights reserved.
+ */
+(function (g) {
+  'use strict';
+  var FA = g.FA = g.FA || {};
+  var U = FA.U, h = U.h, t = FA.t, UI = FA.UI, Store = FA.Store;
+  var S = FA.Screens = FA.Screens || {};
+
+  // ---------------------------------------------------------------- search
+  S.searchPage = function (shell) {
+    var el = h('div.page');
+    var results = [], filter = 'all', last = null;
+    var info = h('div.muted', { style: { margin: '0 0 10px', height: '34px' } });
+    var field = UI.field({ placeholder: t('search_hint'), onInput: U.debounce(function (v) { run(v); }, 450), onDone: function (v) { run(v); setTimeout(function () { zones.focus(list); }, 50); } });
+    field.style.width = '1100px';
+    var tabs = h('div.search-tabs');
+    var topBox = h('div', h('div.page-title', { text: t('nav_search') }), field, tabs, info);
+    var resEl = h('div.search-res');
+    el.appendChild(topBox); el.appendChild(resEl);
+    [['all', 'cat_all'], ['live', 'nav_live'], ['movie', 'nav_movies'], ['series', 'nav_series']].forEach(function (x) {
+      var b = h('div.btn.f.small', { text: t(x[1]) });
+      b._ok = function () { filter = x[0]; draw(); };
+      b._f = x[0];
+      tabs.appendChild(b);
+    });
+    var topGroup = new FA.F.Group({ el: topBox });
+    var list = new FA.F.List({
+      el: resEl, rowH: 100,
+      count: function () { return results.length; },
+      render: function (i) {
+        var r = results[i];
+        var img = r.kind === 'live' ? r.item.logo : r.kind === 'movie' ? r.item.poster : r.item.cover;
+        var vis = FA.Vis.get();
+        var cat = r.kind === 'live' ? vis.lib.liveCatName[r.item.categoryId] : r.kind === 'movie' ? vis.lib.movieCatName[r.item.categoryId] : vis.lib.seriesCatName[r.item.categoryId];
+        return h('div.ch-row', FA.Theme.icon(r.kind === 'live' ? 'live' : r.kind === 'movie' ? 'movie' : 'series', 'ic'), U.img(img, 'logo', r.item.name),
+          h('div.txt', U.mq(r.kind === 'live' ? vis.liveName(r.item) : r.item.name, 'name'), h('div.now.nowrap', { text: (r.kind === 'live' ? '#' + r.item.num + ' · ' : '') + (cat || ''), dir: 'auto' })));
+      },
+      onOk: function (i) {
+        var r = results[i];
+        var vis = FA.Vis.get();
+        var lockedCat = r.kind === 'live' ? vis.lockedLive : r.kind === 'movie' ? vis.lockedMovie : vis.lockedSeries;
+        UI.guarded(!!lockedCat[r.item.categoryId], function () {
+          if (r.kind === 'live') S.playLive(r.item, results.filter(function (x) { return x.kind === 'live'; }).map(function (x) { return x.item; }), t('nav_search'));
+          else if (r.kind === 'movie') S.openMovie(r.item);
+          else S.openSeries(r.item);
+        });
+      }
+    });
+    var zones = new FA.F.Zones([topGroup, list]);
+
+    function run(q) {
+      last = q;
+      var vis = FA.Vis.get();
+      if (!vis) { results = []; list.reset(0); return; }
+      var r = FA.Repo.search(q, 400);
+      results = [];
+      r.live.filter(vis.liveOk).forEach(function (x) { results.push({ kind: 'live', item: x }); });
+      r.movies.filter(vis.movieOk).forEach(function (x) { results.push({ kind: 'movie', item: x }); });
+      r.series.filter(vis.seriesOk).forEach(function (x) { results.push({ kind: 'series', item: x }); });
+      S._searchAll = results;
+      draw();
+    }
+    function draw() {
+      var all = S._searchAll || [];
+      results = filter === 'all' ? all : all.filter(function (x) { return x.kind === filter; });
+      U.$$('.btn', tabs).forEach(function (b) { b.classList.toggle('sel', b._f === filter); });
+      info.textContent = last ? t('search_count', results.length) : '';
+      list.reset(0);
+    }
+    return {
+      el: el, zones: zones,
+      show: function () { draw(); },
+      enter: function () { zones.focus(topGroup, null, field.input); },
+      refocus: function () { zones.enter(); },
+      key: function (k) { return zones.key(k); }
+    };
+  };
+
+  // ---------------------------------------------------------------- profiles
+  S.who = function (manage) {
+    var el = h('div.screen.solid.who');
+    var listEl = h('div.who-list');
+    el.appendChild(h('h1', { text: t('profile_who') }));
+    el.appendChild(listEl);
+    el.appendChild(h('p.muted', { text: t('profile_hint'), style: { marginTop: '60px' } }));
+    var s;
+    function draw() {
+      U.clear(listEl);
+      Store.profiles().forEach(function (p) {
+        var col = Store.profileColors[(p.color || 0) % Store.profileColors.length];
+        var name = p.name || t('profile_me');
+        var card = h('div.who-p.f', h('div.avatar', { text: name.charAt(0).toUpperCase(), style: { background: col } }), h('div.n', { text: name + (p.pinHash ? ' 🔒' : ''), dir: 'auto' }), p.kids ? h('div.muted.small', { text: t('profile_kids') }) : null);
+        card._ok = function () {
+          var go = function () { Store.selectProfile(p.id); var a = Store.active(); if (a && (!FA.Repo.lib || FA.Repo.lib.raw.accountId !== a.id)) FA.App.useAccount(a); UI.drop(s); if (!Store.active()) UI.reset(S.welcome()); };
+          if (p.pinHash && p.id !== Store.profileId) UI.pin({ title: name, onOk: function (pin) { if (Store.hash(pin) !== p.pinHash) return false; setTimeout(go, 0); return true; } });
+          else go();
+        };
+        card._long = function () { UI.guarded(true, function () { UI.push(S.profileEdit(p)); }); };
+        listEl.appendChild(card);
+      });
+      var add = h('div.who-p.f', h('div.avatar', { text: '+', style: { background: '#64748B' } }), h('div.n', { text: t('profile_add') }));
+      add._ok = function () { UI.guarded(true, function () { UI.push(S.profileEdit(null)); }); };
+      listEl.appendChild(add);
+    }
+    draw();
+    s = S.simple(el, { key: function (k) { if (k === 'back') { UI.drop(s); return true; } return false; } });
+    var show0 = s.show;
+    s.show = function () { draw(); show0(); };
+    void manage;
+    return s;
+  };
+
+  S.profileEdit = function (prof) {
+    var p = prof ? U.clone(prof) : { id: U.uuid(), name: '', color: Store.profiles().length % 8, kids: false, pinHash: '' };
+    var el = h('div.screen.solid');
+    var page = h('div.page', { style: { padding: '70px 160px' } });
+    el.appendChild(page);
+    var f = UI.field({ label: t('acc_name'), value: p.name });
+    var colorBtn = h('div.btn.f');
+    var kidsRow = h('div.set-row.f', h('div.lbl', h('div', { text: t('profile_kids') }), h('div.hint', { text: t('profile_kids_hint') })), h('div.switch'));
+    var pinRow = h('div.set-row.f', h('div.lbl', { text: t('profile_pin_optional') }), h('div.val'));
+    var allowRow = h('div.set-row.f', h('div.lbl', { text: t('profile_kids_content') }), h('div.val'));
+    function drawRows() {
+      colorBtn.textContent = '● ' + t('profile_color');
+      colorBtn.style.color = Store.profileColors[p.color % 8];
+      kidsRow.lastChild.classList.toggle('on', !!p.kids);
+      pinRow.lastChild.textContent = p.pinHash ? '••••' : t('player_off');
+      allowRow.style.display = p.kids ? '' : 'none';
+      allowRow.lastChild.textContent = String(Store.allowedOf(p.id, (Store.active() || {}).id || '').length);
+    }
+    colorBtn._ok = function () { p.color = (p.color + 1) % 8; drawRows(); };
+    kidsRow._ok = function () { p.kids = !p.kids; drawRows(); };
+    pinRow._ok = function () {
+      UI.menu({
+        title: t('profile_pin_optional'), items: [
+          { label: t('pin_set'), ok: function () { UI.pin({ title: t('pin_new'), onOk: function (pin) { p.pinHash = Store.hash(pin); drawRows(); return true; } }); } },
+          { label: t('pin_remove'), ok: function () { p.pinHash = ''; drawRows(); } }
+        ]
+      });
+    };
+    allowRow._ok = function () { save(false); UI.push(S.kidsAllowed(p.id)); };
+    function save(close) {
+      p.name = U.trim(f.input.value);
+      Store.saveProfile(p);
+      if (close) UI.pop();
+    }
+    var saveB = h('div.btn.f.primary', { text: t('action_save') });
+    saveB._ok = function () { save(true); };
+    var del = h('div.btn.f', { text: t('action_delete') });
+    del._ok = function () { UI.confirm(t('action_delete'), t('profile_delete_confirm'), t('action_delete'), function () { Store.deleteProfile(p.id); UI.pop(); }, true); };
+    var cancel = h('div.btn.f', { text: t('action_cancel') });
+    cancel._ok = function () { UI.pop(); };
+    page.appendChild(h('h1', { text: prof ? t('profile_edit') : t('profile_add') }));
+    U.append(page, [f, h('div', colorBtn), kidsRow, pinRow, allowRow, h('div', { style: { marginTop: '30px' } }, saveB, cancel, prof && Store.profiles().length > 1 ? del : null)]);
+    drawRows();
+    var s = S.simple(el);
+    var show0 = s.show;
+    s.show = function () { drawRows(); show0(); };
+    return s;
+  };
+
+  /** Parents choose the groups a kids profile may see (same keys as Android: live:cat:<id>, movie:cat:<id>…). */
+  S.kidsAllowed = function (profileId) {
+    var a = Store.active();
+    var lib = FA.Repo.lib;
+    var el = h('div.screen.solid');
+    var page = h('div.page');
+    el.appendChild(page);
+    page.appendChild(h('div.page-title', { text: t('profile_kids_content') }));
+    var lEl = h('div', { style: { height: '900px' } });
+    page.appendChild(lEl);
+    var rows = [];
+    if (lib && a) {
+      [['live', lib.raw.liveCats, 'nav_live'], ['movie', lib.raw.movieCats, 'nav_movies'], ['series', lib.raw.seriesCats, 'nav_series']].forEach(function (x) {
+        rows.push({ head: t(x[2]) });
+        x[1].forEach(function (c) { rows.push({ key: x[0] + ':cat:' + c.id, label: c.name }); });
+      });
+    }
+    var list = new FA.F.List({
+      el: lEl, rowH: 80,
+      count: function () { return rows.length; },
+      render: function (i) {
+        var r = rows[i];
+        if (r.head) return h('div.set-head', { text: r.head });
+        var on = Store.allowedOf(profileId, a.id).indexOf(r.key) >= 0;
+        return h('div.grp-row', h('span', { text: on ? '☑' : '☐', style: { fontSize: '34px', margin: '0 16px' } }), U.mq(r.label));
+      },
+      onOk: function (i) { var r = rows[i]; if (r.key) { Store.toggleAllowed(profileId, a.id, r.key); list.redraw(i); } }
+    });
+    var zones = new FA.F.Zones([list]);
+    return { el: el, zones: zones, show: function () { list.reset(); zones.enter(); }, refocus: function () { zones.enter(); }, key: function (k) { return zones.key(k); } };
+  };
+
+  // ---------------------------------------------------------------- settings
+  S.settingsPage = function (shell) {
+    var el = h('div.set');
+    var topicsEl = h('div.set-topics');
+    var bodyEl = h('div.set-body');
+    el.appendChild(topicsEl); el.appendChild(bodyEl);
+    var topic = 'general';
+
+    function onOff(v) { return v ? t('on') : t('player_off'); }
+    function toggle(key, label, hint, after) { return { label: label, hint: hint, sw: function () { return !!Store.s[key]; }, ok: function () { var o = {}; o[key] = !Store.s[key]; Store.update(o); if (after) after(); } }; }
+    function choice(key, label, options, after) {
+      return {
+        label: label,
+        value: function () { var c = options.filter(function (o) { return o[0] === Store.s[key]; })[0]; return c ? c[1] : String(Store.s[key]); },
+        ok: function () { UI.choose(label, options, Store.s[key], function (v) { var o = {}; o[key] = v; Store.update(o); if (after) after(v); draw(); }); }
+      };
+    }
+    function num(key, label, values, unit) {
+      return choice(key, label, values.map(function (v) { return [v, v + (unit ? ' ' + unit : '')]; }));
+    }
+    function action(label, fn, value, hint) { return { label: label, ok: fn, value: value, hint: hint }; }
+
+    var TOPICS = [
+      { id: 'general', icon: 'settings', title: 'set_general', hint: 'cat_general_hint' },
+      { id: 'profiles', icon: 'people', title: 'set_profiles', hint: 'cat_profiles_hint' },
+      { id: 'player', icon: 'play', title: 'set_player', hint: 'cat_player_hint' },
+      { id: 'infobar', icon: 'info', title: 'set_infobar', hint: 'cat_infobar_hint' },
+      { id: 'parental', icon: 'lock', title: 'set_parental', hint: 'cat_parental_hint' },
+      { id: 'data', icon: 'refresh', title: 'set_data', hint: 'cat_data_hint' },
+      { id: 'about', icon: 'info', title: 'set_about', hint: 'cat_about_hint' }
+    ];
+
+    function rowsFor(id) {
+      var a = Store.active();
+      switch (id) {
+        case 'general': return [
+          action(t('set_language'), function () { S.pickLanguage(function () { FA.Theme.apply(); S.current.reload(); }); }, function () { return { '': t('lang_system'), ar: 'العربية', en: 'English', de: 'Deutsch' }[Store.s.lang]; }),
+          choice('theme', t('set_theme'), [['dark', t('theme_dark')], ['light', t('theme_light')]]),
+          choice('palette', t('set_palette'), FA.Theme.palettes.map(function (p) { return [p, t('palette_' + p)]; })),
+          choice('textSize', t('set_text_size'), [['m', t('text_m')], ['l', t('text_l')], ['xl', t('text_xl')]]),
+          toggle('showTips', t('set_tips')),
+          toggle('showRibbon', t('set_ribbon')),
+          toggle('clock24', t('set_clock24'))
+        ];
+        case 'profiles': return [
+          toggle('askProfile', t('set_ask_profile')),
+          action(t('profile_switch'), function () { UI.push(S.who()); }, function () { return Store.profile().name || t('profile_me'); }),
+          action(t('profile_add'), function () { UI.guarded(true, function () { UI.push(S.profileEdit(null)); }); })
+        ];
+        case 'player': return [
+          toggle('livePreview', t('set_live_preview')),
+          choice('liveFormat', t('set_live_format'), [['ts', 'MPEG-TS (.ts)'], ['m3u8', 'HLS (.m3u8)']], function () { var x = Store.active(); if (x) FA.Repo.clear(); if (x) FA.Repo.activate(x); }),
+          choice('buffer', t('set_buffer'), [['small', t('buffer_small')], ['normal', t('buffer_normal')], ['large', t('buffer_large')]]),
+          choice('aspect', t('player_aspect'), [['fit', t('aspect_fit')], ['fill', t('aspect_fill')], ['auto', t('aspect_auto')]]),
+          toggle('reconnect', t('set_reconnect')),
+          num('zapDelayMs', t('set_zap_delay'), [150, 250, 400, 600, 900], 'ms'),
+          toggle('autoNext', t('set_auto_next')),
+          num('nextCountdown', t('set_countdown'), [5, 10, 15, 20, 30], 's'),
+          toggle('introSkip', t('set_intro')),
+          action(t('set_user_agent'), function () { UI.prompt({ title: t('set_user_agent'), value: Store.s.userAgent, ltr: true, onOk: function (v) { Store.update({ userAgent: U.trim(v) }); draw(); } }); }, function () { return Store.s.userAgent || t('player_auto'); }, t('ua_hint'))
+        ];
+        case 'infobar': return [
+          choice('infoSeconds', t('set_info_seconds'), [[3, '3 s'], [5, '5 s'], [8, '8 s'], [12, '12 s'], [0, t('info_always')]]),
+          num('infoOpacity', t('set_info_opacity'), [30, 50, 75, 90, 100], '%'),
+          num('overlayOpacity', t('set_overlay_opacity'), [40, 60, 70, 85, 100], '%')
+        ];
+        case 'parental': return [
+          action(Store.hasPin() ? t('pin_change') : t('pin_set'), function () {
+            UI.guarded(true, function () { UI.pin({ title: t('pin_new'), onOk: function (p) { Store.setPin(p); Store.unlocked = false; UI.toast('✓'); draw(); return true; } }); });
+          }, function () { return Store.hasPin() ? '••••' : t('player_off'); }),
+          Store.hasPin() ? action(t('pin_remove'), function () { UI.guarded(true, function () { Store.setPin(''); draw(); }); }) : null,
+          toggle('autoLockAdult', t('set_auto_lock_adult'), t('set_locked_hint')),
+          action(t('pin_lock_now'), function () { Store.unlocked = false; UI.toast('🔒'); }),
+          a ? action(t('set_hidden', Store.custom(a.id).hidden.length), function () { UI.guarded(true, function () { Store.unhideAll(a.id); UI.toast('✓'); draw(); }); }, function () { return t('set_unhide_all'); }) : null
+        ];
+        case 'data': return [
+          num('refreshHours', t('set_refresh_hours'), [3, 6, 12, 24, 48], 'h'),
+          a ? action(t('action_refresh'), function () { FA.App.useAccount(a, true).then(function () { UI.toast(t('refresh_done')); }, function (e) { UI.alert(a.name, S.loginError(e)); }); }, function () { return FA.Repo.lib ? U.dateShort(FA.Repo.lib.raw.loadedAt) + ' ' + U.hhmm(FA.Repo.lib.raw.loadedAt, true) : ''; }) : null,
+          a ? action(t('set_lang_filter'), function () { langFilter(a); }, function () { var l = (Store.s.langFilter || {})[a.id] || []; return l.length ? l.join(', ') : t('lang_all'); }, t('lang_filter_hint')) : null,
+          num('epgShiftMin', t('set_epg_shift'), [-180, -120, -60, -30, 0, 30, 60, 120, 180], 'min'),
+          action(t('set_clear_history'), function () { UI.confirm(t('set_clear_history'), '', t('action_delete'), function () { Store.clearHistory(); UI.toast('✓'); }, true); }),
+          action(t('set_clear_cache'), function () { FA.Cache.clear().then(function () { var x = Store.active(); if (x) FA.Repo.activate(x, true); UI.toast(t('splash_library')); }); })
+        ];
+        case 'about': return [
+          action('FA IPTV', function () { UI.alert('FA IPTV', t('about_text') + '\n\n' + t('privacy_text')); }, function () { return 'v' + FA.VERSION; }),
+          action(t('stats_engine'), function () { }, function () { return FA.Player.engine() + (g.tizen ? ' · Tizen' : ' · Browser'); }),
+          toggle('stats', t('set_stats')),
+          action(t('set_log'), function () { showLog(); }, function () { return String(FA.Log.lines().length); }),
+          action(t('app_exit'), function () { FA.App.askExit(); })
+        ];
+      }
+      return [];
+    }
+
+    function langFilter(a) {
+      if (!FA.Repo.full) return;
+      var avail = FA.LangFilter.available(FA.Repo.full);
+      var cur = ((Store.s.langFilter || {})[a.id] || []).slice();
+      function open() {
+        UI.menu({
+          title: t('set_lang_filter'),
+          items: [{ label: t('lang_all'), checked: !cur.length, keep: true, ok: function () { cur = []; apply(); } }].concat(avail.map(function (x) {
+            return { label: x[0], value: String(x[1]), checked: cur.indexOf(x[0]) >= 0, keep: true, ok: function () { var i = cur.indexOf(x[0]); if (i >= 0) cur.splice(i, 1); else cur.push(x[0]); apply(); } };
+          })).concat([{ label: t('lang_keep_unknown'), checked: Store.s.langKeepUnknown, keep: true, ok: function () { Store.update({ langKeepUnknown: !Store.s.langKeepUnknown }); apply(); } }])
+        });
+      }
+      function apply() {
+        var m = U.clone(Store.s.langFilter || {});
+        m[a.id] = cur;
+        Store.update({ langFilter: m });
+        FA.Repo.rebuild();
+        UI.closeLayer();
+        open();
+        draw();
+      }
+      open();
+    }
+
+    function showLog() {
+      var box = h('div.log-box', { text: FA.Log.lines().slice(-60).join('\n') || '—' });
+      box.style.maxHeight = '640px';
+      box.style.overflow = 'hidden';
+      UI.dialog({ title: t('set_log'), content: box, width: 1500, buttons: [{ label: t('action_close'), primary: true }, { label: t('action_delete'), ok: function () { FA.Log.clear(); } }] });
+    }
+
+    var topicGroup = new FA.F.Group({ el: topicsEl, onFocus: function (e) { if (e._topic !== topic) { topic = e._topic; draw(); } } });
+    var bodyGroup = new FA.F.Group({ el: bodyEl, margin: 100 });
+    var zones = new FA.F.Zones([topicGroup, bodyGroup]);
+    TOPICS.forEach(function (tp) {
+      var row = h('div.set-topic.f', FA.Theme.icon(tp.icon), h('div', h('div', { text: t(tp.title) }), h('div.h', { text: t(tp.hint) })));
+      row._topic = tp.id;
+      row._ok = function () { zones.focus(bodyGroup); };
+      topicsEl.appendChild(row);
+    });
+
+    function draw() {
+      var keepIdx = bodyGroup.cur ? U.$$('.f', bodyEl).indexOf(bodyGroup.cur) : -1;
+      U.clear(bodyEl);
+      U.$$('.set-topic', topicsEl).forEach(function (r) { r.classList.toggle('sel', r._topic === topic); });
+      rowsFor(topic).forEach(function (r) {
+        if (!r) return;
+        var val = r.value ? r.value() : null;
+        var row = h('div.set-row.f', h('div.lbl', h('div', { text: r.label, dir: 'auto' }), r.hint ? h('div.hint', { text: r.hint }) : null),
+          r.sw ? h('div.switch' + (r.sw() ? '.on' : '')) : (val != null ? h('div.val.nowrap', { text: val, dir: 'auto' }) : null));
+        row._ok = function () { r.ok(); if (r.sw) draw(); };
+        bodyEl.appendChild(row);
+      });
+      if (zones.cur === bodyGroup) {
+        var rows = U.$$('.f', bodyEl);
+        bodyGroup.cur = null;
+        bodyGroup.focus(null, rows[Math.min(Math.max(0, keepIdx), rows.length - 1)]);
+      }
+    }
+
+    return {
+      el: el, zones: zones,
+      show: function () { draw(); },
+      enter: function () { zones.focus(topicGroup, null, U.$$('.set-topic', topicsEl).filter(function (r) { return r._topic === topic; })[0]); },
+      refocus: function () { draw(); zones.enter(); },
+      key: function (k) {
+        if (k === 'back' && zones.cur === bodyGroup) { zones.focus(topicGroup); return true; }
+        return zones.key(k);
+      }
+    };
+  };
+})(typeof window !== 'undefined' ? window : global);
