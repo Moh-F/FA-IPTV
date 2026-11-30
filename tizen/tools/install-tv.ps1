@@ -5,7 +5,8 @@ param(
   [Parameter(Mandatory = $true)][string]$TvIp,
   [string]$Repo = "Moh-F/FA-IPTV",
   [string]$Sdb = "C:\tizen-studio\tools\sdb.exe",
-  [string]$Wgt = ""          # optional: a local signed .wgt instead of the newest release
+  [string]$Wgt = "",         # optional: a local signed .wgt instead of the newest release
+  [string]$DeviceProfile = "$env:USERPROFILE\SamsungCertificate\FA\device-profile.xml"
 )
 $ErrorActionPreference = "Continue"   # sdb writes progress to stderr; failures are checked below
 $AppId = "FAIPTVtv01.FAIPTV"
@@ -26,6 +27,10 @@ if (-not $Wgt) {
 
 $dev = "$TvIp`:26101"
 & $Sdb connect $TvIp | Write-Host
+# "Permit to install": without the distributor's device profile in this exact place, a 2017 TV (Tizen 3.0)
+# refuses every package with install failed[118] (tested on UE50MU6170).
+if (Test-Path $DeviceProfile) { & $Sdb -s $dev push $DeviceProfile "/home/owner/share/tmp/sdk_tools/device-profile.xml" | Write-Host }
+else { Write-Warning "device-profile.xml not found at $DeviceProfile (pass -DeviceProfile); install may fail with 118" }
 & $Sdb -s $dev push $Wgt "$TmpOnTv" | Write-Host
 $name = Split-Path $Wgt -Leaf
 $out = & $Sdb -s $dev shell 0 vd_appinstall $AppId "$TmpOnTv$name" 2>&1
