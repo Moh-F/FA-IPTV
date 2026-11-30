@@ -1,3 +1,2 @@
-## FA IPTV 1.9.1
-- Dark / night mode: all dialogs have a solid dark background and readable text (were pale with white text)
-- The label under the QR button is no longer cut off
+## FA IPTV 1.9.2
+- Error details are sent to the developer (with passwords and addresses removed) so problems can be fixed faster — only when anonymous statistics are on
