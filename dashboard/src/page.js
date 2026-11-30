@@ -1,11 +1,14 @@
 // The dashboard page (one file, no build step). Arabic, right-to-left, dark.
-export const PAGE = (loggedIn, wrong) => `<!doctype html>
+// Everything below is one template literal: client code must not use backticks or "${", and "\n" is written as "\\n".
+// Values that come from apps (ids, models, messages) are never put into JavaScript inside attributes:
+// rows are referenced by index or data attribute, text goes through esc().
+export const PAGE = (loggedIn, wrong, wait) => `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>لوحة التطبيقات</title>
+<meta name="robots" content="noindex"><title>مركز التحكم</title>
 <style>
-:root{--bg:#080d18;--card:#0f1727;--card2:#152036;--line:#1e2c48;--tx:#f8fafc;--tx2:#cbd5e1;--mut:#94a3b8;--acc:#2ee6cf;--acc2:#60c8ff;--bad:#ff7a8a;--warn:#ffd166}
+:root{--bg:#080d18;--card:#0f1727;--card2:#152036;--line:#1e2c48;--tx:#f8fafc;--tx2:#cbd5e1;--mut:#94a3b8;--acc:#2ee6cf;--acc2:#60c8ff;--bad:#ff7a8a;--warn:#ffd166;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx)}
-header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
 header h1{font-size:18px;margin:0}header .sp{flex:1}a{color:var(--acc2)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px}
 .tab{padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-size:14px;color:var(--tx2)}
@@ -14,21 +17,29 @@ main{padding:0 18px 40px;max-width:1300px;margin:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:8px 0 16px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.tile span{color:var(--mut);font-size:13px}
+.tile small{display:block;font-size:12px;margin-top:2px}
+.up{color:var(--good)}.down{color:var(--bad)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .card h2{font-size:15px;margin:0 0 10px;color:var(--acc)}
 .bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}
 .bar .k{width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx2);direction:ltr;text-align:right}
-.bar .t{flex:1;height:10px;background:var(--card2);border-radius:6px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--acc2)}
+.bar .t{flex:1;height:10px;background:var(--card2);border-radius:6px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--acc2);border-radius:0 4px 4px 0}
 .bar .n{width:44px;text-align:left;font-variant-numeric:tabular-nums}
-svg text{fill:var(--mut);font-size:10px}
+svg text{fill:var(--mut);font-size:12px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px}
+.ch{position:relative}.ch .tip{position:absolute;top:0;pointer-events:none;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;display:none;color:var(--tx)}
+.ch .tip b{font-variant-numeric:tabular-nums}
 input,textarea,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px;font:inherit}
 textarea{min-height:64px}label{display:block;font-size:13px;color:var(--tx2);margin:10px 0 4px}
-button{background:var(--acc);color:#00211c;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+button{background:var(--acc);color:#00211c;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font:inherit;font-weight:700}
 button.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}button.bad{background:var(--bad);color:#2a0007}
+button.sm{padding:5px 10px;font-size:12px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{color:var(--mut);font-weight:600}td.ltr{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}.tw{overflow:auto}
-.pill{padding:2px 8px;border-radius:999px;background:var(--card2);font-size:12px}.pill.b{background:var(--bad);color:#2a0007}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card2)}
+.pill{padding:2px 8px;border-radius:999px;background:var(--card2);font-size:12px;display:inline-block}.pill.b{background:var(--bad);color:#2a0007}
+.pill.g{background:rgba(74,222,128,.15);color:var(--good)}.pill.w{background:rgba(255,209,102,.15);color:var(--warn)}.pill.r{background:rgba(255,122,138,.15);color:var(--bad)}
 .flag{display:flex;gap:8px;align-items:center;margin:6px 0}.flag input[type=text]{flex:1}.flag input[type=checkbox]{width:auto}
 .login{max-width:360px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
 .ok{color:var(--acc);font-size:13px;margin-inline-start:10px}.err{color:var(--bad)}.mut{color:var(--mut);font-size:12px}
@@ -36,34 +47,79 @@ th{color:var(--mut);font-weight:600}td.ltr{direction:ltr;text-align:right;font-v
 button.ic{padding:6px 12px;font-size:16px;line-height:1}button.ic.spin{opacity:.6;cursor:wait}
 label.auto{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--mut);cursor:pointer;white-space:nowrap}label.auto input{width:auto;margin:0}
 #cd{font-variant-numeric:tabular-nums;white-space:nowrap}
+#bell{cursor:pointer}#bell.on{color:var(--bad);font-weight:700}
 .iss{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card2)}
 .ih{display:flex;gap:8px;align-items:center;padding:10px 12px;cursor:pointer;font-size:13px;flex-wrap:wrap}
 .ih .m{flex:1;min-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
 .lv{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--warn);color:#2a1d00}.lv.error,.lv.fatal{background:var(--bad);color:#2a0007}
-.idt{padding:0 12px 12px;font-size:13px}.idt dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0 0 10px}.idt dt{color:var(--mut)}.idt dd{margin:0;direction:ltr;text-align:right;word-break:break-word}
+.idt{padding:0 12px 12px;font-size:13px}.idt dl,dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0 0 10px}.idt dt,dl.kv dt{color:var(--mut)}.idt dd,dl.kv dd{margin:0;direction:ltr;text-align:right;word-break:break-word}dl.kv dd{unicode-bidi:plaintext}
 pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:320px;overflow:auto;direction:ltr;text-align:left;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:6px 0 10px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:12px}
+.ac{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}.ac:hover{border-color:var(--acc)}
+.ac.wide{cursor:default}.ac.wide:hover{border-color:var(--line)}
+.ac h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--mut)}.dot.g{background:var(--good)}.dot.w{background:var(--warn)}.dot.r{background:var(--bad)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.nums div{background:var(--card2);border-radius:10px;padding:8px;text-align:center}
+.nums b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.nums span{font-size:11px;color:var(--mut)}
+.line{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;margin:6px 0;color:var(--tx2)}
+.meter{height:8px;background:var(--card2);border-radius:6px;overflow:hidden;flex:1;min-width:80px}.meter i{display:block;height:100%;background:var(--acc)}
+.al{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.al:last-child{border-bottom:0}
+.al .s{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.al .s.bad{background:var(--bad);color:#2a0007}.al .s.warn{background:var(--warn);color:#2a1d00}.al .s.info{background:var(--card2);color:var(--tx2)}
+.al .tx{flex:1}.al .tx div{color:var(--mut);font-size:12px;margin-top:2px;word-break:break-word}
+.days{display:flex;flex-wrap:wrap;gap:3px;direction:ltr;margin:8px 0}.days i{width:12px;height:12px;border-radius:3px;background:var(--card2)}.days i.a{background:var(--acc)}.days i.e{background:var(--bad)}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;max-width:720px;width:94vw;padding:18px}dialog::backdrop{background:rgba(0,0,0,.6)}
+.hide{display:none!important}
+@media (max-width:600px){header{gap:8px;padding:10px 12px}main{padding:0 12px 30px}.tabs{padding:10px 12px}.nums{grid-template-columns:repeat(2,1fr)}.bar .k{width:96px}}
 </style></head><body>
 ${loggedIn ? `
-<header><h1>📊 لوحة التطبيقات</h1><span class="sp"></span><span class="mut" id="upd"></span>
-  <span class="mut" id="cd"></span>
+<header><h1>🛰 مركز التحكم</h1><span class="sp"></span>
+  <span id="bell" class="mut" onclick="go('')" title="التنبيهات">🔔 0</span>
+  <span class="mut" id="upd"></span><span class="mut" id="cd"></span>
   <label class="auto" title="تحديث البيانات كل 5 دقائق بدون إعادة تحميل الصفحة؛ يتوقف مؤقتاً أثناء الكتابة ولا يمس التعديلات غير المحفوظة"><input type="checkbox" id="auto" onchange="setAuto(this.checked)"> تلقائي</label>
   <button class="sec ic" id="rf" onclick="refreshNow()" title="تحديث الآن">⟳</button>
   <a href="/logout">خروج</a></header>
 <div class="tabs" id="tabs"></div>
 <main>
+  <!-- overview: alerts + one card per app -->
+  <section id="vHome">
+    <div class="card"><h2>التنبيهات</h2><div id="alerts"></div></div>
+    <div class="apps" id="appCards"></div>
+  </section>
+  <!-- one app: header card -->
+  <section id="vApp" class="hide"><div id="appHead"></div></section>
+  <!-- system: health, notifications, security, audit log -->
+  <section id="vSys" class="hide">
+    <div class="row">
+      <div class="card"><h2>صحة النظام</h2><dl class="kv" id="health"></dl>
+        <div class="acts"><button class="sec" onclick="ghRefresh(this)">⟳ تحديث بيانات GitHub الآن</button></div></div>
+      <div class="card"><h2>الإشعارات على الجوال</h2><div id="notif"></div></div>
+      <div class="card"><h2>الأمان</h2>
+        <p class="mut">الدخول بكلمة مرور واحدة، والجلسة 30 يوماً. بعد 8 محاولات خاطئة يُمنع العنوان 15 دقيقة. العنوان نفسه لا يُحفظ.</p>
+        <button class="bad" onclick="logoutAll()">خروج من كل الأجهزة</button></div>
+    </div>
+    <div class="card"><h2>سجل التعديلات</h2><div class="tw"><table><thead><tr><th>الوقت</th><th>العملية</th><th>التطبيق</th><th>التفاصيل</th></tr></thead><tbody id="audit"></tbody></table></div></div>
+  </section>
+  <section id="vData">
   <div class="grid" id="tiles"></div>
   <div class="card" id="issCard"><h2>أخطاء التطبيقات</h2>
     <div class="acts"><label class="auto"><input type="checkbox" id="showRes" onchange="loadIssues()"> عرض الأخطاء المحلولة</label>
       <span class="mut">اضغط على الخطأ لرؤية التفاصيل، ثم «نسخ للتحليل» والصقه لـ Claude.</span></div>
     <div id="issues"></div></div>
-  <div class="card"><h2>المستخدمون النشطون يومياً (60 يوماً)</h2><div id="chart"></div></div>
+  <div class="charts">
+    <div class="card"><h2>المستخدمون النشطون يومياً (60 يوماً)</h2><div class="ch" id="cAct"></div></div>
+    <div class="card"><h2>أجهزة جديدة يومياً</h2><div class="ch" id="cNew"></div></div>
+    <div class="card"><h2>تقارير الأخطاء يومياً</h2><div class="ch" id="cRep"></div></div>
+    <div class="card"><h2>أجهزة بلا أخطاء (٪ من النشطين)</h2><div class="ch" id="cOk"></div></div>
+  </div>
   <div class="row">
     <div class="card"><h2>النسخ</h2><div id="versions"></div></div>
     <div class="card"><h2>نوع الجهاز</h2><div id="kinds"></div></div>
     <div class="card"><h2>الدول</h2><div id="countries"></div></div>
     <div class="card"><h2>لغة التطبيق</h2><div id="langs"></div></div>
     <div class="card"><h2>الأجهزة</h2><div id="models"></div></div>
+    <div class="card"><h2>نسخة أندرويد</h2><div id="androids"></div></div>
   </div>
   <div class="card" id="ctl" style="display:none"><h2>التحكم بالتطبيق: <span id="ctlApp"></span></h2>
     <label>رسالة للمستخدمين (تظهر مرة واحدة عند فتح التطبيق) — عربي</label><textarea id="mAr" dir="rtl"></textarea>
@@ -78,56 +134,152 @@ ${loggedIn ? `
     <button class="sec" onclick="addFlag()">+ مفتاح</button>
     <div style="margin-top:14px"><button onclick="saveCfg()">حفظ</button><button class="sec" onclick="clearMsg()" style="margin-inline-start:8px">حذف الرسالة</button><span class="ok" id="saved"></span></div>
   </div>
-  <div class="card"><h2>الأجهزة (آخر 300)</h2>
+  <div class="card"><h2>الأجهزة (آخر 300) <span class="mut">— اضغط على جهاز لرؤية تفاصيله</span></h2>
     <input id="q" placeholder="بحث: نسخة، طراز، دولة، ملاحظة…" oninput="clearTimeout(window.qt);window.qt=setTimeout(loadDevices,300)">
     <div class="tw"><table><thead><tr><th>التطبيق</th><th>آخر ظهور</th><th>النسخة</th><th>النوع</th><th>الطراز</th><th>أندرويد</th><th>الدولة</th><th>اللغة</th><th>مرات الفتح</th><th>أخطاء</th><th>أول ظهور</th><th></th></tr></thead><tbody id="devs"></tbody></table></div>
   </div>
+  </section>
 </main>
+<dialog id="dlg"><div id="dlgBody"></div><div class="acts" style="margin-top:12px"><button class="sec" onclick="$('dlg').close()">إغلاق</button></div></dialog>
 <script>
-const $=id=>document.getElementById(id);let APP="";let CFG=null;let DIRTY=false;
+const $=id=>document.getElementById(id);let APP="";let CFG=null;let DIRTY=false;let OV=null;let DEVS=[];
+const SYS="@sys";
 const fmt=t=>t?new Date(t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const NAMES={"fa-iptv":"FA IPTV","mawaqit-home":"Mawaqit Home","mawaqit-alathan":"Mawaqit Alathan"};
+const fmtD=t=>t?new Date(t).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}):"—";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let NAMES={"fa-iptv":"FA IPTV","mawaqit-home":"Mawaqit Home","mawaqit-alathan":"Mawaqit Alathan","device-agent":"Device Agent"};
 const KIND={tv:"تلفاز",phone:"جوال",tablet:"تابلت"};
+function ago(t){if(!t)return "أبداً";const m=Math.round((Date.now()-t)/6e4);if(m<1)return "الآن";if(m<60)return "قبل "+m+" د";const h=Math.round(m/60);if(h<48)return "قبل "+h+" س";return "قبل "+Math.round(h/24)+" يوم"}
+function delta(a,b){if(!b)return a?'<small class="up">جديد هذا الأسبوع</small>':"";const d=Math.round((a-b)*100/b);return '<small class="'+(d>=0?"up":"down")+'">'+(d>=0?"▲ ":"▼ ")+Math.abs(d)+"% عن الأسبوع الماضي</small>"}
 async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.reload();throw 0}return r.json()}
+const post=(p,b)=>api(p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});
+
+// ---- navigation: overview (""), one app, system
+function go(k){if(DIRTY&&!confirm("في التحكم تعديلات غير محفوظة. تجاهلها والانتقال؟"))return;DIRTY=false;APP=k;loadAll()}
 async function loadApps(){const a=await api("/api/apps");const t=$("tabs");t.innerHTML="";
   const all=a.reduce((s,x)=>s+(x.d30||0),0);
-  [["","كل التطبيقات · "+all],...a.map(x=>[x.app,(NAMES[x.app]||x.app)+" · "+(x.d30||0)])].forEach(([k,l])=>{
-    const b=document.createElement("div");b.className="tab"+(k===APP?" on":"");b.textContent=l;b.onclick=()=>{if(DIRTY&&!confirm("في التحكم تعديلات غير محفوظة. تجاهلها والانتقال؟"))return;DIRTY=false;APP=k;loadAll()};t.appendChild(b)})}
+  [["","🛰 نظرة عامة · "+all],...a.map(x=>[x.app,(NAMES[x.app]||x.app)+" · "+(x.d30||0)]),[SYS,"⚙ النظام"]].forEach(([k,l])=>{
+    const b=document.createElement("div");b.className="tab"+(k===APP?" on":"");b.textContent=l;b.onclick=()=>go(k);t.appendChild(b)})}
+function show(){$("vHome").classList.toggle("hide",APP!=="");$("vApp").classList.toggle("hide",!APP||APP===SYS);$("vSys").classList.toggle("hide",APP!==SYS);$("vData").classList.toggle("hide",APP===SYS)}
+
+// ---- overview
+function status(a){if(!a.total)return ["","غير مربوط"];const h=(Date.now()-a.last)/36e5;if(h<=24)return ["g","يعمل"];if(h<=72)return ["w","هادئ"];return ["r","متوقف"]}
+function ciLine(a){if(!a.ci||!a.ci.length)return "";return '<div class="line">'+a.ci.map(w=>{const c=w.status!=="completed"?"w":w.conclusion==="success"?"g":w.conclusion==="failure"?"r":"";
+  const i=w.status!=="completed"?"⏳":w.conclusion==="success"?"✓":w.conclusion==="failure"?"✗":"•";return '<a class="pill '+c+'" href="'+esc(w.url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="'+esc(fmt(Date.parse(w.date)))+'">'+i+" "+esc(w.name)+"</a>"}).join("")+"</div>"}
+function appCard(a,wide){const [sc,sl]=status(a);const r=a.release;
+  let h='<div class="ac'+(wide?" wide":"")+'"'+(wide?"":' data-app="'+esc(a.app)+'" onclick="go(this.dataset.app)"')+'><h3><span class="dot '+sc+'"></span>'+esc(a.name)+'<span class="mut">'+sl+" · آخر إرسال "+ago(a.last)+"</span></h3>";
+  h+='<div class="nums"><div><b>'+a.d1+'</b><span>اليوم</span></div><div><b>'+a.d7+'</b><span>الأسبوع</span></div><div><b>'+a.d30+'</b><span>الشهر</span></div><div><b class="'+(a.open?"down":"")+'">'+a.open+"</b><span>أخطاء مفتوحة</span></div></div>";
+  h+=delta(a.w7,a.wPrev);
+  if(a.new24||a.fatal)h+='<div class="line">'+(a.new24?'<span class="pill r">'+a.new24+" خطأ جديد خلال 24 س</span>":"")+(a.fatal?'<span class="pill r">'+a.fatal+" انهيار مفتوح</span>":"")+"</div>";
+  if(r){h+='<div class="line">📦 آخر إصدار <a href="'+esc(r.url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()"><b>'+esc(r.ver||r.tag)+"</b></a> · "+fmtD(Date.parse(r.date))+" · ⬇ "+r.downloads+(a.downloads>r.downloads?" (الكل "+a.downloads+")":"")+"</div>";
+    if(a.onLatestPct!=null)h+='<div class="line"><span>على آخر نسخة</span><span class="meter"><i style="width:'+a.onLatestPct+'%"></i></span><b>'+a.onLatestPct+"%</b></div>"}
+  else if(a.repo)h+='<div class="line mut">📦 لا توجد بيانات إصدار بعد</div>';
+  if(a.versions.length)h+='<div class="line">النسخ: '+a.versions.map(v=>'<span class="pill">'+esc(v.k||"?")+" · "+v.n+"</span>").join("")+"</div>";
+  const c=a.control;const chips=[];if(c.message)chips.push('<span class="pill w">💬 رسالة فعّالة</span>');if(c.minBuild)chips.push('<span class="pill r">⬆ تحديث إجباري ≥ '+c.minBuild+"</span>");
+  if(c.flags)chips.push('<span class="pill">🎚 '+c.flags+" مفتاح"+(c.flagsOff?" ("+c.flagsOff+" مطفأ)":"")+"</span>");if(a.blocked)chips.push('<span class="pill r">⛔ '+a.blocked+" محظور</span>");
+  if(chips.length)h+='<div class="line">'+chips.join("")+"</div>";
+  h+=ciLine(a);
+  if(a.prs&&a.prs.length)h+='<div class="line">🔀 '+(wide?a.prs.map(p=>'<a class="pill" href="'+esc(p.url)+'" target="_blank" rel="noopener">#'+p.n+" "+esc(p.title)+"</a>").join(""):a.prs.length+" طلب دمج مفتوح")+"</div>";
+  if(wide&&a.releases&&a.releases.length>1)h+='<div class="line">الإصدارات: '+a.releases.map(x=>'<a class="pill" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.ver)+" · "+fmtD(Date.parse(x.date))+" · ⬇ "+x.downloads+"</a>").join("")+"</div>";
+  return h+"</div>"}
+const SEV={bad:"عاجل",warn:"انتباه",info:"معلومة"};
+function renderAlerts(){const al=OV.alerts;const n=al.filter(a=>a.sev!=="info").length;$("bell").textContent="🔔 "+n;$("bell").className=n?"on":"mut";
+  $("alerts").innerHTML=al.length?al.map(a=>'<div class="al"><span class="s '+a.sev+'">'+(a.sev==="bad"?"⛔ ":a.sev==="warn"?"⚠ ":"ℹ ")+SEV[a.sev]+'</span><div class="tx"><b>'+esc(a.title)+"</b>"+
+    (a.url?' <a href="'+esc(a.url)+'" target="_blank" rel="noopener">فتح</a>':"")+"<div>"+esc(a.detail)+(a.t?" · "+ago(a.t):"")+"</div></div></div>").join(""):'<span class="mut">✓ لا توجد تنبيهات، كل شيء يعمل</span>'}
+async function loadOverview(){OV=await api("/api/overview");OV.apps.forEach(a=>NAMES[a.app]=a.name);renderAlerts();
+  $("appCards").innerHTML=OV.apps.map(a=>appCard(a,false)).join("");
+  const a=OV.apps.find(x=>x.app===APP);$("appHead").innerHTML=a?appCard(a,true):"";
+  if(APP===SYS)renderSys()}
+
+// ---- system view
+function bytes(n){if(n==null)return "—";return n>1e6?(n/1e6).toFixed(1)+" MB":(n/1e3).toFixed(0)+" KB"}
+function renderSys(){const h=OV.health;const r=h.rows||{};const g=h.github;const c=h.cron;
+  $("health").innerHTML='<dt>الخادم</dt><dd>✓ يعمل</dd><dt>قاعدة البيانات</dt><dd>'+bytes(h.dbBytes)+" · "+(r.devices||0)+" جهاز · "+(r.daily||0)+" يوم نشاط · "+(r.issues||0)+" خطأ</dd>"+
+    "<dt>الفحص كل ساعة</dt><dd>"+(c?ago(c.at)+" · "+c.alerts+" تنبيه"+(c.pushed?" · أُرسل "+c.pushed:""):"لم يعمل بعد")+"</dd>"+
+    "<dt>GitHub</dt><dd>"+(g?ago(g.at)+(g.errors.length?' · <span class="err">'+esc(g.errors.join(" · "))+"</span>":" ✓"):"لم يُجلب بعد")+"</dd>"+
+    "<dt>مفتاح GitHub</dt><dd>"+(h.token?"✓ موجود":"غير موجود (الحد 60 طلباً/ساعة)")+"</dd>";
+  $("notif").innerHTML=h.notify?'<p>✓ مفعّلة. التنبيهات العاجلة الجديدة تصل لجوالك عبر تطبيق ntfy مرة واحدة لكل تنبيه.</p><button class="sec" onclick="testNotify(this)">إرسال إشعار تجريبي</button>':
+    '<p class="mut">غير مفعّلة. ثبّت تطبيق <b>ntfy</b> على جوالك واشترك في اسم موضوع سري طويل، ثم أضف نفس الاسم كسر <b>NTFY_TOPIC</b> في مستودع FA-IPTV.</p>';
+  loadAudit()}
+const ACT={config:"تعديل التحكم",block:"حظر جهاز",unblock:"إلغاء حظر","issue-resolve":"خطأ تم حله","issue-reopen":"إعادة فتح خطأ","issue-delete":"حذف خطأ",login:"دخول","login-fail":"محاولة دخول خاطئة","logout-all":"خروج من كل الأجهزة"};
+async function loadAudit(){const d=await api("/api/audit");$("audit").innerHTML=d.length?d.map(x=>'<tr><td class="ltr">'+fmt(x.t)+"</td><td>"+(x.action==="login-fail"?'<span class="pill r">':"<span>")+esc(ACT[x.action]||x.action)+"</span></td><td>"+esc(NAMES[x.app]||x.app||"")+'</td><td style="white-space:normal">'+esc(x.detail)+"</td></tr>").join(""):'<tr><td colspan="4" class="mut">لا يوجد شيء بعد</td></tr>'}
+async function ghRefresh(b){b.disabled=true;const o=b.textContent;b.textContent="…";try{const r=await post("/api/github/refresh");b.textContent=r.ok&&!(r.errors||[]).length?"✓ تم":"⚠ "+(r.error||(r.errors||[]).join(" · "))}finally{b.disabled=false;setTimeout(()=>b.textContent=o,3000);loadOverview()}}
+async function testNotify(b){const r=await post("/api/notify/test");b.textContent=r.ok?"✓ أُرسل، تفقّد جوالك":"⚠ لم يُرسل"}
+async function logoutAll(){if(!confirm("سيتم إنهاء كل الجلسات، وستحتاج لإدخال كلمة المرور من جديد هنا وعلى كل جهاز. متابعة؟"))return;await post("/api/logout-all");location.reload()}
+
+// ---- statistics: tiles, charts, bars
 function bars(el,rows,map){const m=Math.max(1,...rows.map(r=>r.n));$(el).innerHTML=rows.length?rows.map(r=>
   '<div class="bar"><span class="k" title="'+esc(r.k)+'">'+esc((map&&map[r.k])||r.k||"—")+'</span><span class="t"><i style="width:'+(r.n*100/m)+'%"></i></span><span class="n">'+r.n+'</span></div>').join(""):'<span class="mut">—</span>'}
-function chart(series){const W=1000,H=180,P=24;const days=[];const now=new Date();for(let i=59;i>=0;i--){const d=new Date(now-i*864e5).toISOString().slice(0,10);days.push(d)}
-  const m=new Map(series.map(s=>[s.day,s.n]));const v=days.map(d=>m.get(d)||0);const mx=Math.max(1,...v);
-  const x=i=>P+i*(W-2*P)/59,y=n=>H-P-n*(H-2*P)/mx;const pts=v.map((n,i)=>x(i)+","+y(n)).join(" ");
-  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="direction:ltr"><polyline fill="none" stroke="#2ee6cf" stroke-width="2.5" points="'+pts+'"/>';
-  s+='<polygon fill="rgba(46,230,207,.12)" points="'+x(0)+','+(H-P)+' '+pts+' '+x(59)+','+(H-P)+'"/>';
-  [0,15,30,45,59].forEach(i=>s+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+days[i].slice(5)+'</text>');
-  s+='<text x="'+(P-4)+'" y="'+(y(mx)+4)+'" text-anchor="end">'+mx+'</text><text x="'+(P-4)+'" y="'+(H-P)+'" text-anchor="end">0</text></svg>';$("chart").innerHTML=s}
-async function loadStats(){const s=await api("/api/stats?app="+APP);
-  $("tiles").innerHTML=[["نشط اليوم",s.d1],["نشط هذا الأسبوع",s.d7],["نشط هذا الشهر",s.d30],["كل الأجهزة",s.total],["جدد آخر 7 أيام",s.new7],["أخطاء مسجلة",s.errors],["أخطاء مفتوحة",s.open]]
-    .map(([l,n])=>'<div class="tile"><b>'+(n||0)+'</b><span>'+l+'</span></div>').join("");
-  chart(s.series);bars("versions",s.versions);bars("kinds",s.kinds,KIND);bars("countries",s.countries);bars("langs",s.langs);bars("models",s.models);
+// one series per chart (no legend needed, the card title names it), hover shows the day and value
+const CH={};
+function line(el,trend,key,pct){const W=600,H=170,P=26;const v=trend.map(t=>t[key]);const n=v.length;const has=v.filter(x=>x!=null);
+  const mx=pct?100:Math.max(1,...has);const mn=pct?Math.max(0,Math.floor((Math.min(100,...has)-5)/10)*10):0;
+  const x=i=>P+i*(W-2*P)/(n-1),y=k=>H-P-(k-mn)*(H-2*P)/((mx-mn)||1);
+  let path="",on=false;v.forEach((k,i)=>{if(k==null){on=false;return}path+=(on?"L":"M")+x(i).toFixed(1)+","+y(k).toFixed(1);on=true});
+  let s='<svg viewBox="0 0 '+W+" "+H+'" width="100%" style="direction:ltr;display:block">';
+  s+='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+(H-P)+'" y2="'+(H-P)+'" stroke="#1e2c48"/><line x1="'+P+'" x2="'+(W-P)+'" y1="'+y(mx)+'" y2="'+y(mx)+'" stroke="#1e2c48" stroke-dasharray="3 4"/>';
+  if(!pct&&has.length)s+='<path fill="rgba(46,230,207,.10)" d="'+path+"L"+x(n-1)+","+(H-P)+"L"+x(0)+","+(H-P)+'Z"/>';
+  s+='<path fill="none" stroke="#2ee6cf" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="'+path+'"/>';
+  [0,Math.round(n/4),Math.round(n/2),Math.round(3*n/4),n-1].forEach(i=>s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle">'+trend[i].day.slice(5)+"</text>");
+  s+='<text x="'+(P-4)+'" y="'+(y(mx)+4)+'" text-anchor="end">'+mx+(pct?"%":"")+'</text><text x="'+(P-4)+'" y="'+(H-P)+'" text-anchor="end">'+mn+"</text>";
+  s+='<line class="hx" y1="'+P+'" y2="'+(H-P)+'" stroke="#94a3b8" stroke-width="1" style="display:none"/><circle class="hd" r="4.5" fill="#2ee6cf" stroke="#0f1727" stroke-width="2" style="display:none"/>';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/></svg><div class="tip"></div>';
+  const e=$(el);e.innerHTML=s;CH[el]={trend,key,pct,x,y,W,n};
+  const svg=e.querySelector("svg"),tip=e.querySelector(".tip"),hx=e.querySelector(".hx"),hd=e.querySelector(".hd");
+  svg.onmousemove=ev=>{const c=CH[el];const b=svg.getBoundingClientRect();const px=(ev.clientX-b.left)*c.W/b.width;let i=Math.round((px-P)*(c.n-1)/(c.W-2*P));i=Math.max(0,Math.min(c.n-1,i));
+    const t=c.trend[i],k=t[c.key];hx.setAttribute("x1",c.x(i));hx.setAttribute("x2",c.x(i));hx.style.display="";
+    if(k!=null){hd.setAttribute("cx",c.x(i));hd.setAttribute("cy",c.y(k));hd.style.display=""}else hd.style.display="none";
+    tip.innerHTML=t.day+" · <b>"+(k==null?"—":k+(c.pct?"%":""))+"</b>"+(c.key==="ok"&&t.active?" ("+t.errDev+" من "+t.active+" بها أخطاء)":"");tip.style.display="block";
+    const left=c.x(i)*b.width/c.W;tip.style.left=Math.min(Math.max(0,left-tip.offsetWidth/2),b.width-tip.offsetWidth)+"px"};
+  svg.onmouseleave=()=>{tip.style.display="none";hx.style.display="none";hd.style.display="none"}}
+async function loadStats(){const s=await api("/api/stats?app="+APP);const ret=s.retention.n?Math.round(s.retention.r*100/s.retention.n)+"%":"—";
+  const okD=s.trend.filter(t=>t.ok!=null).slice(-7);const ok7=okD.length?(okD.reduce((a,t)=>a+t.ok,0)/okD.length).toFixed(1)+"%":"—";
+  $("tiles").innerHTML=[["نشط اليوم",s.d1],["نشط هذا الأسبوع",s.d7,delta(s.w7,s.wPrev)],["نشط هذا الشهر",s.d30],["كل الأجهزة",s.total],["جدد آخر 7 أيام",s.new7],
+    ["يعودون بعد أسبوع",ret,'<small class="mut">من الأجهزة الجديدة في آخر شهرين</small>'],["بلا أخطاء (7 أيام)",ok7],["أخطاء مسجلة",s.errors],["أخطاء مفتوحة",s.open]]
+    .map(([l,n,x])=>'<div class="tile"><b>'+(n||0)+"</b><span>"+l+"</span>"+(x||"")+"</div>").join("");
+  line("cAct",s.trend,"active");line("cNew",s.trend,"newDev");line("cRep",s.trend,"reports");line("cOk",s.trend,"ok",true);
+  bars("versions",s.versions);bars("kinds",s.kinds,KIND);bars("countries",s.countries);bars("langs",s.langs);bars("models",s.models);bars("androids",s.androids);
   $("upd").textContent="آخر تحديث "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
+
+// ---- remote control of one app
 function flagRow(k,v){const d=document.createElement("div");d.className="flag";d.innerHTML='<input type="checkbox" '+(v?"checked":"")+'><input type="text" value="'+esc(k)+'" placeholder="اسم المفتاح" dir="ltr"><button class="sec" onclick="this.parentNode.remove();setDirty()">✕</button>';$("flags").appendChild(d)}
 function addFlag(){flagRow("",true);setDirty()}
 function setDirty(v=true){DIRTY=v;$("saved").className=v?"ok dirty":"ok";$("saved").textContent=v?"● تعديلات غير محفوظة (التحديث التلقائي لن يلمسها)":""}
-async function loadCfg(){if(!APP){$("ctl").style.display="none";return}$("ctl").style.display="";$("ctlApp").textContent=NAMES[APP]||APP;
+async function loadCfg(){if(!APP||APP===SYS){$("ctl").style.display="none";return}$("ctl").style.display="";$("ctlApp").textContent=NAMES[APP]||APP;
   CFG=await api("/api/config?app="+APP);const m=CFG.message||{};$("mAr").value=m.ar||"";$("mEn").value=m.en||"";$("mDe").value=m.de||"";
   $("mLevel").value=m.level||"info";$("mBelow").value=m.belowBuild||0;$("minBuild").value=CFG.minBuild||0;$("flags").innerHTML="";
   Object.entries(CFG.flags||{}).forEach(([k,v])=>flagRow(k,v));setDirty(false)}
 async function saveCfg(){const flags={};document.querySelectorAll("#flags .flag").forEach(r=>{const k=r.querySelector("input[type=text]").value.trim();if(k)flags[k]=r.querySelector("input[type=checkbox]").checked});
+  const mb=+$("minBuild").value||0;const top=OV&&(OV.apps.find(a=>a.app===APP)||{}).build;
+  if(mb&&top&&mb>top&&!confirm("أقل بناء مسموح ("+mb+") أعلى من أحدث نسخة عند المستخدمين ("+top+"). كل الأجهزة ستُجبر على التحديث. متابعة؟"))return;
   const old=CFG&&CFG.message||{};const txt=[$("mAr").value,$("mEn").value,$("mDe").value].join("|");
   const message={ar:$("mAr").value.trim(),en:$("mEn").value.trim(),de:$("mDe").value.trim(),level:$("mLevel").value,belowBuild:+$("mBelow").value||0,
     id:(old.ar+"|"+old.en+"|"+old.de)===txt&&old.id?old.id:String(Date.now())};
-  CFG=await api("/api/config?app="+APP,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message,minBuild:+$("minBuild").value||0,flags})});
-  setDirty(false);$("saved").textContent="✓ تم الحفظ — يصل للأجهزة عند فتح التطبيق"}
+  CFG=await post("/api/config?app="+APP,{message,minBuild:mb,flags});
+  setDirty(false);$("saved").textContent="✓ تم الحفظ — يصل للأجهزة عند فتح التطبيق";loadOverview()}
 function clearMsg(){$("mAr").value=$("mEn").value=$("mDe").value="";saveCfg()}
-async function loadDevices(){const d=await api("/api/devices?app="+APP+"&q="+encodeURIComponent($("q").value));
-  $("devs").innerHTML=d.map(x=>'<tr><td>'+esc(NAMES[x.app]||x.app)+'</td><td class="ltr">'+fmt(x.last_seen)+'</td><td class="ltr">'+esc(x.ver)+' ('+(x.build||0)+')</td><td>'+esc(KIND[x.kind]||x.kind||"—")+
-    '</td><td class="ltr">'+esc(x.model)+'</td><td class="ltr">'+esc(x.android)+'</td><td>'+esc(x.country)+'</td><td>'+esc(x.lang)+'</td><td class="ltr">'+(x.starts||0)+'</td><td class="ltr">'+(x.errors||0)+
-    '</td><td class="ltr">'+fmt(x.first_seen)+'</td><td>'+(x.note?'<span class="pill">'+esc(x.note)+'</span> ':"")+
-    '<button class="'+(x.blocked?"sec":"bad")+'" onclick="block(\\''+x.app+'\\',\\''+x.id+'\\','+(x.blocked?0:1)+')">'+(x.blocked?"إلغاء الحظر":"حظر")+'</button></td></tr>').join("")}
-async function block(app,id,b){const note=b?prompt("ملاحظة (اختياري):")||"":"";await api("/api/block",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({app,id,blocked:!!b,note})});loadDevices()}
+
+// ---- devices: list, details dialog (activity, errors, note, block)
+async function loadDevices(){if(APP===SYS)return;DEVS=await api("/api/devices?app="+APP+"&q="+encodeURIComponent($("q").value));
+  $("devs").innerHTML=DEVS.map((x,i)=>'<tr class="click" onclick="devOpen('+i+')"><td>'+esc(NAMES[x.app]||x.app)+'</td><td class="ltr">'+fmt(x.last_seen)+'</td><td class="ltr">'+esc(x.ver)+" ("+(x.build||0)+")</td><td>"+esc(KIND[x.kind]||x.kind||"—")+
+    '</td><td class="ltr">'+esc(x.model)+'</td><td class="ltr">'+esc(x.android)+"</td><td>"+esc(x.country)+"</td><td>"+esc(x.lang)+'</td><td class="ltr">'+(x.starts||0)+'</td><td class="ltr">'+(x.errors||0)+
+    '</td><td class="ltr">'+fmt(x.first_seen)+"</td><td>"+(x.note?'<span class="pill">'+esc(x.note)+"</span> ":"")+(x.blocked?'<span class="pill b">محظور</span>':"")+"</td></tr>").join("")}
+async function devOpen(i){const x=DEVS[i];if(!x)return;const d=await api("/api/device?app="+encodeURIComponent(x.app)+"&id="+encodeURIComponent(x.id));if(d.error)return;
+  const v=d.device;const act=new Set(d.days),er=new Set(d.errDays);let cells="";for(let k=89;k>=0;k--){const day=new Date(Date.now()-k*864e5).toISOString().slice(0,10);
+    cells+='<i class="'+(er.has(day)?"e":act.has(day)?"a":"")+'" title="'+day+'"></i>'}
+  $("dlgBody").innerHTML='<h2 style="margin:0 0 10px;font-size:17px">'+esc(NAMES[v.app]||v.app)+" · "+esc(v.model||"جهاز")+(v.blocked?' <span class="pill b">محظور</span>':"")+"</h2>"+
+    '<dl class="kv"><dt>المعرّف</dt><dd>'+esc(v.id)+"</dd><dt>النسخة</dt><dd>"+esc(v.ver)+" ("+(v.build||0)+")</dd><dt>الجهاز</dt><dd>"+esc(KIND[v.kind]||v.kind||"—")+" · Android "+esc(v.android)+"</dd>"+
+    "<dt>الدولة / اللغة</dt><dd>"+esc(v.country)+" · "+esc(v.lang)+"</dd><dt>أول ظهور</dt><dd>"+fmt(v.first_seen)+"</dd><dt>آخر ظهور</dt><dd>"+fmt(v.last_seen)+" ("+ago(v.last_seen)+")</dd>"+
+    "<dt>مرات الفتح / الأخطاء</dt><dd>"+(v.starts||0)+" / "+(v.errors||0)+"</dd></dl>"+
+    '<div class="mut">النشاط آخر 90 يوماً ('+act.size+' يوم نشط؛ الأحمر = يوم فيه أخطاء)</div><div class="days">'+cells+"</div>"+
+    (d.issues.length?'<div class="mut">أخطاء أُرسلت من هذا الجهاز</div>'+d.issues.map(e=>'<div class="line"><span class="lv '+esc(e.level)+'">'+esc(e.level)+'</span><span style="direction:ltr">'+esc((e.tag?e.tag+": ":"")+(e.msg||"")).slice(0,160)+'</span><span class="pill">×'+e.count+"</span>"+(e.resolved?'<span class="pill g">محلول</span>':"")+"</div>").join(""):"")+
+    '<label>ملاحظة على الجهاز (تظهر في القائمة وتُستخدم في البحث)</label><input id="dNote" maxlength="100" value="'+esc(v.note)+'">'+
+    '<div class="acts" style="margin-top:10px"><button onclick="devNote('+i+')">حفظ الملاحظة</button><button class="'+(v.blocked?"sec":"bad")+'" onclick="devBlock('+i+","+(v.blocked?0:1)+')">'+(v.blocked?"إلغاء الحظر":"حظر هذا الجهاز")+"</button></div>";
+  $("dlg").showModal()}
+async function devNote(i){const x=DEVS[i];await post("/api/note",{app:x.app,id:x.id,note:$("dNote").value.trim()});$("dlg").close();loadDevices()}
+async function devBlock(i,b){const x=DEVS[i];if(b&&!confirm("حظر هذا الجهاز؟ لن يعمل التطبيق عليه حتى تلغي الحظر."))return;
+  await post("/api/block",{app:x.app,id:x.id,blocked:!!b,note:b?$("dNote").value.trim():""});$("dlg").close();loadDevices();loadOverview()}
+
 // ---- app errors: grouped per distinct error, details + copy for diagnosis
 let ISS=new Map();const OPEN=new Set();
 const LV={fatal:"انهيار",error:"خطأ",warn:"تحذير"};
@@ -141,20 +293,20 @@ function issText(x){return ["خطأ في تطبيق "+(NAMES[x.app]||x.app)+" �
   ...(x.stack?["","Stack trace:",x.stack]:[])].join("\\n")}
 async function copyText(t,btn){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}
   const o=btn.textContent;btn.textContent="✓ تم النسخ";setTimeout(()=>btn.textContent=o,1800)}
-async function loadIssues(){const d=await api("/api/issues?app="+APP+"&resolved="+($("showRes").checked?1:0));ISS=new Map(d.map(x=>[x.app+"/"+x.hash,x]));
+async function loadIssues(){if(APP===SYS)return;const d=await api("/api/issues?app="+APP+"&resolved="+($("showRes").checked?1:0));ISS=new Map(d.map(x=>[x.app+"/"+x.hash,x]));
   $("issues").innerHTML=d.length?d.map(x=>{const k=x.app+"/"+x.hash;const op=OPEN.has(k);return '<div class="iss" data-k="'+esc(k)+'"><div class="ih" onclick="issToggle(this)">'+
-    '<span class="lv '+esc(x.level)+'">'+esc(LV[x.level]||x.level)+'</span><b>'+esc(NAMES[x.app]||x.app)+'</b><span class="mut">'+esc(x.tag||"")+'</span>'+
-    '<span class="m" title="'+esc(x.msg)+'">'+esc(x.msg||"—")+'</span><span class="pill">×'+x.count+'</span><span class="mut">'+fmt(x.last_seen)+'</span></div>'+
-    '<div class="idt"'+(op?"":" hidden")+'><dl><dt>النسخة</dt><dd>'+esc(x.ver)+' ('+(x.build||0)+')</dd><dt>الجهاز</dt><dd>'+esc(KIND[x.kind]||x.kind||"—")+' · '+esc(x.model)+' · Android '+esc(x.android)+'</dd>'+
-    '<dt>أول مرة</dt><dd>'+fmt(x.first_seen)+'</dd><dt>آخر مرة</dt><dd>'+fmt(x.last_seen)+'</dd><dt>عدد المرات</dt><dd>'+x.count+'</dd></dl>'+
-    '<div class="mut">الرسالة</div><pre>'+esc(x.msg||"—")+'</pre>'+(x.ctx?'<div class="mut">ما حدث قبل الخطأ (آخر سطور السجل)</div><pre>'+esc(x.ctx)+'</pre>':"")+
-    (x.stack?'<div class="mut">تتبع الخطأ (Stack trace)</div><pre>'+esc(x.stack)+'</pre>':"")+
+    '<span class="lv '+esc(x.level)+'">'+esc(LV[x.level]||x.level)+"</span><b>"+esc(NAMES[x.app]||x.app)+'</b><span class="mut">'+esc(x.tag||"")+"</span>"+
+    '<span class="m" title="'+esc(x.msg)+'">'+esc(x.msg||"—")+'</span><span class="pill">×'+x.count+'</span><span class="mut">'+fmt(x.last_seen)+"</span></div>"+
+    '<div class="idt"'+(op?"":" hidden")+"><dl><dt>النسخة</dt><dd>"+esc(x.ver)+" ("+(x.build||0)+")</dd><dt>الجهاز</dt><dd>"+esc(KIND[x.kind]||x.kind||"—")+" · "+esc(x.model)+" · Android "+esc(x.android)+"</dd>"+
+    "<dt>أول مرة</dt><dd>"+fmt(x.first_seen)+"</dd><dt>آخر مرة</dt><dd>"+fmt(x.last_seen)+"</dd><dt>عدد المرات</dt><dd>"+x.count+"</dd></dl>"+
+    '<div class="mut">الرسالة</div><pre>'+esc(x.msg||"—")+"</pre>"+(x.ctx?'<div class="mut">ما حدث قبل الخطأ (آخر سطور السجل)</div><pre>'+esc(x.ctx)+"</pre>":"")+
+    (x.stack?'<div class="mut">تتبع الخطأ (Stack trace)</div><pre>'+esc(x.stack)+"</pre>":"")+
     '<div class="acts"><button onclick="copyText(issText(ISS.get(K(this))),this)">📋 نسخ للتحليل</button>'+
-    '<button class="sec" onclick="issResolve(K(this),'+(x.resolved?0:1)+')">'+(x.resolved?"إعادة فتح":"✓ تم الحل")+'</button>'+
-    '<button class="sec" onclick="issDelete(K(this))">حذف</button></div></div></div>'}).join(""):'<span class="mut">لا توجد أخطاء '+($("showRes").checked?"محلولة":"مفتوحة")+' 🎉</span>'}
+    '<button class="sec" onclick="issResolve(K(this),'+(x.resolved?0:1)+')">'+(x.resolved?"إعادة فتح":"✓ تم الحل")+"</button>"+
+    '<button class="sec" onclick="issDelete(K(this))">حذف</button></div></div></div>'}).join(""):'<span class="mut">لا توجد أخطاء '+($("showRes").checked?"محلولة":"مفتوحة")+" 🎉</span>"}
 const K=el=>el.closest(".iss").dataset.k;
 function issToggle(h){const d=h.nextElementSibling;d.hidden=!d.hidden;const k=h.parentNode.dataset.k;d.hidden?OPEN.delete(k):OPEN.add(k)}
-async function issPost(path,k,extra){const x=ISS.get(k);if(!x)return;await api(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({app:x.app,hash:x.hash,...extra})});loadIssues();loadStats()}
+async function issPost(path,k,extra){const x=ISS.get(k);if(!x)return;await post(path,{app:x.app,hash:x.hash,...extra});loadIssues();loadStats();loadOverview()}
 function issResolve(k,r){issPost("/api/issues/resolve",k,{resolved:!!r})}
 function issDelete(k){if(confirm("حذف هذا الخطأ من القائمة؟"))issPost("/api/issues/delete",k,{})}
 
@@ -165,8 +317,9 @@ const EVERY=300;let LEFT=EVERY,AUTO=true,BUSY=false;
 try{AUTO=localStorage.getItem("autoRefresh")!=="0"}catch(e){}
 function setAuto(v){AUTO=v;LEFT=EVERY;try{localStorage.setItem("autoRefresh",v?"1":"0")}catch(e){}tick(true)}
 function typing(){const a=document.activeElement;return !!a&&a.matches("textarea,select,input:not([type=checkbox])")}
+function loaders(){return APP===SYS?[loadOverview()]:[loadOverview(),loadStats(),loadDevices(),loadIssues(),DIRTY?null:loadCfg()]}
 async function refreshNow(){if(BUSY)return;BUSY=true;$("rf").classList.add("spin");
-  try{await Promise.all([loadApps(),loadStats(),loadDevices(),loadIssues(),DIRTY?null:loadCfg()])}
+  try{await loadApps();await Promise.all(loaders())}
   catch(e){$("upd").textContent="⚠ تعذّر التحديث — سيُعاد المحاولة"}
   finally{BUSY=false;LEFT=EVERY;$("rf").classList.remove("spin");tick(true)}}
 function tick(show){if(!AUTO){$("cd").textContent="";return}
@@ -174,12 +327,13 @@ function tick(show){if(!AUTO){$("cd").textContent="";return}
   const m=Math.floor(LEFT/60),s=LEFT%60;$("cd").textContent="· تحديث خلال "+m+":"+String(s).padStart(2,"0")+(typing()&&LEFT<=30?" (بعد الانتهاء من الكتابة)":"")}
 $("ctl").addEventListener("input",()=>setDirty());
 addEventListener("beforeunload",e=>{if(DIRTY){e.preventDefault();e.returnValue=""}});
-async function loadAll(){await loadApps();await Promise.all([loadStats(),loadCfg(),loadDevices(),loadIssues()]);LEFT=EVERY;tick(true)}
+async function loadAll(){show();await loadApps();await Promise.all(loaders());LEFT=EVERY;tick(true)}
 $("auto").checked=AUTO;loadAll();setInterval(()=>tick(false),1000);
 </script>` : `
 <form class="login" method="post" action="/login">
-  <h1 style="font-size:20px;margin:0 0 16px">📊 لوحة التطبيقات</h1>
+  <h1 style="font-size:20px;margin:0 0 16px">🛰 مركز التحكم</h1>
   ${wrong ? '<p class="err">كلمة المرور غير صحيحة</p>' : ""}
+  ${wait ? '<p class="err">محاولات خاطئة كثيرة. حاول بعد ' + wait + " دقيقة.</p>" : ""}
   <label>كلمة المرور</label><input type="password" name="password" autofocus autocomplete="current-password">
   <div style="margin-top:16px"><button type="submit" style="width:100%">دخول</button></div>
 </form>`}

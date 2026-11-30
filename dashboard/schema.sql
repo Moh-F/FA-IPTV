@@ -27,3 +27,27 @@ CREATE TABLE IF NOT EXISTS issues (
   PRIMARY KEY (app, hash)
 );
 CREATE INDEX IF NOT EXISTS issues_last ON issues (app, last_seen);
+-- Per app and day: pings, new devices, error reports (trend charts, spike alerts)
+CREATE TABLE IF NOT EXISTS app_daily (
+  day TEXT NOT NULL, app TEXT NOT NULL,
+  pings INTEGER NOT NULL DEFAULT 0, new_dev INTEGER NOT NULL DEFAULT 0, reports INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, app)
+);
+-- Which devices had at least one error on which day (error-free device rate)
+CREATE TABLE IF NOT EXISTS err_daily (
+  day TEXT NOT NULL, app TEXT NOT NULL, id TEXT NOT NULL,
+  PRIMARY KEY (day, app, id)
+);
+-- What the admin changed and when (config, block, issues, logins). No IP addresses.
+CREATE TABLE IF NOT EXISTS audit (
+  t INTEGER NOT NULL, action TEXT NOT NULL, app TEXT, detail TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_t ON audit (t);
+-- Small key/value store: GitHub cache, last hourly check, session generation, sent notifications
+CREATE TABLE IF NOT EXISTS meta (
+  k TEXT PRIMARY KEY, v TEXT, t INTEGER NOT NULL
+);
+-- Failed logins per hashed address and 15-minute window (the address itself is never stored)
+CREATE TABLE IF NOT EXISTS throttle (
+  k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL
+);
