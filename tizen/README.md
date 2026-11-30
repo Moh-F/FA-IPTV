@@ -43,54 +43,51 @@
 | الإدخال من الجوال (صفحة على الشبكة المنزلية) | تطبيقات Tizen لا تستطيع فتح خادم ويب. لوحة مفاتيح التلفاز تعمل، ويمكن توصيل لوحة مفاتيح USB/بلوتوث. |
 | المزامنة GitHub / الشبكة، الترجمات من OpenSubtitles، فحص القنوات المعطلة، شاشة التوقف بمواقيت الصلاة | ممكنة تقنياً، مؤجلة للمرحلة الثانية. |
 
-## التثبيت على التلفاز (Windows PowerShell)
-تحتاج مرة واحدة: Tizen Studio وشهادة Samsung مجانية. لا تحتاج متجر Samsung.
+## النشر والتثبيت (آلي مثل نسخة Android)
+بعد الإعداد لمرة واحدة، كل دمج في main يرفع رقم الإصدار في ‎`tizen/config.xml`‎ يُختبر ويُوقَّع ويُنشر تلقائياً كإصدار
+‎`tizen-vX.Y.Z`‎ على GitHub (مسار **Tizen release**). هذا الإصدار لا يُعلَّم "Latest"، فتحديث Android الداخلي لا يتأثر.
+والتثبيت على التلفاز أمر واحد من الكمبيوتر.
 
-### 1) تثبيت Tizen Studio
+ما لا يمكن أتمتته: إنشاء شهادة Samsung (يحتاج تسجيل دخولك بحساب Samsung)، ووضع المطوّر على التلفاز (من الريموت)،
+والتثبيت نفسه (التلفاز في شبكتك المنزلية ولا يصل إليه GitHub). النشر في متجر Samsung يمر بمراجعة Samsung في Seller Office.
+
+### 1) مرة واحدة: Tizen Studio
 نزّل **Tizen Studio with CLI** من ‎https://developer.tizen.org/development/tizen-studio/download‎ وثبّته في ‎`C:\tizen-studio`‎.
-ثم افتح **Package Manager** ← تبويب **Extension SDK** ← ثبّت **TV Extensions** و **Samsung Certificate Extension**.
+ثم من **Package Manager** ← تبويب **Extension SDK** ← ثبّت **TV Extensions** و **Samsung Certificate Extension**.
 
-```powershell
-$env:Path += ";C:\tizen-studio\tools;C:\tizen-studio\tools\ide\bin"
-tizen version
-```
-
-### 2) وضع المطوّر على التلفاز
-1. على التلفاز افتح **Apps** واضغط على الريموت ‎`1 2 3 4 5`‎.
-2. شغّل **Developer mode** واكتب عنوان IP لجهاز الكمبيوتر. لمعرفته:
+### 2) مرة واحدة: وضع المطوّر على التلفاز
+1. اعرف عنوان الكمبيوتر:
    ```powershell
    (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -eq 'Dhcp' }).IPAddress
    ```
-3. أطفئ التلفاز وشغّله من جديد. اعرف عنوان التلفاز من: الإعدادات ← عام ← الشبكة ← حالة الشبكة.
+2. على التلفاز افتح **Apps** واضغط ‎`1 2 3 4 5`‎ ← شغّل **Developer mode** ← اكتب عنوان الكمبيوتر ← أعد تشغيل التلفاز.
+3. عنوان التلفاز من: الإعدادات ← عام ← الشبكة ← حالة الشبكة. ثم:
+   ```powershell
+   & C:\tizen-studio\tools\sdb.exe connect 192.168.1.50      # عنوان التلفاز
+   ```
 
-```powershell
-$TV = "192.168.1.50"          # ضع عنوان التلفاز هنا
-sdb connect $TV
-sdb devices                    # يجب أن يظهر التلفاز، مثلاً 192.168.1.50:26101  device  UE55...
-```
-
-### 3) شهادة Samsung (مرة واحدة)
+### 3) مرة واحدة: شهادة Samsung
 في Tizen Studio: **Tools ← Certificate Manager ← +** ← **Samsung** ← **TV** ← اسم الملف الشخصي **`FA`**.
-سجّل الدخول بحساب Samsung عندما يُطلب (في المتصفح، لا تكتب كلمة المرور في أي مكان آخر).
-في خطوة Distributor اختر الصلاحية **Public**، وتأكد أن رقم التلفاز (DUID) ظاهر في القائمة (يُضاف تلقائياً لأن التلفاز متصل).
-احتفظ بنسخة من المجلد ‎`C:\Users\<اسمك>\SamsungCertificate`‎ في مكان آمن؛ نفس الشهادة لازمة لكل تحديث.
+سجّل الدخول بحساب Samsung عندما يُطلب. في خطوة Distributor اختر **Public**، وتأكد أن DUID التلفاز ظاهر (يُضاف تلقائياً لأن التلفاز متصل).
+الملفات تُحفظ في ‎`%USERPROFILE%\SamsungCertificate\FA`‎. احتفظ بنسخة منها في مكان آمن.
 
-### 4) تنزيل التطبيق وتوقيعه وتثبيته
-الملف غير الموقّع يُبنى تلقائياً في GitHub Actions (مسار **Tizen** ← Artifacts ← ‎`FA-IPTV-tizen`‎)، أو محلياً بـ ‎`node tizen\tools\build.js`‎.
-
+### 4) مرة واحدة: الشهادة في GitHub (لا يراها أحد غيرك)
 ```powershell
-cd $HOME\Downloads
-Expand-Archive .\FA-IPTV-tizen.zip -DestinationPath .\fa-tizen -Force      # ملف الـ Artifact من GitHub
-Copy-Item .\fa-tizen\FA-IPTV-tizen-v1.0.0.wgt .\fa-tizen\app.zip
-Expand-Archive .\fa-tizen\app.zip -DestinationPath .\fa-tizen\app -Force
-
-tizen package -t wgt -s FA -- .\fa-tizen\app                                # يوقّع بالشهادة FA
-$DEV = (sdb devices | Select-String "device" | Select-Object -Last 1).ToString().Split()[0]
-tizen install -n "FA IPTV.wgt" -s $DEV -- .\fa-tizen\app
-tizen run -p FAIPTVtv01.FAIPTV -s $DEV
+$c = "$env:USERPROFILE\SamsungCertificate\FA"
+gh secret set TIZEN_AUTHOR_P12_B64      --repo Moh-F/FA-IPTV --body ([Convert]::ToBase64String([IO.File]::ReadAllBytes("$c\author.p12")))
+gh secret set TIZEN_DISTRIBUTOR_P12_B64 --repo Moh-F/FA-IPTV --body ([Convert]::ToBase64String([IO.File]::ReadAllBytes("$c\distributor.p12")))
+gh secret set TIZEN_AUTHOR_PASSWORD      --repo Moh-F/FA-IPTV     # يطلب كلمة مرور شهادة المؤلف
+gh secret set TIZEN_DISTRIBUTOR_PASSWORD --repo Moh-F/FA-IPTV     # يطلب كلمة مرور شهادة الموزّع
+gh workflow run tizen-release.yml --repo Moh-F/FA-IPTV            # ينشر الإصدار الحالي الآن
 ```
 
-التطبيق يظهر بعدها في قائمة Apps على التلفاز. للتحديث: نفس خطوة 4 مع الملف الجديد (البيانات تبقى لأن الشهادة نفسها).
+### كل مرة: التثبيت أو التحديث على التلفاز
+```powershell
+cd <مجلد المستودع>
+powershell -ExecutionPolicy Bypass -File tizen\tools\install-tv.ps1 -TvIp 192.168.1.50
+```
+السكربت ينزّل أحدث إصدار ‎`tizen-v*`‎ ويثبّته فوق القديم (البيانات تبقى) ويشغّله.
+تلفاز آخر: أضف DUID الخاص به إلى شهادة الموزّع في Certificate Manager، ثم أعد الخطوة 4 للملف ‎`distributor.p12`‎ فقط.
 
 ## للمطوّر
 ```powershell
@@ -98,6 +95,7 @@ node tizen\tools\build.js          # فحوص (ES5 لـ Tizen 3.0، النصوص
 node tizen\test\run.js             # اختبارات الوحدات (نفس حالات اختبارات Android)
 node tizen\test\mock-server.js C:\path\video.mp4    # لوحة Xtream وهمية: http://localhost:8099  demo / demo
 node tizen\test\e2e.js             # جولة بالريموت في Chromium مع لقطات شاشة في dist\screens
+node tizen\tools\sign.js           # توقيع بشهادات Samsung (متغيرات TIZEN_* في رأس الملف) = ما يفعله CI عند النشر
 ```
 - الإصدار في ‎`config.xml`‎ فقط؛ ‎`build.js`‎ يكتب ‎`js/version.js`‎.
 - النصوص تأتي من ‎`app/src/main/res/values*/strings.xml`‎ (نفس نصوص Android) و ‎`tools/strings-extra.json`‎ للنصوص الخاصة بالتلفاز.
@@ -112,4 +110,4 @@ FA IPTV for Samsung Smart TVs (Tizen 3.0+, 2017 models and later). Samsung TVs c
 hidden/renamed/locked items, profiles, kids mode), live TV with preview, EPG (Xtream + XMLTV), catch-up, movies and series with
 resume, search, ar/en/de with RTL, themes, and the dashboard telemetry. Not possible on Tizen: recording, PiP, external player / VLC,
 self-update from inside the app, the LAN phone-input page. Install: Tizen Studio + TV Extensions + a Samsung certificate, TV in
-Developer mode, then `tizen package` / `tizen install` as shown above.
+Developer mode. After the one-time setup every merge that raises the version is signed and released as `tizen-vX.Y.Z` by CI, and `tizen/tools/install-tv.ps1 -TvIp <ip>` installs it on the TV.

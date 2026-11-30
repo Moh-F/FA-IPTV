@@ -16,13 +16,23 @@ jobs:
         with: { node-version: '20' }
       - name: Tools (ES5 parser, headless browser)
         run: |
-          npm install --no-save --prefix tizen acorn@8 playwright@1.48.2
+          npm install --no-save --prefix tizen acorn@8 playwright@1.48.2 @tizentv/webide-common-tizentv@1.0.20
           npx --prefix tizen playwright install --with-deps chromium
       - name: Unit tests (same cases as the Android tests)
         run: node tizen/test/run.js
       - name: Checks (ES5 for Tizen 3.0, strings, version) + unsigned .wgt
         run: node tizen/tools/build.js
         env: { NODE_PATH: tizen/node_modules }
+      - name: Signing works (throw-away test certificates, not the real ones)
+        env: { NODE_PATH: tizen/node_modules, TIZEN_AUTHOR_PASSWORD: test, TIZEN_DISTRIBUTOR_PASSWORD: test }
+        run: |
+          for n in author distributor; do
+            openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/$n.key -out /tmp/$n.crt -days 1 -subj "/CN=test-$n" 2>/dev/null
+            openssl pkcs12 -export -inkey /tmp/$n.key -in /tmp/$n.crt -out /tmp/$n.p12 -passout pass:test -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+          done
+          TIZEN_AUTHOR_P12=/tmp/author.p12 TIZEN_DISTRIBUTOR_P12=/tmp/distributor.p12 node tizen/tools/sign.js
+          node tizen/test/verify-signature.js dist/FA-IPTV-tizen-v*.wgt
+          node tizen/tools/build.js   # back to the unsigned artifact
       - name: Remote-control walk-through in Chromium against a fake Xtream panel
         run: |
           ffmpeg -version >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null
