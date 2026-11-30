@@ -191,7 +191,11 @@
     try { if (av) av.pause(); else video.pause(); setState('paused'); } catch (e) { FA.Log.w('player', 'pause', e.message); }
   };
   P.resume = function () {
-    try { if (av) av.play(); else video.play(); setState('playing'); } catch (e) { FA.Log.w('player', 'resume', e.message); }
+    try {
+      if (av) av.play();
+      else { var pr = video.play(); if (pr && pr.then) pr.then(null, function (e) { FA.Log.w('player', 'resume', e && e.message); }); }
+      setState('playing');
+    } catch (e) { FA.Log.w('player', 'resume', e.message); }
   };
   P.toggle = function () { if (P.state === 'paused') P.resume(); else P.pause(); };
 

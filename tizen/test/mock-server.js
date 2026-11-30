@@ -77,14 +77,15 @@ function send(res, code, type, body) {
 function stream(req, res) {
   if (!VIDEO || !fs.existsSync(VIDEO)) { send(res, 404, 'text/plain', 'no video'); return; }
   var stat = fs.statSync(VIDEO);
+  var type = /\.webm$/i.test(VIDEO) ? 'video/webm' : 'video/mp4';
   var range = req.headers.range;
   if (range) {
     var m = /bytes=(\d*)-(\d*)/.exec(range);
     var s = m[1] ? +m[1] : 0, e = m[2] ? +m[2] : stat.size - 1;
-    res.writeHead(206, { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes ' + s + '-' + e + '/' + stat.size, 'Accept-Ranges': 'bytes', 'Content-Length': e - s + 1 });
+    res.writeHead(206, { 'Content-Type': type, 'Content-Range': 'bytes ' + s + '-' + e + '/' + stat.size, 'Accept-Ranges': 'bytes', 'Content-Length': e - s + 1 });
     fs.createReadStream(VIDEO, { start: s, end: e }).pipe(res);
   } else {
-    res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': stat.size, 'Accept-Ranges': 'bytes' });
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': stat.size, 'Accept-Ranges': 'bytes' });
     fs.createReadStream(VIDEO).pipe(res);
   }
 }
