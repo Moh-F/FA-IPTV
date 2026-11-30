@@ -61,6 +61,17 @@ jobs:
           PW: ${{ secrets.DASHBOARD_PASSWORD }}
         run: printf '%s' "$PW" | npx wrangler secret put ADMIN_PASSWORD
 
+      # Optional: NTFY_TOPIC = push alerts to the phone (ntfy app), DASH_GITHUB_TOKEN = read-only token for
+      # releases / CI status (higher GitHub rate limit). Missing = feature off, nothing fails.
+      - if: steps.sec.outputs.ok == 'true'
+        name: Optional secrets
+        env:
+          NTFY: ${{ secrets.NTFY_TOPIC }}
+          GHT: ${{ secrets.DASH_GITHUB_TOKEN }}
+        run: |
+          if [ -n "$NTFY" ]; then printf '%s' "$NTFY" | npx wrangler secret put NTFY_TOPIC; else echo "NTFY_TOPIC not set: no phone push"; fi
+          if [ -n "$GHT" ]; then printf '%s' "$GHT" | npx wrangler secret put GITHUB_TOKEN; else echo "DASH_GITHUB_TOKEN not set: GitHub without token"; fi
+
       - if: steps.sec.outputs.ok == 'true'
         name: Address
         run: |

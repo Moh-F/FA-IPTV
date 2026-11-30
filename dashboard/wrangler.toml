@@ -9,3 +9,7 @@ workers_dev = true
 binding = "DB"
 database_name = "apps-dashboard"
 database_id = "DATABASE_ID"
+
+# Hourly: GitHub releases / CI, alerts, phone push (minute 17 to stay away from the full hour)
+[triggers]
+crons = ["17 * * * *"]
