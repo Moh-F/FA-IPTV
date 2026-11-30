@@ -454,5 +454,7 @@
     <string name="stats_success">Playback started</string>
     <string name="stats_start_avg">Average start time</string>
     <string name="stats_broken">Channels not working</string>
-    <string name="privacy_text">Privacy: no tracking, no analytics, no ads. Accounts, favorites and history are stored only on this device. The error log removes passwords and IP addresses.</string>
+    <string name="set_stats">Send anonymous usage statistics (helps the developer: number of users, versions, devices — no personal data)</string>
+    <string name="blocked_text">This device was blocked by the developer.</string>
+    <string name="privacy_text">Privacy: no ads, no tracking of what you watch. Accounts, favourites and history stay on your devices (encrypted when synced). Optional anonymous statistics send only a random id, app version, device type/model, Android version, app language and the number of errors — they can be switched off below. The error log removes passwords and IP addresses.</string>
 </resources>

@@ -67,6 +67,13 @@ Settings ← Rules ← Rulesets ← Protect release tags ← Bypass list ← **A
 الطرق اليدوية تبقى تعمل: وسم من الكمبيوتر (`git tag v1.2.0` ثم `git push origin v1.2.0`)، أو إصدار من صفحة
 Releases ← Draft a new release، أو Actions ← Release ← Run workflow لإعادة بناء وسم موجود.
 
+### لوحة التحكم المشتركة لكل التطبيقات (Cloudflare)
+المجلد `dashboard/`: سيرفر صغير (Cloudflare Worker + قاعدة D1) يعدّ المستخدمين بشكل مجهول ويعرض لوحة تحكم
+(نشطون يومياً/أسبوعياً/شهرياً، النسخ، الأجهزة، الدول، اللغات) ويسمح برسالة للمستخدمين وتحديث إجباري ومفاتيح ميزات وحظر جهاز.
+ينشره سير العمل `Dashboard` تلقائياً عند كل تغيير في `dashboard/`. يحتاج 3 أسرار في المستودع:
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DASHBOARD_PASSWORD`. عنوان اللوحة يظهر في ملخص التشغيل،
+ويوضع في `gradle.properties` كـ `DASH_URL`. التطبيقات الأخرى ترسل نفس الطلب `POST /v1/ping` مع اسمها في `app`.
+
 ### 4) التثبيت على Fire TV
 ```powershell
 adb connect <IP-الجهاز>:5555

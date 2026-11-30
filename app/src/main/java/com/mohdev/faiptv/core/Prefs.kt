@@ -55,6 +55,11 @@ data class AppSettings(
     val smartRow: Boolean = true,
     /** warn N days before a subscription ends (0 = off) */
     val subWarnDays: Int = 7,
+    /** anonymous usage statistics for the developer dashboard (random id, no personal data) */
+    val stats: Boolean = true,
+    val statsId: String = "",
+    /** last message from the developer that was shown */
+    val seenMessage: String = "",
     /** place for the sun theme (999 = guess from the time zone) */
     val sunLat: Double = 999.0,
     val sunLon: Double = 999.0,            // m | l | xl
@@ -286,7 +291,7 @@ object Prefs {
             deviceId = d.deviceId, activeAccount = d.activeAccount, lastProfile = d.lastProfile, syncPass = d.syncPass,
             syncLan = d.syncLan, ghRepo = d.ghRepo, ghToken = d.ghToken, lanServer = d.lanServer, layout = d.layout,
             tunneling = d.tunneling, afr = d.afr, afrFallback = d.afrFallback, passthrough = d.passthrough,
-            externalPackage = d.externalPackage,
+            externalPackage = d.externalPackage, statsId = d.statsId, seenMessage = d.seenMessage,
         )
     }
 
@@ -299,7 +304,7 @@ object Prefs {
             deviceId = s.deviceId, activeAccount = s.activeAccount, lastProfile = s.lastProfile, syncPass = s.syncPass,
             syncLan = s.syncLan, ghRepo = s.ghRepo, ghToken = s.ghToken, lanServer = s.lanServer, layout = s.layout,
             tunneling = s.tunneling, afr = s.afr, afrFallback = s.afrFallback, passthrough = s.passthrough,
-            externalPackage = s.externalPackage,
+            externalPackage = s.externalPackage, statsId = s.statsId, seenMessage = s.seenMessage,
         )
         write("settings.json", json.encodeToString(AppSettings.serializer(), s))
         synchronized(this) { data = data.copy(settingsAt = at) }

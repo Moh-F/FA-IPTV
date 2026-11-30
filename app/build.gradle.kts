@@ -34,6 +34,8 @@ android {
         versionName = prop("VERSION_NAME")
         buildConfigField("String", "GITHUB_OWNER", "\"${prop("GITHUB_OWNER")}\"")
         buildConfigField("String", "GITHUB_REPO", "\"${prop("GITHUB_REPO")}\"")
+        // shared statistics / remote-control server of all apps (empty = off)
+        buildConfigField("String", "DASH_URL", "\"${(findProperty("DASH_URL") as String?).orEmpty()}\"")
     }
 
     val storePath = signValue("storeFile", "KEYSTORE_PATH")
