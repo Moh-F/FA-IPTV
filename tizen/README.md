@@ -52,7 +52,7 @@
 والتثبيت نفسه (التلفاز في شبكتك المنزلية ولا يصل إليه GitHub). النشر في متجر Samsung يمر بمراجعة Samsung في Seller Office.
 
 ### 1) مرة واحدة: Tizen Studio
-نزّل **Tizen Studio with CLI** من ‎https://developer.tizen.org/development/tizen-studio/download‎ وثبّته في ‎`C:\tizen-studio`‎.
+نزّل [web-ide_Tizen_Studio_6.1_windows-64.exe](https://download.tizen.org/sdk/Installer/tizen-studio_6.1/web-ide_Tizen_Studio_6.1_windows-64.exe) (أو أحدث إصدار من [قائمة الملفات](https://download.tizen.org/sdk/Installer/)) وثبّته في ‎`C:\tizen-studio`‎.
 ثم من **Package Manager** ← تبويب **Extension SDK** ← ثبّت **TV Extensions** و **Samsung Certificate Extension**.
 
 ### 2) مرة واحدة: وضع المطوّر على التلفاز
