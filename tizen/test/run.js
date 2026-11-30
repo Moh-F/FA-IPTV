@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+/*
+ * Unit tests for the pure modules, ported 1:1 from the Android tests (app/src/test) so both apps
+ * produce the same urls, ids and parses. Run: node tizen/test/run.js
+ */
+'use strict';
+var path = require('path');
+var fs = require('fs');
+var zlib = require('zlib');
+
+global.window = undefined;
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter'].forEach(function (m) {
+  require(path.join(__dirname, '..', 'js', m + '.js'));
+});
+var FA = global.FA;
+
+var failed = 0, passed = 0;
+function eq(a, b, msg) {
+  var ja = JSON.stringify(a), jb = JSON.stringify(b);
+  if (ja !== jb) { failed++; console.error('FAIL ' + msg + '\n   got:      ' + ja + '\n   expected: ' + jb); } else passed++;
+}
+function ok(v, msg) { eq(!!v, true, msg); }
+function test(name, fn) { try { fn(); } catch (e) { failed++; console.error('FAIL ' + name + ': ' + (e && e.stack || e)); } }
+
+// ---------------------------------------------------------------- catch-up / Xtream (CatchUpXtreamTest.kt)
+var start = 1705348800000, end = start + 3600000, now = start + 7200000;
+
+test('xtream timeshift url', function () {
+  eq(FA.CatchUp.xtream('http://h:80', 'u', 'p', '42', start, end, 'Europe/Berlin'), 'http://h:80/timeshift/u/p/60/2024-01-15:21-00/42.ts', 'xtream url');
+});
+test('placeholders', function () {
+  eq(FA.CatchUp.fill('?utc={utc}&end=${end}&d={duration}&m={duration:60}&t={Y}-{m}-{d}T{H}:{M}', start, end, now, 'UTC'),
+    '?utc=1705348800&end=1705352400&d=3600&m=60&t=2024-01-15T20:00', 'fill');
+  eq(FA.CatchUp.fill('{utc:YmdHMS}', start, end, now, 'UTC'), '20240115200000', 'fill fmt');
+});
+test('m3u flavours', function () {
+  var ch = { id: '1', num: 1, name: 'x', url: 'http://h/ch/index.m3u8', catchup: 'flussonic', catchupSource: '' };
+  eq(FA.CatchUp.m3u(ch, start, end, now), 'http://h/ch/index-1705348800-3600.m3u8', 'flussonic');
+  eq(FA.CatchUp.m3u(FA.U.extend({}, ch, { url: 'http://h/live.ts', catchup: 'shift' }), start, end, now), 'http://h/live.ts?utc=1705348800&lutc=1705356000', 'shift');
+  eq(FA.CatchUp.m3u(FA.U.extend({}, ch, { url: 'http://h/a.m3u8?x=1', catchup: 'append', catchupSource: '&start={utc}' }), start, end, now), 'http://h/a.m3u8?x=1&start=1705348800', 'append');
+  eq(FA.CatchUp.m3u(FA.U.extend({}, ch, { url: 'http://h:8080/live/u/p/77.ts', catchup: '' }), start, end, now, 'UTC'), 'http://h:8080/timeshift/u/p/60/2024-01-15:20-00/77.ts', 'xc');
+});
+test('normalize server and get.php', function () {
+  eq(FA.Xtream.normalizeServer('host:8080/'), 'http://host:8080', 'norm1');
+  eq(FA.Xtream.normalizeServer('https://h.tv/player_api.php?username=a'), 'https://h.tv', 'norm2');
+  var c = FA.Xtream.fromM3uLink('http://h.tv:8080/get.php?username=ab&password=c%40d&type=m3u_plus&output=ts');
+  eq(c, { server: 'http://h.tv:8080', user: 'ab', pass: 'c@d' }, 'get.php');
+  eq(FA.Xtream.fromM3uLink('http://h.tv/list.m3u'), null, 'not get.php');
+});
+test('lenient xtream json', function () {
+  var live = FA.Xtream.Parse.live('[{"num":1,"name":" A ","stream_id":12,"stream_icon":null,"category_id":"3","tv_archive":1,"tv_archive_duration":"5"},{"name":"bad"}]');
+  eq(live.length, 1, 'live size'); eq(live[0].name, 'A', 'name'); eq(live[0].id, '12', 'id'); eq(live[0].archiveDays, 5, 'archive'); eq(live[0].logo, '', 'logo');
+  var login = FA.Xtream.Parse.login('{"user_info":{"auth":1,"status":"Active","exp_date":"1735689600","max_connections":"2"},"server_info":{"timezone":"Europe/Berlin"}}');
+  ok(login.auth, 'auth'); eq(login.expires, 1735689600000, 'expires'); eq(login.maxConnections, 2, 'max');
+});
+test('series info object and array', function () {
+  var o = FA.Xtream.Parse.seriesInfo('{"info":{"plot":"P","backdrop_path":["http://b.jpg"]},"episodes":{"1":[{"id":"5","episode_num":2,"title":"E2","container_extension":"mkv"},{"id":"4","episode_num":1,"title":"E1"}]}}');
+  eq(o.backdrop, 'http://b.jpg', 'backdrop');
+  eq(o.seasons[1].map(function (e) { return e.id; }), ['4', '5'], 'order');
+  var a = FA.Xtream.Parse.seriesInfo('{"info":{},"episodes":[[{"id":"9","episode_num":1,"season":1}]]}');
+  eq(a.seasons[1][0].id, '9', 'array form');
+});
+test('epg base64', function () {
+  var t = FA.Xtream.Parse.epg('{"epg_listings":[{"title":"2KfZhNij2K7YqNin2LE=","description":"","start_timestamp":"100","stop_timestamp":"200","has_archive":1}]}');
+  eq(t[0].title, 'الأخبار', 'arabic title');
+  eq(t[0].start, 100000, 'start'); ok(t[0].hasArchive, 'archive');
+  eq(FA.Xtream.Parse.b64('plain text!'), 'plain text!', 'plain');
+  var z = FA.Xtream.Parse.epg('{"epg_listings":[{"title":"QQ==","start":"2024-01-15 21:00:00","end":"2024-01-15 22:00:00"}]}', 'Europe/Berlin');
+  eq(z[0].start, start, 'zoned start (no timestamps)');
+});
+
+// ---------------------------------------------------------------- M3U (M3uParserTest.kt)
+var sample = [
+  '#EXTM3U url-tvg="http://epg.example/guide.xml.gz"',
+  '#EXTINF:-1 tvg-id="aljazeera.qa" tvg-name="Al Jazeera" tvg-logo="http://l/aj.png" group-title="News" catchup="default" catchup-days="3" catchup-source="?utc={utc}&dur={duration}",Al Jazeera, HD',
+  '#EXTVLCOPT:http-user-agent=MyUA/1.0',
+  'http://s.example/live/u/p/1001.ts',
+  '#EXTINF:-1 tvg-logo="http://l/m.jpg" group-title="Movies 2024",The Movie (2024)',
+  'http://s.example/movie/u/p/55.mkv',
+  '#EXTINF:-1 group-title="Drama",Big Show S01 E02',
+  'http://s.example/series/u/p/900.mp4',
+  '#EXTINF:-1 group-title="Drama",Big Show S01E01',
+  'http://s.example/series/u/p/899.mp4',
+  '#EXTINF:-1,No Group Channel',
+  'http://other.example/stream.m3u8'
+].join('\n');
+var lib = FA.M3u.parse(sample, 'acc', 1000);
+
+test('m3u', function () {
+  eq(lib.epgUrl, 'http://epg.example/guide.xml.gz', 'epg url');
+  eq(lib.live.length, 2, 'live count');
+  var aj = lib.live[0];
+  eq(aj.name, 'Al Jazeera, HD', 'name'); eq(aj.epgId, 'aljazeera.qa', 'epgId'); eq(aj.categoryId, 'News', 'cat');
+  eq(aj.archiveDays, 3, 'archive'); eq(aj.userAgent, 'MyUA/1.0', 'ua'); eq(lib.live[1].categoryId, '—', 'no group');
+  eq(lib.movies.length, 1, 'movies'); eq(lib.movies[0].ext, 'mkv', 'ext');
+  eq(lib.series.length, 1, 'series'); eq(lib.series[0].name, 'Big Show', 'series name');
+  eq(lib.m3uEpisodes[lib.series[0].id].map(function (e) { return e.episode; }), [1, 2], 'episode order');
+  var again = FA.M3u.parse(sample, 'acc', 2000);
+  eq(again.live.map(function (x) { return x.id; }), lib.live.map(function (x) { return x.id; }), 'stable ids');
+  var e = FA.M3u.episodeName('Show Name - S02E10 - Title');
+  eq([e.series, e.season, e.episode], ['Show Name', 2, 10], 'episode name');
+  eq(FA.M3u.episodeName('Just a movie'), null, 'no episode');
+  eq(FA.M3u.displayName('#EXTINF:-1 tvg-name="a,b" group-title="x,y",Name'), 'Name', 'display name');
+  ok('tvg-id' in FA.M3u.attrs('#EXTINF:-1 TVG-ID="X"'), 'attr lower case');
+  // Same id as the Android app: "l" + Integer.toHexString("News|Al Jazeera, HD|aljazeera.qa".hashCode())
+  eq(FA.M3u.stableId('l', 'a'), 'l61', 'java hash');
+});
+
+// ---------------------------------------------------------------- language filter (LangFilterTest.kt)
+test('lang filter', function () {
+  eq(FA.LangFilter.code('AR | MBC 1 HD'), 'AR', 'ar');
+  eq(FA.LangFilter.code('[DE] Das Erste'), 'DE', 'de');
+  eq(FA.LangFilter.code('EN: BBC One'), 'EN', 'en');
+  eq(FA.LangFilter.code('Arabic Movies'), 'AR', 'word');
+  eq(FA.LangFilter.code('HD | Something'), null, 'stop');
+  eq(FA.LangFilter.code('Sky Sport'), null, 'none');
+});
+
+// ---------------------------------------------------------------- XMLTV + gzip
+test('xmltv', function () {
+  eq(FA.Xmltv.time('20240115210000 +0100'), start, 'time');
+  var xml = '<?xml version="1.0"?><tv><programme start="20240115200000 +0000" stop="20240115210000 +0000" channel="News.QA">' +
+    '<title lang="ar">A &amp; B</title><desc>D</desc></programme>' +
+    '<programme start="20240115200000 +0000" stop="20240115210000 +0000" channel="other"><title>X</title></programme></tv>';
+  var r = FA.Xmltv.parse(xml, ['news.qa'], 0, 2e12);
+  eq(Object.keys(r), ['news.qa'], 'only wanted');
+  eq(r['news.qa'][0].title, 'A & B', 'title decoded');
+  var gz = new Uint8Array(zlib.gzipSync(Buffer.from(xml + xml.repeat(50), 'utf8')));
+  var back = FA.Inflate.utf8(FA.Inflate.gunzip(gz));
+  eq(back.length, (xml + xml.repeat(50)).length, 'gunzip length');
+  var big = Buffer.alloc(200000); for (var i = 0; i < big.length; i++) big[i] = (i * 7919) % 251;
+  var raw = new Uint8Array(zlib.deflateRawSync(big, { level: 9 }));
+  eq(Buffer.from(FA.Inflate.inflate(raw)).equals(big), true, 'inflate binary');
+  var stored = new Uint8Array(zlib.deflateRawSync(Buffer.from('hello'), { level: 0 }));
+  eq(FA.Inflate.utf8(FA.Inflate.inflate(stored)), 'hello', 'stored block');
+});
+
+// ---------------------------------------------------------------- search normalisation, redaction, PIN hash
+test('norm / redact / hash', function () {
+  eq(FA.U.norm('أحمد المدرسة'), FA.U.norm('احمد المدرسه'), 'arabic norm');
+  eq(FA.U.norm('Café'), 'cafe', 'latin accents');
+  eq(FA.Log.Redact.text('http://h/live/user1/pass1/12.ts password=abc me@x.de 10.0.0.1'), 'http://h/live/<u>/<p>/12.ts password=<redacted> <email> <ip>', 'redact');
+  eq(FA.Store.sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'sha256');
+  eq(FA.Store.sha256('عربي'), require('crypto').createHash('sha256').update('عربي').digest('hex'), 'sha256 utf8');
+});
+
+test('strings complete', function () {
+  var file = path.join(__dirname, '..', 'js', 'strings.js');
+  if (!fs.existsSync(file)) return;
+  require(file);
+  var S = global.FA.STRINGS;
+  var extra = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'strings-extra.json'), 'utf8'));
+  Object.keys(extra).forEach(function (k) { ['ar', 'en', 'de'].forEach(function (l) { ok(S[l][k], 'string ' + l + ':' + k); }); });
+  // every key used in the code exists in English
+  var used = {};
+  fs.readdirSync(path.join(__dirname, '..', 'js')).forEach(function (f) {
+    if (!/\.js$/.test(f) || f === 'strings.js') return;
+    var src = fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8');
+    var rx = /\bt\('([a-z0-9_]+)'\s*[,)]/g, m;
+    while ((m = rx.exec(src))) used[m[1]] = f;
+  });
+  Object.keys(used).forEach(function (k) { ok(S.en[k] != null, 'missing string "' + k + '" used in ' + used[k]); });
+});
+
+console.log(passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);

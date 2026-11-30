@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+/*
+ * Drives the app in desktop Chromium with remote-control keys against test/mock-server.js and saves screenshots.
+ * Run: node tizen/test/mock-server.js video.mp4 &  then  node tizen/test/e2e.js [outDir]
+ * Fails on any JavaScript error.
+ */
+'use strict';
+var path = require('path');
+var fs = require('fs');
+var chromium = require('playwright').chromium;
+
+var OUT = process.argv[2] || path.join(__dirname, '..', '..', 'dist', 'screens');
+var BASE = process.env.BASE || 'http://localhost:8099/';
+if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
+
+(async function () {
+  var browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  var page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  var errors = [];
+  // never ping the real developer dashboard from tests
+  await page.route(/\/v1\//, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: '{}' }); });
+  page.on('pageerror', function (e) { errors.push(e.message); console.error('PAGE ERROR', e.message); });
+  page.on('console', function (m) { if (m.type() === 'error' && !/webapis|Failed to load resource/.test(m.text())) { errors.push(m.text()); console.error('CONSOLE', m.text()); } });
+  async function key(k, times, wait) {
+    for (var i = 0; i < (times || 1); i++) { await page.keyboard.press(k); await page.waitForTimeout(wait || 140); }
+  }
+  async function shot(name, wait) {
+    await page.waitForTimeout(wait || 500);
+    await page.screenshot({ path: path.join(OUT, name + '.png') });
+    console.log('shot ' + name);
+  }
+  async function type(text) { await key('Enter'); await page.keyboard.type(text, { delay: 5 }); await key('Enter'); }
+
+  await page.goto(BASE);
+  await page.evaluate(function () { localStorage.clear(); });
+  await page.goto(BASE);
+  await page.waitForTimeout(300);
+  await shot('01-splash', 100);
+  await page.waitForTimeout(1500);
+  await shot('02-welcome');
+
+  // add Xtream account
+  await key('Enter');
+  await page.waitForTimeout(400);
+  await type('localhost:8099');
+  await key('ArrowDown'); await type('demo');
+  await key('ArrowDown'); await type('demo');
+  await shot('03-account');
+  // to the "Sign in" button
+  for (var i = 0; i < 6; i++) {
+    var isSave = await page.evaluate(function () { var sc = document.getElementById('screens'); var top = sc.lastElementChild; var f = top && top.querySelector('.focus'); return !!f && f.classList.contains('primary'); });
+    if (isSave) break;
+    await key('ArrowDown');
+  }
+  await key('Enter');
+  await page.waitForTimeout(2500);
+  await shot('04-home');
+
+  // live tab
+  await key('ArrowLeft');
+  await key('ArrowDown');
+  await shot('05-sidebar', 300);
+  await key('Enter');
+  await page.waitForTimeout(700);
+  await key('ArrowDown', 2);
+  await page.waitForTimeout(1500);
+  await shot('06-live');
+  await key('ArrowRight');
+  await page.waitForTimeout(800);
+  await shot('07-live-epg');
+  await key('Escape');
+  // long press = menu
+  await page.keyboard.down('Enter'); await page.waitForTimeout(700); await page.keyboard.up('Enter');
+  await shot('08-channel-menu');
+  await key('Escape');
+  await key('Enter');
+  await page.waitForTimeout(1800);
+  await shot('09-player-live');
+  await key('Enter');
+  await shot('10-player-live-buttons');
+  await key('Escape'); await key('ArrowRight');
+  await shot('11-player-channel-list');
+  await key('Escape');
+  await key('Escape');
+  await page.waitForTimeout(800);
+  await shot('12-back-to-live');
+
+  // movies
+  await key('Escape'); await key('Escape');
+  await key('ArrowDown');
+  await key('Enter');
+  await page.waitForTimeout(800);
+  await shot('13-movies');
+  await key('Enter');
+  await page.waitForTimeout(800);
+  await shot('14-movie-detail');
+  await key('Enter');
+  await page.waitForTimeout(2500);
+  await key('ArrowRight', 3, 60);
+  await shot('15-player-vod', 300);
+  await page.waitForTimeout(1200);
+  await key('Escape'); await key('Escape');
+  await page.waitForTimeout(500);
+  await key('Escape');
+  await page.waitForTimeout(400);
+
+  // series
+  await key('Escape'); await key('Escape');
+  await key('ArrowDown');
+  await key('Enter');
+  await page.waitForTimeout(800);
+  await key('Enter');
+  await page.waitForTimeout(1200);
+  await shot('16-series-detail');
+  await key('Escape');
+  await page.waitForTimeout(300);
+
+  // search
+  await key('Escape'); await key('Escape');
+  await key('ArrowDown');
+  await key('Enter');
+  await page.waitForTimeout(300);
+  await type('mbc');
+  await page.waitForTimeout(800);
+  await shot('17-search');
+
+  // settings
+  await key('Escape');
+  await page.evaluate(function () { FA.Screens.current.go('settings', true); });
+  await page.waitForTimeout(500);
+  await shot('18-settings');
+  await key('Enter');
+  await page.waitForTimeout(400);
+  await shot('18b-settings-general');
+
+  // Arabic + light theme
+  await page.evaluate(function () {
+    FA.Store.update({ lang: 'ar' }); FA.I18n.set('ar'); FA.Theme.apply(); FA.Screens.current.reload();
+  });
+  await page.waitForTimeout(600);
+  await shot('19-settings-ar');
+  await page.evaluate(function () { FA.Screens.current.go('live', true); });
+  await page.waitForTimeout(1500);
+  await shot('20-live-ar');
+  await page.evaluate(function () { FA.Store.update({ theme: 'light', palette: 'ocean' }); });
+  await page.evaluate(function () { FA.Screens.current.go('home', true); });
+  await page.waitForTimeout(800);
+  await shot('21-home-ar-light');
+
+  await browser.close();
+  if (errors.length) { console.error(errors.length + ' JavaScript errors'); process.exit(1); }
+  console.log('e2e ok, screenshots in ' + OUT);
+})().catch(function (e) { console.error(e); process.exit(1); });
