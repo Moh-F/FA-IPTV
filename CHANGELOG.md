@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+- Dashboard: refresh button and automatic refresh every 5 minutes with a countdown (data only, no page reload: typing and unsaved control settings are never lost; waits while typing; can be switched off)
+- Dashboard: app errors with details (message, stack trace, the last log lines before the error, version, device, first/last time, count), grouped per distinct error, "copy for analysis" button, mark as solved / delete
+- App sends error details (redacted: no passwords, logins, e-mail or IP addresses) about a minute after an error, or at the next start after a crash — only when anonymous statistics are on
+
 ## 1.9.0
 - Shared developer dashboard for all apps (Cloudflare Worker + D1, folder dashboard/): active users per day / week / month, versions, devices, countries, languages, errors; message to users, forced update, feature switches, block a device
 - App side: anonymous statistics (random id, version, device type/model, Android version, app language, error count) — can be switched off in Settings → About; messages, forced update and block from the dashboard

@@ -73,6 +73,8 @@ Releases ← Draft a new release، أو Actions ← Release ← Run workflow ل�
 ينشره سير العمل `Dashboard` تلقائياً عند كل تغيير في `dashboard/`. يحتاج 3 أسرار في المستودع:
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DASHBOARD_PASSWORD`. عنوان اللوحة يظهر في ملخص التشغيل،
 ويوضع في `gradle.properties` كـ `DASH_URL`. التطبيقات الأخرى ترسل نفس الطلب `POST /v1/ping` مع اسمها في `app`.
+تفاصيل الأخطاء: `POST /v1/report` مع نفس الحقول + `reports: [{t, l, tag, m, st, ctx}]` (نص منقّح على الجهاز)، وتظهر في
+بطاقة «أخطاء التطبيقات» مجمّعة حسب الخطأ، مع زر «نسخ للتحليل». الصفحة تتحدّث كل 5 دقائق (البيانات فقط) أو بزر ⟳.
 
 ### 4) التثبيت على Fire TV
 ```powershell

@@ -1,3 +1,2 @@
-## FA IPTV 1.9.0
-- Anonymous usage statistics (can be switched off in Settings → About)
-- Messages from the developer and forced update when needed
+## FA IPTV 1.9.1
+- Error details are sent to the developer (with passwords and addresses removed) so problems can be fixed faster — only when anonymous statistics are on

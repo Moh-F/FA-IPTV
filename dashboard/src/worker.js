@@ -2,8 +2,11 @@
 //
 // Apps:   POST /v1/ping   {app, id, ver, build, kind, model, android, lang, errors}
 //         → answer: {message, minBuild, flags, blocked}   (what the app should do)
+//         POST /v1/report {app, id, ver, build, kind, model, android, reports: [{t, l, tag, m, st, ctx}]}
+//         → error details (already redacted on the device), grouped per distinct error
 // Admin:  GET  /          dashboard (password, cookie for 30 days)
 //         GET  /api/apps · /api/stats?app= · /api/devices?app=&q= · GET|POST /api/config?app= · POST /api/block
+//         GET  /api/issues?app=&resolved=0|1 · POST /api/issues/resolve {app, hash, resolved} · POST /api/issues/delete {app, hash}
 //
 // No personal data: the id is random per installation, the IP address is never stored
 // (Cloudflare only tells the country).
@@ -74,6 +77,47 @@ async function ping(req, env) {
   return json({ message, minBuild: cfg.minBuild || 0, flags: cfg.flags || {}, blocked: !!(dev && dev.blocked) });
 }
 
+// ---------------------------------------------------------------- error reports from an app
+// The same error (same app, tag, message without numbers, first stack lines) is one row with a counter,
+// so a crash loop cannot fill the database. A resolved error that comes back is shown again.
+async function sha(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function errorKey(app, r) {
+  const norm = (s) => String(s || "").replace(/0x[0-9a-f]+/gi, "#").replace(/\d+/g, "#").trim();
+  const top = String(r.st || "").split("\n").map((l) => l.trim()).filter((l) => l.startsWith("at ")).slice(0, 3).join("|");
+  return [app, r.tag || "", norm(r.m).slice(0, 200), norm(top)].join("\u0001");
+}
+
+async function report(req, env) {
+  let b;
+  try { b = await req.json(); } catch { return json({ error: "json" }, 400); }
+  const app = str(b.app, 32), id = str(b.id, 64);
+  if (!app || !APP_RX.test(app) || !id || id.length < 8 || !Array.isArray(b.reports)) return json({ error: "app/id" }, 400);
+  const now = Date.now();
+  const list = b.reports.filter((r) => r && typeof r === "object" && (r.m || r.st)).slice(-20);
+  const stmts = [];
+  for (const r of list) {
+    const hash = await sha(errorKey(app, r));
+    const ctx = typeof r.ctx === "string" ? r.ctx : r.ctx == null ? null : JSON.stringify(r.ctx);
+    stmts.push(env.DB.prepare(
+      `INSERT INTO issues (app,hash,first_seen,last_seen,count,level,tag,msg,stack,ctx,at,ver,build,kind,model,android,device)
+       VALUES (?1,?2,?3,?3,1,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)
+       ON CONFLICT(app,hash) DO UPDATE SET last_seen=?3, count=count+1, level=?4, msg=?6, stack=COALESCE(?7,stack), ctx=COALESCE(?8,ctx),
+         at=?9, ver=?10, build=?11, kind=?12, model=?13, android=?14, device=?15, resolved=0`
+    ).bind(app, hash, now, str(r.l, 10) || "error", str(r.tag, 40), str(r.m, 2000), str(r.st, 12000), str(ctx, 6000), str(r.t, 30),
+      str(b.ver, 20), Number(b.build) || 0, str(b.kind, 12), str(b.model, 60), str(b.android, 12), id.slice(0, 8)));
+  }
+  if (stmts.length) {
+    // keep the table small: errors not seen for 90 days go away
+    stmts.push(env.DB.prepare("DELETE FROM issues WHERE last_seen < ?").bind(now - 90 * DAY));
+    await env.DB.batch(stmts);
+  }
+  return json({ ok: true, n: list.length });
+}
+
 // ---------------------------------------------------------------- statistics
 async function stats(env, app) {
   const now = Date.now();
@@ -81,7 +125,7 @@ async function stats(env, app) {
   const bind = (s) => (app ? s.bind(app) : s);
   const q = (sql) => bind(env.DB.prepare(sql));
   const and = app ? "AND app = ?1" : "";
-  const [tot, act, series, ver, kind, country, lang, model, newDev] = await env.DB.batch([
+  const [tot, act, series, ver, kind, country, lang, model, newDev, open] = await env.DB.batch([
     q(`SELECT COUNT(*) n, SUM(errors) e FROM devices ${where}`),
     bind(env.DB.prepare(
       `SELECT SUM(last_seen > ${now - DAY}) d1, SUM(last_seen > ${now - 7 * DAY}) d7, SUM(last_seen > ${now - 30 * DAY}) d30 FROM devices ${where}`)),
@@ -92,10 +136,11 @@ async function stats(env, app) {
     q(`SELECT lang k, COUNT(*) n FROM devices WHERE last_seen > ${now - 30 * DAY} ${and} GROUP BY lang ORDER BY n DESC LIMIT 10`),
     q(`SELECT model k, COUNT(*) n FROM devices WHERE last_seen > ${now - 30 * DAY} ${and} GROUP BY model ORDER BY n DESC LIMIT 15`),
     q(`SELECT COUNT(*) n FROM devices WHERE first_seen > ${now - 7 * DAY} ${and}`),
+    q(`SELECT COUNT(*) n FROM issues WHERE resolved = 0 ${and}`),
   ]);
   const one = (r) => (r.results && r.results[0]) || {};
   return {
-    total: one(tot).n || 0, errors: one(tot).e || 0, new7: one(newDev).n || 0,
+    total: one(tot).n || 0, errors: one(tot).e || 0, new7: one(newDev).n || 0, open: one(open).n || 0,
     d1: one(act).d1 || 0, d7: one(act).d7 || 0, d30: one(act).d30 || 0,
     series: series.results, versions: ver.results, kinds: kind.results, countries: country.results, langs: lang.results, models: model.results,
   };
@@ -109,6 +154,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204 });
 
     if (p === "/v1/ping" && req.method === "POST") return ping(req, env);
+    if (p === "/v1/report" && req.method === "POST") return report(req, env);
     if (p === "/v1/health") return json({ ok: true });
 
     if (p === "/login" && req.method === "POST") {
@@ -182,6 +228,22 @@ export default {
         const b = await req.json().catch(() => null);
         if (!b || !APP_RX.test(b.app || "") || !b.id) return json({ error: "app/id" }, 400);
         await env.DB.prepare("UPDATE devices SET blocked=?, note=? WHERE app=? AND id=?").bind(b.blocked ? 1 : 0, str(b.note, 100), b.app, str(b.id, 64)).run();
+        return json({ ok: true });
+      }
+      if (p === "/api/issues") {
+        const r = await env.DB.prepare(
+          `SELECT app,hash,first_seen,last_seen,count,level,tag,msg,stack,ctx,at,ver,build,kind,model,android,device,resolved FROM issues
+           WHERE (?1 = '' OR app = ?1) AND resolved = ?2 ORDER BY last_seen DESC LIMIT 200`
+        ).bind(app, url.searchParams.get("resolved") === "1" ? 1 : 0).all();
+        return json(r.results);
+      }
+      if ((p === "/api/issues/resolve" || p === "/api/issues/delete") && req.method === "POST") {
+        const b = await req.json().catch(() => null);
+        if (!b || !APP_RX.test(b.app || "") || typeof b.hash !== "string") return json({ error: "app/hash" }, 400);
+        const st = p.endsWith("delete")
+          ? env.DB.prepare("DELETE FROM issues WHERE app=? AND hash=?").bind(b.app, b.hash)
+          : env.DB.prepare("UPDATE issues SET resolved=? WHERE app=? AND hash=?").bind(b.resolved ? 1 : 0, b.app, b.hash);
+        await st.run();
         return json({ ok: true });
       }
       return json({ error: "not found" }, 404);
