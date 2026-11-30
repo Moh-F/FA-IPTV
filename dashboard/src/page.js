@@ -198,12 +198,16 @@ function renderSys(){const h=OV.health;const r=h.rows||{};const g=h.github;const
     "<dt>الفحص كل ساعة</dt><dd>"+(c?ago(c.at)+" · "+c.alerts+" تنبيه"+(c.pushed?" · أُرسل "+c.pushed:""):"لم يعمل بعد")+"</dd>"+
     "<dt>GitHub</dt><dd>"+(g?ago(g.at)+(g.errors.length?' · <span class="err">'+esc(g.errors.join(" · "))+"</span>":" ✓"):"لم يُجلب بعد")+"</dd>"+
     "<dt>مفتاح GitHub</dt><dd>"+(h.token?"✓ موجود":"غير موجود (الحد 60 طلباً/ساعة)")+"</dd>";
-  $("notif").innerHTML=h.notify?'<p>✓ مفعّلة. التنبيهات العاجلة الجديدة تصل لجوالك عبر تطبيق ntfy مرة واحدة لكل تنبيه.</p><button class="sec" onclick="testNotify(this)">إرسال إشعار تجريبي</button>':
-    '<p class="mut">غير مفعّلة. ثبّت تطبيق <b>ntfy</b> على جوالك واشترك في اسم موضوع سري طويل، ثم أضف نفس الاسم كسر <b>NTFY_TOPIC</b> في مستودع FA-IPTV.</p>';
+  $("notif").innerHTML=(h.notify?'<p>✓ مفعّلة. التنبيهات العاجلة الجديدة تصل لجوالك عبر تطبيق ntfy مرة واحدة لكل تنبيه.</p>':
+    '<p class="mut">غير مفعّلة. ثبّت تطبيق <b>ntfy</b> على جوالك، واشترك في اسم موضوع سري طويل، واكتب الاسم نفسه هنا.</p>')+
+    (h.notifyFromSecret?"":'<label>اسم الموضوع في ntfy</label><input id="ntfyTopic" dir="ltr" maxlength="64" placeholder="'+(h.notify?"•••••• (محفوظ؛ اكتب اسماً جديداً للتغيير، أو اتركه فارغاً واحفظ للإيقاف)":"مثال: my-secret-topic-123")+'">'+
+    '<div class="acts" style="margin-top:8px"><button onclick="saveTopic(this)">حفظ</button>')+(h.notify?'<button class="sec" onclick="testNotify(this)">إرسال إشعار تجريبي</button>':"")+(h.notifyFromSecret?"":"</div>");
   loadAudit()}
-const ACT={config:"تعديل التحكم",block:"حظر جهاز",unblock:"إلغاء حظر","issue-resolve":"خطأ تم حله","issue-reopen":"إعادة فتح خطأ","issue-delete":"حذف خطأ",login:"دخول","login-fail":"محاولة دخول خاطئة","logout-all":"خروج من كل الأجهزة"};
+const ACT={config:"تعديل التحكم",block:"حظر جهاز",unblock:"إلغاء حظر","issue-resolve":"خطأ تم حله","issue-reopen":"إعادة فتح خطأ","issue-delete":"حذف خطأ",login:"دخول","notify-config":"إعداد الإشعارات","login-fail":"محاولة دخول خاطئة","logout-all":"خروج من كل الأجهزة"};
 async function loadAudit(){const d=await api("/api/audit");$("audit").innerHTML=d.length?d.map(x=>'<tr><td class="ltr">'+fmt(x.t)+"</td><td>"+(x.action==="login-fail"?'<span class="pill r">':"<span>")+esc(ACT[x.action]||x.action)+"</span></td><td>"+esc(NAMES[x.app]||x.app||"")+'</td><td style="white-space:normal">'+esc(x.detail)+"</td></tr>").join(""):'<tr><td colspan="4" class="mut">لا يوجد شيء بعد</td></tr>'}
 async function ghRefresh(b){b.disabled=true;const o=b.textContent;b.textContent="…";try{const r=await post("/api/github/refresh");b.textContent=r.ok&&!(r.errors||[]).length?"✓ تم":"⚠ "+(r.error||(r.errors||[]).join(" · "))}finally{b.disabled=false;setTimeout(()=>b.textContent=o,3000);loadOverview()}}
+async function saveTopic(b){const t=$("ntfyTopic").value.trim();if(!t&&!confirm("إيقاف الإشعارات؟"))return;const r=await post("/api/notify/config",{topic:t});
+  b.textContent=r.ok?"✓ تم الحفظ":"⚠ الاسم: حروف إنجليزية وأرقام و - و _ فقط (6 أحرف على الأقل)";if(r.ok)setTimeout(loadOverview,600)}
 async function testNotify(b){const r=await post("/api/notify/test");b.textContent=r.ok?"✓ أُرسل، تفقّد جوالك":"⚠ لم يُرسل"}
 async function logoutAll(){if(!confirm("سيتم إنهاء كل الجلسات، وستحتاج لإدخال كلمة المرور من جديد هنا وعلى كل جهاز. متابعة؟"))return;await post("/api/logout-all");location.reload()}
 

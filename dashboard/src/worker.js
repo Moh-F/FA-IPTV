@@ -337,7 +337,7 @@ async function overview(env) {
     dbBytes: (sizeQ.meta && (sizeQ.meta.size_after || sizeQ.meta.sizeAfter)) || null,
     cron: cron ? { at: cron.t, ...cron.v } : null,
     github: ghm ? { at: ghm.v.at || ghm.t, errors: ghm.v.errors || [] } : null,
-    notify: !!env.NTFY_TOPIC, token: !!env.GITHUB_TOKEN,
+    notify: !!(await ntfyTopic(env)), notifyFromSecret: !!env.NTFY_TOPIC, token: !!env.GITHUB_TOKEN,
   };
   return { apps, alerts: computeAlerts(apps, newIss.results, health, now), health, now };
 }
@@ -381,13 +381,22 @@ export function computeAlerts(apps, newIssues, health, now) {
 }
 
 // ---------------------------------------------------------------- push to the phone (ntfy.sh, optional)
+/** ntfy topic: the secret NTFY_TOPIC, or the one entered in the panel (System tab) */
+async function ntfyTopic(env) {
+  if (env.NTFY_TOPIC) return env.NTFY_TOPIC;
+  const m = await getMeta(env, "ntfy");
+  return (m && m.v) || "";
+}
+const TOPIC_RX = /^[A-Za-z0-9_-]{6,64}$/;
+
 async function push(env, title, message, sev, origin) {
-  if (!env.NTFY_TOPIC) return false;
+  const topic = await ntfyTopic(env);
+  if (!topic) return false;
   const r = await fetch((env.NTFY_SERVER || "https://ntfy.sh").replace(/\/$/, ""), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      topic: env.NTFY_TOPIC, title: str(title, 200), message: str(message || " ", 1000),
+      topic, title: str(title, 200), message: str(message || " ", 1000),
       priority: sev === "bad" ? 4 : 3, tags: [sev === "bad" ? "rotating_light" : "warning"], ...(origin ? { click: origin } : {}),
     }),
   });
@@ -406,7 +415,7 @@ async function hourly(env) {
   const originM = await getMeta(env, "origin");
   const origin = originM && originM.v;
   let pushed = 0;
-  if (fresh.length && env.NTFY_TOPIC) {
+  if (fresh.length && (await ntfyTopic(env))) {
     try {
       if (fresh.length <= 4) for (const a of fresh) { if (await push(env, a.title, a.detail, a.sev, origin)) pushed++; }
       else if (await push(env, fresh.length + " تنبيهات جديدة في لوحة التطبيقات", fresh.slice(0, 6).map((a) => "• " + a.title).join("\n"), "bad", origin)) pushed = fresh.length;
@@ -492,9 +501,17 @@ export default {
         catch (e) { return json({ ok: false, error: String(e.message || e) }, 502); }
       }
       if (p === "/api/notify/test" && req.method === "POST") {
-        if (!env.NTFY_TOPIC) return json({ ok: false, error: "NTFY_TOPIC" }, 400);
+        if (!(await ntfyTopic(env))) return json({ ok: false, error: "NTFY_TOPIC" }, 400);
         const ok = await push(env, "تجربة من لوحة التطبيقات", "الإشعارات تعمل ✓", "info", url.origin).catch(() => false);
         return json({ ok });
+      }
+      if (p === "/api/notify/config" && req.method === "POST") {
+        const b = await body();
+        const t = String((b && b.topic) || "").trim();
+        if (t && !TOPIC_RX.test(t)) return json({ ok: false, error: "topic" }, 400);
+        await setMeta(env, "ntfy", t);
+        await audit(env, "notify-config", "", t ? "تفعيل الإشعارات" : "إيقاف الإشعارات");
+        return json({ ok: true });
       }
       if (p === "/api/logout-all" && req.method === "POST") {
         await setMeta(env, "gen", (await generation(env)) + 1);

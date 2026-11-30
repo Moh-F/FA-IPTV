@@ -1,0 +1,50 @@
+name: Tizen
+on:
+  pull_request:
+    paths: ['tizen/**', '.github/workflows/tizen.yml', 'app/src/main/res/values*/strings.xml']
+  push:
+    branches: [main]
+    paths: ['tizen/**', '.github/workflows/tizen.yml', 'app/src/main/res/values*/strings.xml']
+permissions:
+  contents: read
+jobs:
+  tizen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Tools (ES5 parser, headless browser)
+        run: |
+          npm install --no-save --prefix tizen acorn@8 playwright@1.48.2 @tizentv/webide-common-tizentv@1.0.20
+          npx --prefix tizen playwright install --with-deps chromium
+      - name: Unit tests (same cases as the Android tests)
+        run: node tizen/test/run.js
+      - name: Checks (ES5 for Tizen 3.0, strings, version) + unsigned .wgt
+        run: node tizen/tools/build.js
+        env: { NODE_PATH: tizen/node_modules }
+      - name: Signing works (throw-away test certificates, not the real ones)
+        env: { NODE_PATH: tizen/node_modules, TIZEN_AUTHOR_PASSWORD: test, TIZEN_DISTRIBUTOR_PASSWORD: test }
+        run: |
+          for n in author distributor; do
+            openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/$n.key -out /tmp/$n.crt -days 1 -subj "/CN=test-$n" 2>/dev/null
+            openssl pkcs12 -export -inkey /tmp/$n.key -in /tmp/$n.crt -out /tmp/$n.p12 -passout pass:test -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+          done
+          TIZEN_AUTHOR_P12=/tmp/author.p12 TIZEN_DISTRIBUTOR_P12=/tmp/distributor.p12 node tizen/tools/sign.js
+          node tizen/test/verify-signature.js dist/FA-IPTV-tizen-v*.wgt
+          node tizen/tools/build.js   # back to the unsigned artifact
+      - name: Remote-control walk-through in Chromium against a fake Xtream panel
+        run: |
+          ffmpeg -version >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 40 -c:v libvpx-vp9 -deadline realtime -b:v 1M -c:a libopus -shortest /tmp/test.webm  # Playwright's Chromium has no H.264
+          node tizen/test/mock-server.js /tmp/test.webm &
+          sleep 1
+          node tizen/test/e2e.js dist/screens
+        env: { NODE_PATH: tizen/node_modules }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FA-IPTV-tizen
+          path: |
+            dist/*.wgt
+            dist/screens/*.png

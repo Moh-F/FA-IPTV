@@ -1,0 +1,161 @@
+/*
+ * Boot: stage scaling, remote keys (long press on OK = menu), splash with real progress, profiles, exit.
+ * Copyright (c) Moh-F. All rights reserved.
+ */
+(function (g) {
+  'use strict';
+  var FA = g.FA = g.FA || {};
+  var U = FA.U, h = U.h, t = FA.t;
+
+  var App = { scale: 1 };
+  FA.App = App;
+
+  function fit() {
+    var w = g.innerWidth || 1920, hh = g.innerHeight || 1080;
+    App.scale = Math.min(w / 1920, hh / 1080);
+    var st = document.getElementById('stage');
+    st.style.transform = st.style.webkitTransform = 'scale(' + App.scale + ')';
+  }
+
+  // ---------------------------------------------------------------- keys with long press on OK
+  var okDown = 0, okTimer = null, longFired = false;
+  var lastInput = U.now();
+  App.lastInput = function () { return lastInput; };
+
+  function onKeyDown(ev) {
+    var k = FA.F.CODES[ev.keyCode];
+    lastInput = U.now();
+    if (!k) return;
+    if (FA.UI.isEditing()) {
+      // let the TV keyboard work; only our leave keys
+      if (k === 'done' || k === 'cancel' || k === 'back' || ((k === 'up' || k === 'down') && !ev.repeat)) { ev.preventDefault(); FA.UI.key(k); }
+      return;
+    }
+    if (k === 'back' && ev.keyCode === 8 && ev.target && ev.target.tagName === 'INPUT') return;
+    ev.preventDefault();
+    if (k === 'ok') {
+      if (okDown) return; // auto repeat while held
+      okDown = U.now();
+      longFired = false;
+      okTimer = setTimeout(function () { longFired = true; FA.UI.key('longok'); }, 550);
+      return;
+    }
+    FA.UI.key(k);
+  }
+
+  function onKeyUp(ev) {
+    var k = FA.F.CODES[ev.keyCode];
+    if (k !== 'ok' || !okDown) return;
+    clearTimeout(okTimer);
+    okDown = 0;
+    if (!longFired) FA.UI.key('ok');
+  }
+
+  App.exit = function () {
+    FA.Store.flush();
+    try { FA.Player.stop(); } catch (e) { /* ignore */ }
+    try { tizen.application.getCurrentApplication().exit(); } catch (e) { g.close(); }
+  };
+
+  App.askExit = function () {
+    FA.UI.confirm(t('exit_title'), t('exit_text'), t('exit_yes'), App.exit);
+  };
+
+  // ---------------------------------------------------------------- splash with real steps
+  function splash(done) {
+    var bar = h('div');
+    var pct = h('div.splash-pct', { text: '0%' });
+    var label = h('div.splash-label', { text: '' });
+    var logo = h('div.splash-logo', FA.Theme.logo(FA.VERSION));
+    var el = h('div.screen.splash', h('div.splash-box', logo, h('div.splash-title', { text: 'FA IPTV' }), h('div.splash-bar', bar), pct, label),
+      h('div.splash-ver', { text: 'v' + FA.VERSION + ' · Samsung Smart TV' }));
+    FA.UI.reset({ el: el });
+    var started = U.now();
+    var steps = [
+      { label: 'splash_accounts', run: function () { var a = FA.Store.active(); return a ? FA.Repo.loadCache(a) : null; } },
+      {
+        label: 'splash_library', run: function () {
+          var a = FA.Store.active();
+          if (a) {
+            if (!FA.Repo.lib || FA.Repo.isStale()) FA.Repo.refresh(a).then(null, function () { /* error shown in the shell */ });
+            else setTimeout(function () { FA.Repo.startXmltv(a); }, 1500);
+          }
+          return null;
+        }
+      },
+      { label: 'splash_ready', run: function () { return null; } }
+    ];
+    var i = 0;
+    function next() {
+      if (i >= steps.length) {
+        var left = 450 - (U.now() - started);
+        setTimeout(done, Math.max(0, left));
+        return;
+      }
+      var s = steps[i];
+      label.textContent = t(s.label);
+      var r;
+      try { r = s.run(); } catch (e) { FA.Log.e('init', 'splash step', e); }
+      Promise.resolve(r).then(null, function (e) { FA.Log.e('init', 'splash step', e); }).then(function () {
+        i++;
+        var p = Math.round(i / steps.length * 100);
+        bar.style.width = p + '%';
+        pct.textContent = p + '%';
+        setTimeout(next, 60);
+      });
+    }
+    setTimeout(next, 80);
+  }
+
+  App.start = function () {
+    var a = FA.Store.active();
+    if (!a) { FA.UI.reset(FA.Screens.welcome()); return; }
+    FA.UI.reset(FA.Screens.shell());
+    if (FA.Store.profiles().length > 1 && FA.Store.s.askProfile) FA.UI.push(FA.Screens.who());
+  };
+
+  /** Switches the active account (library follows). */
+  App.useAccount = function (a, force) {
+    FA.Store.update({ activeAccount: a.id });
+    return FA.Repo.activate(a, force);
+  };
+
+  // ---------------------------------------------------------------- periodic work
+  function timers() {
+    // refresh lists while the app is open
+    setInterval(function () {
+      var a = FA.Store.active();
+      if (a && FA.Repo.isStale() && !FA.Repo.loading) FA.Repo.refresh(a).then(null, function () { /* logged */ });
+    }, 10 * 60000);
+    // anonymous statistics (opt-out in settings), same dashboard as the Android app
+    setTimeout(function () { if (FA.Telemetry) FA.Telemetry.start(); }, 15000);
+  }
+
+  App.boot = function () {
+    fit();
+    g.addEventListener('resize', fit);
+    FA.Store.init();
+    FA.I18n.set(FA.Store.s.lang);
+    FA.Theme.apply();
+    FA.F.registerKeys();
+    FA.Player.init();
+    FA.UI.ribbon();
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('keyup', onKeyUp, true);
+    FA.Store.on('settings', function (keys) {
+      if (keys.indexOf('palette') >= 0 || keys.indexOf('theme') >= 0 || keys.indexOf('textSize') >= 0 || keys.indexOf('infoOpacity') >= 0 || keys.indexOf('overlayOpacity') >= 0) FA.Theme.apply();
+      if (keys.indexOf('showRibbon') >= 0) FA.UI.ribbon();
+    });
+    g.addEventListener('beforeunload', function () { FA.Store.flush(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) FA.Store.flush(); });
+    FA.Log.i('app', 'start v' + FA.VERSION + ' ' + FA.Player.engine() + ' ' + (g.innerWidth + 'x' + g.innerHeight) + ' ' + (navigator.userAgent || '').substring(0, 120));
+    splash(function () { App.start(); timers(); });
+  };
+
+  g.addEventListener('load', function () {
+    try { App.boot(); } catch (e) {
+      FA.Log.e('app', 'boot failed', e);
+      document.body.innerHTML = '<div style="color:#fff;font:30px sans-serif;padding:80px">FA IPTV: ' + U.esc(e.message) + '</div>';
+    }
+  });
+})(typeof window !== 'undefined' ? window : global);
