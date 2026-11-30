@@ -37,5 +37,8 @@ $out = & $Sdb -s $dev shell 0 vd_appinstall $AppId "$TmpOnTv$name" 2>&1
 $out | Write-Host
 if (($out -join "`n") -match "(?i)fail|error") { throw "Install failed (see the lines above). Is this TV's DUID in the distributor certificate?" }
 & $Sdb -s $dev shell 0 rmfile | Out-Null
-& $Sdb -s $dev shell 0 execute $AppId | Write-Host
+# Tizen 3.0 TVs launch with was_execute ("execute" only prints "closed" there); fall back to execute on others
+$run = & $Sdb -s $dev shell 0 was_execute $AppId 2>&1
+$run | Write-Host
+if (($run -join "`n") -notmatch "launched") { & $Sdb -s $dev shell 0 execute $AppId | Write-Host }
 Write-Host "FA IPTV installed and started on $TvIp"
