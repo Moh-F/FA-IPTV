@@ -1,0 +1,11 @@
+# Cloudflare Worker: usage statistics + remote control for all of Moh's apps.
+# Deployed by .github/workflows/dashboard.yml (the database id is filled in there).
+name = "apps-dashboard"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "apps-dashboard"
+database_id = "DATABASE_ID"

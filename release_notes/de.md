@@ -1,5 +1,3 @@
-## FA IPTV 1.8.1
-- QR-Texteingabe passt auf jeden Bildschirm
-- Update-Fenster: lange Hinweise scrollen, Tasten immer sichtbar
-- Kleinerer Film-/Serien-Player, „Mehr“ als durchsichtige Seitenliste
-- Versionen werden automatisch veröffentlicht
+## FA IPTV 1.9.0
+- Anonyme Nutzungsstatistik (abschaltbar unter Einstellungen → Über)
+- Nachrichten vom Entwickler und Pflicht-Update bei Bedarf

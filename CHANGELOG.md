@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+- Shared developer dashboard for all apps (Cloudflare Worker + D1, folder dashboard/): active users per day / week / month, versions, devices, countries, languages, errors; message to users, forced update, feature switches, block a device
+- App side: anonymous statistics (random id, version, device type/model, Android version, app language, error count) — can be switched off in Settings → About; messages, forced update and block from the dashboard
+
 ## 1.8.1
 - QR text input window fits every screen: QR beside the explanation, nothing cut off (scrolls if needed)
 - Update window with long notes: notes scroll (also with ▲ ▼), the buttons always stay visible, Install has the focus

@@ -293,6 +293,30 @@ fun Main() {
         }
     }
     if (UiEnv.saver) SaverScreen { UiEnv.saver = false; UiEnv.lastInput = System.currentTimeMillis() }
+
+    // from the developer dashboard: message, forced update for too old versions, blocked device
+    val t = com.mohdev.faiptv.core.Telemetry
+    t.message?.let { m ->
+        val lang = ctx.resources.configuration.locales[0].language
+        FitDialog(
+            onDismiss = { t.seen() }, title = if (m.warn) "⚠  FA IPTV" else "FA IPTV",
+            buttons = { Button(onClick = { t.seen() }) { Text(stringResource(R.string.action_ok)) } },
+        ) { Text(m.text(lang), style = centeredText.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Start), modifier = Modifier.fillMaxWidth()) }
+    }
+    LaunchedEffect(t.minBuild) {
+        if (t.minBuild > BuildConfig.VERSION_CODE && Nav.update == null) {
+            runCatching { withTimeoutOrNull(15_000) { Updater.check(ctx, ignoreSnooze = true) } }.getOrNull()?.let { Nav.update = it.copy(minBuild = maxOf(it.minBuild, t.minBuild)) }
+        }
+    }
+    if (t.blocked) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF080D18)), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("⛔", fontSize = 48.sp)
+                Text(stringResource(R.string.blocked_text), color = Color.White, fontSize = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(24.dp))
+                Text("ID " + Prefs.s.statsId.take(8), color = Color(0xFF94A3B8), fontSize = 13.sp)
+            }
+        }
+    }
 }
 
 @Composable

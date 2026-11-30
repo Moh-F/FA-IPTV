@@ -453,5 +453,7 @@
     <string name="stats_success">Start erfolgreich</string>
     <string name="stats_start_avg">Durchschnittliche Startzeit</string>
     <string name="stats_broken">Sender gehen nicht</string>
-    <string name="privacy_text">Datenschutz: kein Tracking, keine Analyse, keine Werbung. Konten, Favoriten und Verlauf bleiben nur auf diesem Gerät. Das Fehlerprotokoll entfernt Passwörter und IP-Adressen.</string>
+    <string name="set_stats">Anonyme Nutzungsstatistik senden (hilft dem Entwickler: Nutzerzahl, Versionen, Geräte – keine persönlichen Daten)</string>
+    <string name="blocked_text">Dieses Gerät wurde vom Entwickler gesperrt.</string>
+    <string name="privacy_text">Datenschutz: keine Werbung, kein Tracking dessen, was du schaust. Konten, Favoriten und Verlauf bleiben auf deinen Geräten (verschlüsselt beim Synchronisieren). Die optionale anonyme Statistik sendet nur eine Zufalls-ID, App-Version, Gerätetyp/-modell, Android-Version, App-Sprache und die Anzahl der Fehler – unten abschaltbar. Das Fehlerprotokoll entfernt Passwörter und IP-Adressen.</string>
 </resources>

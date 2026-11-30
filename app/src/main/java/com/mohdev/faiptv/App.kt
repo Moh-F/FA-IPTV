@@ -20,6 +20,7 @@ class App : Application(), ImageLoaderFactory {
         com.mohdev.faiptv.data.SeriesMemory.init(this)
         com.mohdev.faiptv.data.Broken.init(this)
         com.mohdev.faiptv.record.Nightly.schedule(this)
+        com.mohdev.faiptv.core.Telemetry.start(this)
         com.mohdev.faiptv.core.Sync.init(this)
     }
 

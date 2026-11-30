@@ -41,7 +41,11 @@ object AppLog {
     fun w(tag: String, msg: String) = write(Level.WARN, tag, msg)
     fun e(tag: String, msg: String, t: Throwable? = null) = write(Level.ERROR, tag, msg, t)
 
+    /** errors since the last statistics report */
+    @Volatile var errorCount = 0
+
     fun write(level: Level, tag: String, msg: String, t: Throwable? = null, sync: Boolean = false) {
+        if (level >= Level.ERROR) errorCount++
         val o = JSONObject()
         o.put("t", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date()))
         o.put("l", level.name.lowercase())

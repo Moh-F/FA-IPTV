@@ -1,0 +1,70 @@
+name: Dashboard
+# Deploys the shared statistics / remote-control server (Cloudflare Worker + D1) for all apps.
+# Needs 3 repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DASHBOARD_PASSWORD.
+on:
+  push:
+    branches: [main]
+    paths: ['dashboard/**', '.github/workflows/dashboard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dashboard
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Check secrets
+        id: sec
+        env:
+          PW: ${{ secrets.DASHBOARD_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$PW" ] && missing="$missing DASHBOARD_PASSWORD"
+          if [ -n "$missing" ]; then echo "::warning::Dashboard not deployed - missing secrets:$missing (see README)"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.sec.outputs.ok == 'true'
+        run: npm ci
+
+      - if: steps.sec.outputs.ok == 'true'
+        name: Database (create once, then reuse)
+        run: |
+          ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="apps-dashboard") | .uuid')
+          if [ -z "$ID" ]; then
+            npx wrangler d1 create apps-dashboard
+            ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="apps-dashboard") | .uuid')
+          fi
+          echo "Database: $ID"
+          sed -i "s/DATABASE_ID/$ID/" wrangler.toml
+          npx wrangler d1 execute apps-dashboard --remote --file schema.sql --yes
+
+      - if: steps.sec.outputs.ok == 'true'
+        name: Deploy
+        run: npx wrangler deploy 2>&1 | tee deploy.log
+
+      - if: steps.sec.outputs.ok == 'true'
+        name: Password
+        env:
+          PW: ${{ secrets.DASHBOARD_PASSWORD }}
+        run: printf '%s' "$PW" | npx wrangler secret put ADMIN_PASSWORD
+
+      - if: steps.sec.outputs.ok == 'true'
+        name: Address
+        run: |
+          URL=$(grep -o 'https://[a-z0-9.-]*workers.dev' deploy.log | head -1)
+          echo "Dashboard: $URL"
+          echo "### Dashboard: $URL" >> "$GITHUB_STEP_SUMMARY"
+          curl -fsS "$URL/v1/health" || true

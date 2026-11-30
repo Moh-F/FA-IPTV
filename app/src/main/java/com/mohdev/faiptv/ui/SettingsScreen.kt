@@ -437,6 +437,7 @@ fun SettingsScreen() {
 
         }
         if (sec == R.string.set_about) {
+            item { Toggle(stringResource(R.string.set_stats), s.stats) { v -> set { it.copy(stats = v) } } }
             item {
                 Column(Modifier.padding(16.dp)) {
                     Text("FA IPTV v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", fontWeight = FontWeight.Bold)
