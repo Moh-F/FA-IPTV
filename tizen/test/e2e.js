@@ -17,6 +17,8 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   var browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   var page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   var errors = [];
+  // never ping the real developer dashboard from tests
+  await page.route(/\/v1\//, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: '{}' }); });
   page.on('pageerror', function (e) { errors.push(e.message); console.error('PAGE ERROR', e.message); });
   page.on('console', function (m) { if (m.type() === 'error' && !/webapis|Failed to load resource/.test(m.text())) { errors.push(m.text()); console.error('CONSOLE', m.text()); } });
   async function key(k, times, wait) {
