@@ -86,7 +86,7 @@ gh workflow run tizen-release.yml --repo Moh-F/FA-IPTV            # ينشر ا�
 cd <مجلد المستودع>
 powershell -ExecutionPolicy Bypass -File tizen\tools\install-tv.ps1 -TvIp 192.168.1.50
 ```
-السكربت ينزّل أحدث إصدار ‎`tizen-v*`‎ ويثبّته فوق القديم (البيانات تبقى) ويشغّله.
+السكربت يرسل إذن التثبيت (‎`device-profile.xml`‎ من شهادتك) إلى التلفاز، ثم ينزّل أحدث إصدار ‎`tizen-v*`‎ ويثبّته فوق القديم (البيانات تبقى) ويشغّله. بدون إذن التثبيت يرفض تلفاز 2017 كل تطبيق بالخطأ 118.
 تلفاز آخر: أضف DUID الخاص به إلى شهادة الموزّع في Certificate Manager، ثم أعد الخطوة 4 للملف ‎`distributor.p12`‎ فقط.
 
 ## للمطوّر
