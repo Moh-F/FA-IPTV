@@ -140,7 +140,7 @@ private fun ScheduleDialog(onDismiss: () -> Unit) {
         val n = com.mohdev.faiptv.data.Repo.norm(q.trim())
         if (n.isEmpty()) emptyList() else vis.allLive.asSequence().filter { it.num.toString() == n || (lib.normName["l" + it.id] ?: "").contains(n) }.take(6).toList()
     }
-    androidx.compose.material3.AlertDialog(
+    AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rem_new)) },
         text = {
