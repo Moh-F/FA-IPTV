@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1
+- Dark / night mode: every dialog has a solid background in the palette's colours with full-contrast title, text and input fields (was pale with white text, hard to read); thin outline so dialogs stand out on the TV; system "force dark" switched off for the app windows
+- Button names under focused icon buttons (e.g. the QR button in text dialogs) are no longer cut off: placed below the button, or above / kept on screen when there is no room
+
 ## 1.9.0
 - Shared developer dashboard for all apps (Cloudflare Worker + D1, folder dashboard/): active users per day / week / month, versions, devices, countries, languages, errors; message to users, forced update, feature switches, block a device
 - App side: anonymous statistics (random id, version, device type/model, Android version, app language, error count) — can be switched off in Settings → About; messages, forced update and block from the dashboard

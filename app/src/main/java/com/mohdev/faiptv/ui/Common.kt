@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -561,14 +560,31 @@ fun NumberDialog(r: NumReq, onDismiss: () -> Unit) {
 @Composable
 fun Tip(text: String, below: Boolean = true) {
     if (!Prefs.s.showTips || text.isBlank()) return
-    val dy = with(androidx.compose.ui.platform.LocalDensity.current) { (if (below) 6.dp else (-6).dp).roundToPx() }
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
+    // placed next to the button by the popup itself (not shifted afterwards, which cut the label off),
+    // flipped to the other side and kept inside the screen when there is no room
+    val place = remember(below, gap) {
+        object : androidx.compose.ui.window.PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+                layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize,
+            ): androidx.compose.ui.unit.IntOffset {
+                val x = (anchorBounds.center.x - popupContentSize.width / 2)
+                    .coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
+                val under = anchorBounds.bottom + gap
+                val over = anchorBounds.top - gap - popupContentSize.height
+                val fitsUnder = under + popupContentSize.height <= windowSize.height
+                val y = if ((below && fitsUnder) || (!below && over < 0)) under else over
+                return androidx.compose.ui.unit.IntOffset(x, y.coerceAtLeast(0))
+            }
+        }
+    }
     androidx.compose.ui.window.Popup(
-        alignment = if (below) Alignment.BottomCenter else Alignment.TopCenter,
-        offset = androidx.compose.ui.unit.IntOffset(0, dy),
-        properties = androidx.compose.ui.window.PopupProperties(focusable = false, clippingEnabled = false),
+        popupPositionProvider = place,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = false),
     ) {
         Box(
-            Modifier.offset(y = if (below) 30.dp else (-30).dp).clip(RoundedCornerShape(6.dp)).background(Color(0xEE0B1220))
+            Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xEE0B1220))
                 .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
         ) { Text(text, color = Color.White, fontSize = 12.sp, maxLines = 1) }
     }
@@ -688,8 +704,10 @@ fun FitDialog(
     ) {
         Column(
             Modifier.padding(16.dp).widthIn(max = maxWidth).heightIn(max = (h * 0.88f).dp)
-                .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(22.dp),
+                .clip(RoundedCornerShape(24.dp)).background(dialogBackground())
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)).padding(22.dp),
         ) {
+          androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 icon?.let { it(); Spacer(Modifier.width(12.dp)) }
                 Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
@@ -709,6 +727,7 @@ fun FitDialog(
             )
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = buttons)
+          }
         }
     }
 }

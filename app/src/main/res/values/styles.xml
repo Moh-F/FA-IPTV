@@ -1,7 +1,10 @@
-<resources>
-    <style name="Theme.FaIptv" parent="Theme.AppCompat.DayNight.NoActionBar">
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The app draws its own light/dark colours (Compose palettes). The window theme stays dark and the
+         system must not recolour it ("force dark"), otherwise dialogs can turn pale with white text. -->
+    <style name="Theme.FaIptv" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/brand_navy</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 </resources>
