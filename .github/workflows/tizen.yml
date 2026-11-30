@@ -1,0 +1,40 @@
+name: Tizen
+on:
+  pull_request:
+    paths: ['tizen/**', '.github/workflows/tizen.yml', 'app/src/main/res/values*/strings.xml']
+  push:
+    branches: [main]
+    paths: ['tizen/**', '.github/workflows/tizen.yml', 'app/src/main/res/values*/strings.xml']
+permissions:
+  contents: read
+jobs:
+  tizen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Tools (ES5 parser, headless browser)
+        run: |
+          npm install --no-save --prefix tizen acorn@8 playwright@1.48.2
+          npx --prefix tizen playwright install --with-deps chromium
+      - name: Unit tests (same cases as the Android tests)
+        run: node tizen/test/run.js
+      - name: Checks (ES5 for Tizen 3.0, strings, version) + unsigned .wgt
+        run: node tizen/tools/build.js
+        env: { NODE_PATH: tizen/node_modules }
+      - name: Remote-control walk-through in Chromium against a fake Xtream panel
+        run: |
+          ffmpeg -version >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest /tmp/test.mp4
+          node tizen/test/mock-server.js /tmp/test.mp4 &
+          sleep 1
+          node tizen/test/e2e.js dist/screens
+        env: { NODE_PATH: tizen/node_modules }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FA-IPTV-tizen
+          path: |
+            dist/*.wgt
+            dist/screens/*.png
