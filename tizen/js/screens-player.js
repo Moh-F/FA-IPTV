@@ -52,6 +52,19 @@
     }
     var osd = h('div.osd-num', { style: { display: 'none' } });
     var minibar = h('div.minibar', h('div'));
+    // live: while a channel opens, its logo + name over a dark background instead of a black picture
+    var cover = h('div.zap-cover', { style: { display: 'none' } });
+    function showCover(ch) {
+      if (!isLive || !ch) return;
+      U.clear(cover);
+      var im = U.img(ch.logo, 'logo', ch.name);
+      cover.appendChild(im);
+      cover.appendChild(h('div.nm', { text: vis ? vis.liveName(ch) : ch.name, dir: 'auto' }));
+      if (ch.num) cover.appendChild(h('div.no', { text: String(ch.num) }));
+      cover.style.display = '';
+    }
+    function hideCover() { cover.style.display = 'none'; }
+    el.appendChild(cover);
     el.appendChild(subs);
     el.appendChild(top);
     el.appendChild(bottom);
@@ -122,24 +135,30 @@
         ib.name.setAttribute('dir', 'auto');
         ib.prog.textContent = ''; ib.next.textContent = ''; ib.bar.style.width = '0';
         var token = ++epgToken;
-        FA.Repo.epg(a, ch, false).then(function (l) {
+        // the stream gets the connection first; the programme follows a moment later (quicker zapping)
+        var wait = P.req && P.req.liveId === ch.id && P.state === 'playing' ? 0 : 500;
+        setTimeout(function () {
           if (token !== epgToken) return;
-          var now = U.now(), cur = null, nxt = null;
-          for (var i = 0; i < l.length; i++) { if (l[i].start <= now && now < l[i].end) { cur = l[i]; nxt = l[i + 1]; break; } if (l[i].start > now) { nxt = l[i]; break; } }
-          epgNow = cur;
-          if (cur) {
-            // times and the title are isolated: an Arabic title must not flip "16:00–17:00" in an English bar
-            U.clear(ib.prog);
-            U.append(ib.prog, [U.iso(U.hhmm(cur.start, Store.s.clock24) + '–' + U.hhmm(cur.end, Store.s.clock24), 'ltr'), '  ', U.iso(cur.title), '  · ' + t('epg_left', Math.max(0, Math.round((cur.end - now) / 60000)))]);
-            ib.bar.style.width = Math.round((now - cur.start) / (cur.end - cur.start) * 100) + '%';
-          }
-          if (nxt) { U.clear(ib.next); U.append(ib.next, [t('epg_next') + ': ', U.iso(U.hhmm(nxt.start, Store.s.clock24), 'ltr'), '  ', U.iso(nxt.title)]); }
-        });
+          FA.Repo.epg(a, ch, false).then(function (l) { showEpg(l, token); });
+        }, wait);
       } else {
         ib.title.textContent = req.title;
         ib.sub.textContent = req.subtitle || '';
       }
       drawTech();
+    }
+    function showEpg(l, token) {
+      if (token !== epgToken) return;
+      var now = U.now(), cur = null, nxt = null;
+      for (var i = 0; i < l.length; i++) { if (l[i].start <= now && now < l[i].end) { cur = l[i]; nxt = l[i + 1]; break; } if (l[i].start > now) { nxt = l[i]; break; } }
+      epgNow = cur;
+      if (cur) {
+        // times and the title are isolated: an Arabic title must not flip "16:00–17:00" in an English bar
+        U.clear(ib.prog);
+        U.append(ib.prog, [U.iso(U.hhmm(cur.start, Store.s.clock24) + '–' + U.hhmm(cur.end, Store.s.clock24), 'ltr'), '  ', U.iso(cur.title), '  · ' + t('epg_left', Math.max(0, Math.round((cur.end - now) / 60000)))]);
+        ib.bar.style.width = Math.round((now - cur.start) / (cur.end - cur.start) * 100) + '%';
+      }
+      if (nxt) { U.clear(ib.next); U.append(ib.next, [t('epg_next') + ': ', U.iso(U.hhmm(nxt.start, Store.s.clock24), 'ltr'), '  ', U.iso(nxt.title)]); }
     }
     function drawTech() {
       if (!ib.tech) return;
@@ -230,16 +249,17 @@
       setCenter('');
       setSub('');
       P.play(r, { rect: null, aspect: Store.s.aspect });
-      if (P.state === 'playing') started = true;
+      if (P.state === 'playing') { started = true; hideCover(); } else showCover(queue[qi]);
     }
 
     var onState = function (s) {
       if (s === 'loading' || s === 'buffering') {
-        if (!started || s === 'buffering') setCenter(retries ? t('player_reconnecting') : '…');
+        if (!started || s === 'buffering') setCenter(retries ? t('player_reconnecting') : started ? '…' : '');
         if (started && s === 'buffering' && FA.Quality) FA.Quality.rebuffer(req.key);
       }
       else if (s === 'playing') {
         setCenter('');
+        hideCover();
         if (!started) { started = true; onReady(); }
         retries = 0;
         if (playBtn) { U.clear(playBtn); playBtn.appendChild(FA.Theme.icon('pause')); }
@@ -249,6 +269,7 @@
       } else if (s === 'ended') onEnded();
     };
     var onError = function (why) {
+      if (!(isLive && Store.s.reconnect)) hideCover();
       // live: after 3 failed tries the same channel from another source (FHD → HD → SD / backup feed)
       if (isLive && Store.s.altSource && retries >= 3 && FA.Alternatives && vis) {
         var cur = queue[qi];
@@ -419,20 +440,31 @@
       }
       zapIndex(j);
     }
+    var lastZapKey = 0, zapFrom = null;
     function zapIndex(j) {
-      var prev = queue[qi];
+      if (!zapT) zapFrom = queue[qi];
       qi = j;
-      showOverlay(ctrlGroup.active);
+      var now = U.now();
+      // one press opens the channel at once (with the chosen pause); while the user flips through several
+      // channels quickly only the info bar follows, and the stream opens when the flipping stops. Opening and
+      // closing every channel on the way made fast zapping slow and black.
+      var delay = Math.max(0, Store.s.zapDelayMs == null ? 250 : Store.s.zapDelayMs);
+      if (now - lastZapKey < 450) delay = Math.max(delay, 380);
+      lastZapKey = now;
       clearTimeout(zapT);
+      showCover(queue[qi]);
       zapT = setTimeout(function () {
-        var ch = queue[qi];
-        if (!ch || (P.req && P.req.liveId === ch.id)) return;
+        zapT = null;
+        var ch = queue[qi], prev = zapFrom;
+        zapFrom = null;
+        if (!ch || (P.req && P.req.liveId === ch.id && P.state !== 'error')) { hideCover(); return; }
         if (prev && prev.id !== ch.id) lastLive = prev;
-        Store.pushRecent(a.id, ch.id);
         retries = 0;
         start(FA.Repo.playLive(a, ch));
+        Store.pushRecent(a.id, ch.id);
         if (!triedAlt[ch.id]) triedAlt = {};
-      }, Math.max(0, Store.s.zapDelayMs == null ? 250 : Store.s.zapDelayMs));
+      }, delay);
+      showOverlay(ctrlGroup.active);
     }
     function zapTo(ch) {
       var i = -1;
@@ -627,7 +659,8 @@
       if (k === 'nexttrack' || k === 'chup') { episode(1); return true; }
       if (k === 'prevtrack' || k === 'chdown') { episode(-1); return true; }
       if (ctrlGroup.active) {
-        if (k === 'back') { hideOverlay(); return true; }
+        // paused: the buttons stay on screen, so Back leaves the player (it did nothing before)
+        if (k === 'back') { if (P.state === 'paused') close(); else hideOverlay(); return true; }
         armHide();
         if (k === 'up') { ctrlGroup.blur(); return true; }
         ctrlGroup.key(k);
@@ -637,7 +670,7 @@
       if (k === 'right') { jump(10000); return true; }
       if (k === 'ok' || k === 'down' || k === 'longok' || k === 'menu') { showOverlay(true); return true; }
       if (k === 'up' || k === 'info') { if (overlay) hideOverlay(); else showOverlay(false); return true; }
-      if (k === 'back') { if (overlay) { hideOverlay(); return true; } close(); return true; }
+      if (k === 'back') { if (overlay && P.state !== 'paused') { hideOverlay(); return true; } close(); return true; }
       return false;
     }
 
