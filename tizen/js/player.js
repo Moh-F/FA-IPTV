@@ -135,10 +135,11 @@
       if (ua) { try { av.setStreamingProperty('USER_AGENT', ua); } catch (e) { FA.Log.w('player', 'ua', e.message); } }
       // Live: start after 1-2 s of picture instead of 4 (much quicker zapping); films keep the bigger start buffer.
       var vod = req.kind !== 'LIVE' || req.isCatchup;
-      var buf = (vod ? { small: 2, normal: 4, large: 8 } : { small: 1, normal: 2, large: 5 })[FA.Store.s.buffer] || (vod ? 4 : 2);
+      // live starts after 1 s of picture (normal and small) so zapping is quick; the resume buffer below is larger
+      var buf = (vod ? { small: 2, normal: 4, large: 8 } : { small: 1, normal: 1, large: 4 })[FA.Store.s.buffer] || (vod ? 4 : 1);
       try {
         av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', buf);
-        av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', buf + 2);
+        av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', vod ? buf + 2 : buf + 3);
       } catch (e) { /* older firmware */ }
       if (vod) {
         try { av.setTimeoutForBuffering(20); } catch (e) { /* optional */ }

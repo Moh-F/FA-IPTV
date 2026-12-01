@@ -51,7 +51,10 @@ body.fwd-wide { letter-spacing: .06em; }
 
 /* ---------------------------------------------------------------- images */
 .img { position: relative; overflow: hidden; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
-.img img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
+/* the picture carries the rounded corners itself: Chromium on the TV drops the parent's clip while a layer animates,
+   which showed square corners for a moment */
+.img img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; border-radius: inherit; }
+.img.now img { transition: none; }
 .img.loaded img { opacity: 1; }
 .img.cover img { object-fit: cover; }
 .img-letter { font-weight: 700; font-size: 1.4em; opacity: .8; }
@@ -97,7 +100,7 @@ body.fwd-wide { letter-spacing: .06em; }
 /* ---------------------------------------------------------------- buttons, chips, inputs */
 .btn { display: inline-block; height: 72px; line-height: 72px; padding: 0 38px; border-radius: 36px; font-size: 28px; font-weight: 600; margin: 0 14px 14px 0; white-space: nowrap; transition: transform .12s; vertical-align: middle; }
 [dir=rtl] .btn { margin: 0 0 14px 14px; }
-.btn.focus { transform: scale(1.06); }
+/* no zoom on focus: scaled text looks soft on the TV and the row moved; colour + ring show the focus */
 .btn.icon { width: 72px; padding: 0; text-align: center; }
 .btn svg { width: 36px; height: 36px; vertical-align: middle; margin-top: -4px; }
 .btn.small { height: 58px; line-height: 58px; padding: 0 26px; font-size: 24px; border-radius: 29px; }
@@ -163,13 +166,18 @@ body.fwd-wide { letter-spacing: .06em; }
 .vod { display: -webkit-flex; display: flex; height: 1080px; }
 .vod .col-groups { width: 25%; }
 .vod-grid-wrap { width: 75%; height: 1080px; padding: 112px 24px 0; position: relative; }
-.vod-grid-wrap .col-title { position: absolute; top: 34px; left: 36px; right: 300px; font-size: 30px; font-weight: 700; height: 56px; line-height: 56px; }
+/* header: title, then the sort button; the end side stays free for the clock + profile (top bar) */
+.vod-head { position: absolute; top: 28px; left: 36px; right: 330px; height: 66px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+[dir=rtl] .vod-head { left: 330px; right: 36px; }
+.vod-head .col-title { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 30px; font-weight: 700; height: 56px; line-height: 56px; }
 .vod-grid-wrap .vgrid { height: 968px; }
-.vod-sort { position: absolute; top: 32px; right: 250px; }
-[dir=rtl] .vod-sort { right: auto; left: 30px; }
-.card { width: 100%; height: 100%; border-radius: 18px; overflow: hidden; position: relative; transition: transform .14s; }
-.card.focus { transform: scale(1.07); z-index: 2; }
-.card .img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.vod-sort { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin: 0 0 0 20px; }
+[dir=rtl] .vod-sort { margin: 0 20px 0 0; }
+/* focus = a ring around the card; the card itself does not grow or move, so logo and poster stay still */
+.card { width: 100%; height: 100%; border-radius: 18px; overflow: hidden; position: relative; }
+.card.focus { z-index: 2; }
+.card .img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: inherit; }
+.card.chan .img { border-radius: 18px 18px 0 0; }
 .card .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 12px; font-size: 22px; font-weight: 600; }
 .card .rate { position: absolute; top: 10px; right: 10px; padding: 2px 10px; border-radius: 10px; font-size: 22px; font-weight: 700; direction: ltr; }
 [dir=rtl] .card .rate { right: auto; left: 10px; }
@@ -274,6 +282,8 @@ body.fwd-wide { letter-spacing: .06em; }
 .pin-pad { direction: ltr; width: 420px; margin: 0 auto; }
 .pin-pad .btn { width: 116px; margin: 0 10px 14px; text-align: center; padding: 0; }
 .toast { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); padding: 20px 40px; border-radius: 40px; font-size: 26px; max-width: 1400px; text-align: center; transition: opacity .25s; }
+/* the version ribbon is for the menus: hidden while a channel, film or episode plays full screen */
+body.playing .ribbon { visibility: hidden; }
 .ribbon { position: absolute; bottom: 34px; right: -64px; width: 300px; transform: rotate(-45deg); text-align: center; font-size: 22px; font-weight: 700; padding: 6px 0; z-index: 50; pointer-events: none; direction: ltr; letter-spacing: 1px; }
 .tip { position: absolute; padding: 8px 18px; border-radius: 12px; font-size: 22px; display: none; white-space: nowrap; z-index: 60; pointer-events: none; }
 .spinner { width: 72px; height: 72px; border-radius: 50%; border: 7px solid transparent; animation: spin .9s linear infinite; -webkit-animation: spin .9s linear infinite; margin: 0 auto; }
@@ -290,16 +300,34 @@ body.fwd-wide { letter-spacing: .06em; }
 .pl-hide { opacity: 0; pointer-events: none; }
 .infobar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; direction: ltr; }
 .infobar .logo { width: 170px; height: 110px; border-radius: 16px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
-.infobar .numbox { text-align: center; width: 170px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.logo > .img { border-radius: inherit; }
+/* live info bar: logo | name + programme (centred) | clock. Both sides have the same fixed width so the name sits
+   in the middle of the screen, and the clock stays on the same spot whatever the programme lines or the time say */
+.infobar { -webkit-align-items: flex-start; align-items: flex-start; }
+.infobar .numbox { text-align: center; width: 260px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.infobar .numbox .logo { margin: 0 auto; }
 .infobar .numbox .n { font-size: 30px; font-weight: 700; margin-top: 8px; }
-.infobar .mid { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding: 0 36px; }
-.infobar .chname { font-size: 40px; font-weight: 700; }
+.infobar .mid { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding: 0 36px; text-align: center; }
+.infobar .chname, .infobar .chname.nowrap[dir] { font-size: 44px; font-weight: 700; text-align: center; }
+.infobar .prog, .infobar .next { text-align: center; }
+.infobar .techs { text-align: center; }
+/* fixed line heights: the bar keeps its size when a channel has no programme, so nothing in it jumps */
+.infobar .chname { height: 58px; line-height: 58px; }
+.infobar .prog { height: 36px; line-height: 36px; }
+.infobar .next { height: 30px; line-height: 30px; }
+.infobar .techs { height: 40px; overflow: hidden; white-space: nowrap; }
 .infobar .prog { font-size: 27px; margin-top: 6px; }
 .infobar .next { font-size: 22px; margin-top: 4px; }
 .infobar .pbar { height: 6px; border-radius: 3px; margin-top: 12px; overflow: hidden; }
 .infobar .pbar > div { height: 100%; }
-.infobar .right { text-align: right; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
-.infobar .clock { font-size: 40px; font-weight: 700; }
+.infobar .right { text-align: right; width: 260px; -webkit-flex: 0 0 auto; flex: 0 0 auto; padding-top: 4px; }
+.infobar .clock { font-size: 40px; font-weight: 700; white-space: nowrap; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+.infobar .date { white-space: nowrap; }
+/* while the next channel opens: its logo and name instead of a black screen */
+.zap-cover { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; background: radial-gradient(circle at 50% 45%, #16233A, #05080F 70%); color: #fff; }
+.zap-cover .logo { width: 300px; height: 190px; border-radius: 26px; background: rgba(255,255,255,.08); }
+.zap-cover .nm { font-size: 46px; font-weight: 700; margin-top: 28px; max-width: 1400px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zap-cover .no { font-size: 30px; margin-top: 8px; color: #CBD5E1; direction: ltr; }
 .infobar .date { font-size: 22px; }
 .techs { margin-top: 10px; }
 .techs .chip { font-size: 22px; padding: 3px 12px; }

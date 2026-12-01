@@ -8,9 +8,10 @@
   var U = FA.U, h = U.h, t = FA.t, UI = FA.UI;
   var S = FA.Screens = FA.Screens || {};
 
+  // same order as the side bar of the Android app
   var TABS = [
-    ['home', 'home', 'nav_home'], ['live', 'live', 'nav_live'], ['movies', 'movie', 'nav_movies'], ['series', 'series', 'nav_series'],
-    ['search', 'search', 'nav_search'], ['accounts', 'server', 'nav_accounts'], ['settings', 'settings', 'nav_settings']
+    ['home', 'home', 'nav_home'], ['search', 'search', 'nav_search'], ['live', 'live', 'nav_live'], ['movies', 'movie', 'nav_movies'],
+    ['series', 'series', 'nav_series'], ['accounts', 'server', 'nav_accounts'], ['settings', 'settings', 'nav_settings']
   ];
 
   S.shell = function () {
@@ -143,7 +144,13 @@
         }
         if (cur && cur.key(k)) return true;
         var backDir = FA.I18n.rtl() ? 'right' : 'left';
-        if (k === backDir || k === 'back') { focusSide(); return true; }
+        if (k === backDir) { focusSide(); return true; }
+        // Back like the Android app: from any page straight to Home (cursor on Home in the side bar), on Home: leave?
+        if (k === 'back') {
+          if (curTab !== 'home') { shell.go('home'); focusSide(); return true; }
+          FA.App.askExit();
+          return true;
+        }
         return FA.F.isDir(k);
       },
       reload: function () {
@@ -297,14 +304,16 @@
     }
 
     var onLib = function () { dirty = true; if (el.parentNode) { draw(); if (shell.page() && shell.page().el === el) group.refocus(); } };
+    // a background refresh starting / ending does not touch a page that already shows the lists (no flicker)
+    var onLoading = function () { if (!FA.Repo.lib) onLib(); };
     FA.Repo.on('lib', onLib);
-    FA.Repo.on('loading', onLib);
+    FA.Repo.on('loading', onLoading);
     return {
       el: el, zones: zones,
       show: function () { draw(); },
       enter: function () { zones.enter(); },
       key: function (k) { return zones.key(k); },
-      destroy: function () { FA.Repo.off('lib', onLib); FA.Repo.off('loading', onLib); }
+      destroy: function () { FA.Repo.off('lib', onLib); FA.Repo.off('loading', onLoading); }
     };
   };
 

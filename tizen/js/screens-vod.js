@@ -20,8 +20,10 @@
     var wrap = h('div.vod-grid-wrap');
     var title = h('div.col-title', U.mq(''));
     var sortBtn = h('div.btn.f.small.vod-sort');
+    // title and sort button share one header row that keeps clear of the clock and the profile in the corner
+    var head = h('div.vod-head', title, sortBtn);
     var gridEl = h('div');
-    wrap.appendChild(title); wrap.appendChild(sortBtn); wrap.appendChild(gridEl);
+    wrap.appendChild(head); wrap.appendChild(gridEl);
     el.appendChild(colG); el.appendChild(wrap);
 
     var vis = null, groups = [], items = [], group = CAT_ALL, sort = 'default';
@@ -56,7 +58,10 @@
       onLong: function (i) { itemMenu(items[i]); },
       onKey: function (k) { if (k === 'red' || k === 'yellow') { var it = items[grid.index]; if (it) { Store.toggleFav(Store.active().id, kind + ':' + it.id); grid.redraw(grid.index); } return true; } return false; }
     });
-    var sortGroup = new FA.F.Group({ el: wrap, sel: '.btn.f' });
+    var sortGroup = new FA.F.Group({ el: head, sel: '.btn.f' });
+    // ▲ on the first poster row reaches the sort button, ▼ from it goes back to the posters
+    grid.links = { up: sortGroup };
+    sortGroup.links = { down: grid };
     var zones = new FA.F.Zones([gList, grid, sortGroup], 1);
     sortBtn._ok = function () {
       UI.choose(t('sort_title'), [['default', t('sort_default')], ['newest', t('sort_newest')], ['az', t('sort_az')], ['rating', t('sort_rating')]], sort, function (v) { sort = v; load(); });
@@ -170,7 +175,6 @@
       enter: function () { zones.enter(); },
       refocus: function () { zones.enter(); },
       key: function (k) {
-        if (k === 'back' && zones.cur === grid) { zones.focus(gList); return true; }
         return zones.key(k);
       },
       destroy: function () { FA.Repo.off('lib', onLib); }

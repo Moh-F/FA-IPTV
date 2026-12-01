@@ -1,7 +1,20 @@
 # Changelog (Samsung Tizen)
 
-## 1.4.1
+## 1.6.1
 - Choose what syncs: the cloud sits right after each setting's name (left of it in Arabic). Blue = shared with your other devices; press → (← in Arabic) to reach it and OK: it turns grey and struck through and that setting stays on this TV only. OK again shares it again
+
+## 1.6.0
+- Faster start: the saved lists open at once; the app no longer downloads the lists while it opens. They are renewed in the background every 12 hours (Settings → Data, refresh interval), the first check 3 minutes after the start; only a server without saved lists is loaded at the start
+- A background refresh no longer redraws the home page while it runs (no flicker)
+- Channel, film and series pictures stay still when focused: no zoom any more (corners were square for a moment, then round); a ring and the caption colour show the focus. Logos already seen appear at once instead of fading in again
+- Buttons no longer grow when focused (sharper text)
+- Version ribbon hidden while a channel, film or episode plays full screen
+- Channel player: name in the middle, same width left (logo) and right (clock), fixed line heights, so the clock stays in one place and nothing jumps when a channel has no programme
+- Channel zapping: the next channel's logo and name are shown at once instead of a black picture; when flipping through several channels quickly only the bar follows and the stream opens when you stop; live start buffer 1 s; programme loaded after the stream
+- Series / films: Back while paused leaves the player (did nothing)
+- Movies / series: the sort button sits next to the title, clear of the clock and the profile, and ▲ from the first poster row reaches it
+- Navigation like the Android app: Back on a page goes straight to Home, Back on Home asks to leave; side bar order Home, Search, Live, Movies, Series, Servers, Settings
+
 ## 1.4.0
 - Your account on all devices: the TV gets a sync code by itself and keeps servers, profiles, favourites, watch history, resume points and the settings marked ☁ the same as the Android app and other TVs with that code, automatically, end-to-end encrypted through the app's server (no GitHub needed any more)
 - Nothing is lost: item-by-item merge, retry when two devices write at once, one saved state per day for 60 days (Earlier saved states)
