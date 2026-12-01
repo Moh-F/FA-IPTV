@@ -32,5 +32,8 @@
   "sync_restored": { "en": "Restored: {1} servers, {2} profiles", "ar": "تمت الاستعادة: {1} خوادم، {2} ملفات شخصية", "de": "Wiederhergestellt: {1} Server, {2} Profile" },
   "sync_empty": { "en": "The cloud copy has no servers yet. Sync the phone first (Settings → Sync).", "ar": "النسخة السحابية لا تحتوي خوادم بعد. قم بالمزامنة من الهاتف أولاً (الإعدادات ← المزامنة).", "de": "In der Cloud-Kopie sind noch keine Server. Zuerst am Handy synchronisieren (Einstellungen → Synchronisierung)." },
   "restore_key_bad": { "en": "This restore key is not valid.", "ar": "مفتاح الاستعادة هذا غير صالح.", "de": "Dieser Wiederherstellungsschlüssel ist ungültig." },
-  "backup_none": { "en": "No saved states yet.", "ar": "لا توجد حالات محفوظة بعد.", "de": "Noch keine gespeicherten Stände." }
+  "backup_none": { "en": "No saved states yet.", "ar": "لا توجد حالات محفوظة بعد.", "de": "Noch keine gespeicherten Stände." },
+  "set_silent_update": {"en": "Silent updates", "ar": "التحديث الصامت", "de": "Stille Updates"},
+  "silent_update_hint": {"en": "New versions download in the background and start the next time the app opens.", "ar": "الإصدارات الجديدة تُنزَّل في الخلفية وتعمل عند فتح التطبيق في المرة القادمة.", "de": "Neue Versionen laden im Hintergrund und starten beim nächsten Öffnen der App."},
+  "update_restart": {"en": "Downloaded. Restart the app now to use it?", "ar": "تم التنزيل. إعادة تشغيل التطبيق الآن لاستخدامه؟", "de": "Heruntergeladen. App jetzt neu starten, um sie zu verwenden?"}
 }

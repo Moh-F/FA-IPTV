@@ -101,7 +101,8 @@ class ReminderReceiver : BroadcastReceiver() {
 /** Re-arms reminders and scheduled recordings after the device restarted. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == "android.intent.action.QUICKBOOT_POWERON") {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == "android.intent.action.QUICKBOOT_POWERON" ||
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             Reminders.rearmAll(ctx)
             Nightly.schedule(ctx)
         }

@@ -248,5 +248,7 @@
     if (U.now() - FA.App.lastInput() > m * 60000) Saver.open();
   };
 
+  Saver.isOpen = function () { return !!layer; };
+
   FA.Saver = Saver;
 })(typeof window !== 'undefined' ? window : global);

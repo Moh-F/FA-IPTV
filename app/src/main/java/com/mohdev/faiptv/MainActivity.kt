@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
         UiEnv.foreground = false
         Prefs.flush()
+        com.mohdev.faiptv.core.SilentUpdate.onBackground(this)
         // PiP window closed by the user -> leave the player
         if (UiEnv.inPip || (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode)) {
             if (Nav.top is Route.Player) Nav.pop()

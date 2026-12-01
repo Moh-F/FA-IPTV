@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0
+- Silent update in the background: new versions are downloaded in the background (checksum checked) and installed without any question while nobody uses the app: at night or a few seconds after you leave the app, never while something plays or records. Next time you open it, it is already the new version ("Updated to version …")
+- Android 12 and newer (phones, Google TV, Android TV 12+): fully silent after allowing "Install unknown apps" for FA IPTV once (Settings → Updates shows a button when it is missing). Android 11 and older / Fire OS: Android always asks; the update is downloaded in advance, so "Update now" installs at once
+- Settings → Updates → Update mode: "Silently in the background" (new default), "Download automatically, then install" or "Ask before downloading"
+- After an app update the night tasks and reminders are set up again at once
+
 ## 1.10.0
 - Your account on all devices, like YouTube but without e-mail or password: every installation gets a sync code (Settings → Sync between devices). Servers, profiles, favourites lists, order / names / hidden, watch history, resume points, locks and the settings marked ☁ are kept the same on every device with that code, automatically (a few seconds after a change, every 3 minutes, and when the app comes back to the front)
 - End-to-end encrypted (AES-256-GCM, key from the code with PBKDF2): the app's server only stores ciphertext and cannot read anything. No extra account, nothing to set up
