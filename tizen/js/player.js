@@ -282,6 +282,12 @@
     } catch (e) { FA.Log.w('player', 'track', e.message); }
   };
 
+  /** Current stream bandwidth in bit/s (AVPlay, adaptive streams); 0 = unknown, -1 = not available here. */
+  P.bandwidth = function () {
+    if (!av) return -1;
+    try { var v = +av.getStreamingProperty('CURRENT_BANDWIDTH'); return v > 0 ? v : 0; } catch (e) { return 0; }
+  };
+
   /** Short technical info chips: resolution, codec, audio. */
   P.tech = function () {
     var out = [];

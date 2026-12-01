@@ -230,12 +230,21 @@
       switch (id) {
         case 'general': return [
           action(t('set_language'), function () { S.pickLanguage(function () { FA.Theme.apply(); S.current.reload(); }); }, function () { return { '': t('lang_system'), ar: 'العربية', en: 'English', de: 'Deutsch' }[Store.s.lang]; }),
-          choice('theme', t('set_theme'), [['dark', t('theme_dark')], ['light', t('theme_light')]]),
+          choice('theme', t('set_theme'), [['dark', t('theme_dark')], ['light', t('theme_light')], ['sun', t('theme_sun')]]),
+          Store.s.theme === 'sun' ? placeRow() : null,
           choice('palette', t('set_palette'), FA.Theme.palettes.map(function (p) { return [p, t('palette_' + p)]; })),
           choice('textSize', t('set_text_size'), [['m', t('text_m')], ['l', t('text_l')], ['xl', t('text_xl')]]),
           toggle('showTips', t('set_tips')),
           toggle('showRibbon', t('set_ribbon')),
-          toggle('clock24', t('set_clock24'))
+          toggle('clock24', t('set_clock24')),
+          choice('saverMin', t('set_saver'), [[0, t('afr_none')], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '60 min']]),
+          Store.s.saverMin ? toggle('saverWeather', t('set_saver_weather')) : null,
+          Store.s.saverMin ? toggle('saverPrayer', t('set_saver_prayer')) : null,
+          Store.s.saverMin && Store.s.saverPrayer ? action(t('set_mawaqit'), function () {
+            UI.prompt({ title: t('set_mawaqit'), value: Store.s.mawaqitUrl, ltr: true, placeholder: 'https://mawaqit.net/de/…', onOk: function (v) { Store.update({ mawaqitUrl: U.trim(v) }); FA.SaverData.reset(); draw(); } });
+          }, function () { return Store.s.mawaqitUrl ? Store.s.mawaqitUrl.replace(/^https?:\/\/(www\.)?/, '') : t('mawaqit_calc'); }) : null,
+          Store.s.saverMin && Store.s.theme !== 'sun' ? placeRow() : null,
+          Store.s.saverMin ? action(t('saver_try'), function () { FA.Saver.open(); }) : null
         ];
         case 'profiles': return [
           toggle('askProfile', t('set_ask_profile')),
@@ -255,6 +264,15 @@
           action(t('set_user_agent'), function () { UI.prompt({ title: t('set_user_agent'), value: Store.s.userAgent, ltr: true, onOk: function (v) { Store.update({ userAgent: U.trim(v) }); draw(); } }); }, function () { return Store.s.userAgent || t('player_auto'); }, t('ua_hint'))
         ];
         case 'infobar': return [
+          choice('infoSize', t('set_info_size'), [['s', t('size_s')], ['m', t('size_m')], ['l', t('size_l')]]),
+          toggle('infoTop', t('set_info_top')),
+          toggle('infoTech', t('set_info_tech')),
+          toggle('showSpeeds', t('set_show_speeds')),
+          toggle('showClock', t('set_show_clock')),
+          toggle('clockSeconds', t('set_clock_seconds')),
+          toggle('showDate', t('set_show_date')),
+          choice('dateFormat', t('set_date_format'), [['short', U.fmtDate(U.now(), 'short')], ['day', U.fmtDate(U.now(), 'day')], ['long', U.fmtDate(U.now(), 'long')]]),
+          toggle('vodMiniBar', t('set_vod_minibar')),
           choice('infoSeconds', t('set_info_seconds'), [[3, '3 s'], [5, '5 s'], [8, '8 s'], [12, '12 s'], [0, t('info_always')]]),
           num('infoOpacity', t('set_info_opacity'), [30, 50, 75, 90, 100], '%'),
           num('overlayOpacity', t('set_overlay_opacity'), [40, 60, 70, 85, 100], '%')
@@ -272,6 +290,8 @@
           num('refreshHours', t('set_refresh_hours'), [3, 6, 12, 24, 48], 'h'),
           a ? action(t('action_refresh'), function () { FA.App.useAccount(a, true).then(function () { UI.toast(t('refresh_done')); }, function (e) { UI.alert(a.name, S.loginError(e)); }); }, function () { return FA.Repo.lib ? U.dateShort(FA.Repo.lib.raw.loadedAt) + ' ' + U.hhmm(FA.Repo.lib.raw.loadedAt, true) : ''; }) : null,
           a ? action(t('set_lang_filter'), function () { langFilter(a); }, function () { var l = (Store.s.langFilter || {})[a.id] || []; return l.length ? l.join(', ') : t('lang_all'); }, t('lang_filter_hint')) : null,
+          num('remindMin', t('set_remind_min'), [1, 2, 5, 10, 15, 30], 'min'),
+          action(t('rem_title'), function () { FA.Reminders.manage(); }, function () { return String(FA.Reminders.list().length); }),
           num('epgShiftMin', t('set_epg_shift'), [-180, -120, -60, -30, 0, 30, 60, 120, 180], 'min'),
           action(t('set_clear_history'), function () { UI.confirm(t('set_clear_history'), '', t('action_delete'), function () { Store.clearHistory(); UI.toast('✓'); }, true); }),
           action(t('set_clear_cache'), function () { FA.Cache.clear().then(function () { var x = Store.active(); if (x) FA.Repo.activate(x, true); UI.toast(t('splash_library')); }); })
@@ -285,6 +305,25 @@
         ];
       }
       return [];
+    }
+
+    /** Place for sunrise/sunset and the screen saver: "lat, lon", empty = from the time zone. */
+    function placeRow() {
+      return action(t('sun_place'), function () {
+        UI.prompt({
+          title: t('sun_place'), msg: t('sun_place_hint'), ltr: true, value: FA.Sun.auto() ? '' : Store.s.sunLat.toFixed(4) + ', ' + Store.s.sunLon.toFixed(4),
+          onOk: function (v) {
+            var p = String(v).replace(/;/g, ',').split(/[,\s]+/).map(parseFloat).filter(function (x) { return !isNaN(x); });
+            if (p.length >= 2 && p[0] >= -90 && p[0] <= 90 && p[1] >= -180 && p[1] <= 180) Store.update({ sunLat: p[0], sunLon: p[1] });
+            else Store.update({ sunLat: 999, sunLon: 999 });
+            FA.SaverData.reset();
+            draw();
+          }
+        });
+      }, function () {
+        var pl = FA.Sun.place(), tm = FA.Sun.times(U.now(), pl[0], pl[1]);
+        return (FA.Sun.auto() ? t('sun_auto') + ' · ' : '') + pl[0].toFixed(2) + ', ' + pl[1].toFixed(2) + (tm ? '  ☀ ' + U.hhmm(tm[0], Store.s.clock24) + ' – ' + U.hhmm(tm[1], Store.s.clock24) : '');
+      });
     }
 
     function langFilter(a) {

@@ -315,3 +315,57 @@ body.ts-xl { font-size: 34px; }
 .skip-intro { position: absolute; right: 64px; bottom: 210px; }
 .minibar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; }
 .minibar > div { height: 100%; }
+
+/* programme guide grid */
+.guide { padding: 30px 40px 0; }
+.g-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; height: 80px; }
+.g-head .btn { margin: 0 6px; }
+.g-title { font-size: 38px; font-weight: 700; margin: 0 24px; }
+.g-day { font-size: 26px; }
+.g-clock { font-size: 34px; font-weight: 700; margin: 0 20px; direction: ltr; }
+.g-chips { white-space: nowrap; overflow: hidden; height: 76px; padding-top: 6px; }
+.g-chips .btn { margin-bottom: 0; }
+.g-info { height: 128px; padding: 6px 12px; overflow: hidden; }
+.g-it { font-size: 28px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-desc { font-size: 23px; opacity: .85; margin-top: 6px; }
+.g-ruler { height: 40px; white-space: nowrap; font-size: 22px; }
+.g-ruler .g-line { height: 40px; }
+.g-line { position: relative; display: inline-block; width: 1500px; height: 100%; vertical-align: top; }
+.g-tick { position: absolute; top: 0; padding: 0 8px; opacity: .75; }
+.g-rows { height: 644px; overflow: hidden; }
+.g-row { height: 88px; margin-bottom: 4px; white-space: nowrap; }
+.g-ch { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; width: 318px; height: 88px; margin: 0 12px 0 0; vertical-align: top; border-radius: 12px; padding: 0 10px; overflow: hidden; }
+[dir=rtl] .g-ch { margin: 0 0 0 12px; }
+.g-ch .num { width: 50px; font-size: 20px; opacity: .7; direction: ltr; text-align: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.g-ch .logo { width: 70px; height: 46px; border-radius: 8px; margin: 0 10px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.g-ch .nm { font-size: 22px; font-weight: 600; white-space: normal; max-height: 56px; overflow: hidden; line-height: 28px; }
+.g-p { position: absolute; top: 0; height: 88px; border-radius: 10px; padding: 8px 12px; overflow: hidden; }
+.g-p .tt { font-size: 23px; }
+.g-p .tm { font-size: 18px; opacity: .7; margin-top: 4px; }
+.g-p.now .tt { font-weight: 700; }
+.g-p.arch .tm:after { content: '  \27F2'; }
+.g-none { position: absolute; top: 28px; padding: 0 12px; opacity: .6; }
+.g-nowline { position: absolute; top: 0; height: 88px; background: #EF4444; }
+.prog-when { font-size: 28px; font-weight: 700; text-align: center; }
+.prog-ch { font-size: 25px; text-align: center; margin: 6px 0 14px; }
+
+/* screen saver */
+.saver { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: linear-gradient(#02060D, #07152A); color: #fff; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; z-index: 50; }
+.sv-inner { text-align: center; transition: transform 1.5s; }
+.sv-clock { font-size: 240px; font-weight: 300; line-height: 1.05; direction: ltr; }
+.sv-date { font-size: 46px; color: #CBD5E1; }
+.sv-hijri { font-size: 34px; color: #94A3B8; margin-top: 6px; }
+.sv-cards { margin-top: 50px; white-space: nowrap; }
+.sv-card { display: inline-block; vertical-align: middle; background: rgba(255,255,255,.13); border-radius: 30px; padding: 26px 40px; margin: 0 26px; }
+.sv-w .big { font-size: 66px; }
+.sv-w .sm { font-size: 30px; color: #CBD5E1; }
+.sv-w .xs { font-size: 26px; color: #94A3B8; }
+.sv-p .pr { display: inline-block; margin: 0 18px; text-align: center; }
+.sv-p .n { font-size: 26px; color: #CBD5E1; }
+.sv-p .t { font-size: 44px; direction: ltr; }
+.sv-p .pr.next .n, .sv-p .pr.next .t { color: #2EE6CF; font-weight: 700; }
+.sv-next { margin-top: 26px; font-size: 34px; color: #2EE6CF; }
+.sv-brand { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: 22px; color: rgba(255,255,255,.33); }
+.pl-top.is-s .infobar, .pl-top.is-s > .flex { zoom: .85; }
+.pl-top.is-l .infobar, .pl-top.is-l > .flex { zoom: 1.18; }
+.pl-top.ib-bottom { top: auto; bottom: 0; height: auto; padding-bottom: 40px; }

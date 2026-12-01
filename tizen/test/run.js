@@ -9,7 +9,7 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -142,6 +142,24 @@ test('norm / redact / hash', function () {
   eq(FA.Log.Redact.text('http://h/live/user1/pass1/12.ts password=abc me@x.de 10.0.0.1'), 'http://h/live/<u>/<p>/12.ts password=<redacted> <email> <ip>', 'redact');
   eq(FA.Store.sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'sha256');
   eq(FA.Store.sha256('عربي'), require('crypto').createHash('sha256').update('عربي').digest('hex'), 'sha256 utf8');
+});
+
+test('sun, prayer page, hijri, dates', function () {
+  // Berlin, 21 June 2024: sunrise ~02:43 UTC, sunset ~19:33 UTC (±3 min)
+  var x = FA.Sun.times(Date.UTC(2024, 5, 21, 12), 52.52, 13.40);
+  ok(Math.abs(x[0] - Date.UTC(2024, 5, 21, 2, 43)) < 4 * 60000, 'sunrise ' + new Date(x[0]).toISOString());
+  ok(Math.abs(x[1] - Date.UTC(2024, 5, 21, 19, 33)) < 4 * 60000, 'sunset ' + new Date(x[1]).toISOString());
+  ok(FA.Sun.isNight(Date.UTC(2024, 5, 21, 23), 52.52, 13.40), 'night');
+  ok(!FA.Sun.isNight(Date.UTC(2024, 5, 21, 12), 52.52, 13.40), 'day');
+  eq(FA.SaverData.parseMawaqit('x {"times":["05:40","12:31","14:50","16:40","18:20"],"shuruq":"07:51"} y'), ['05:40', '07:51', '12:31', '14:50', '16:40', '18:20'], 'mawaqit');
+  eq(FA.SaverData.parseMawaqit('<html>no data</html>'), null, 'mawaqit none');
+  FA.I18n.set('en');
+  // tabular Hijri (Node may have Intl calendars; the fallback is checked through a day where both agree within a day)
+  ok(/14\d\d/.test(FA.SaverData.hijri(Date.UTC(2026, 11, 1, 12))), 'hijri year ' + FA.SaverData.hijri(Date.UTC(2026, 11, 1, 12)));
+  eq(FA.U.fmtDate(new Date(2026, 10, 30, 12).getTime(), 'short'), '30.11.2026', 'short date');
+  eq(FA.U.fmtDate(new Date(2026, 10, 30, 12).getTime(), 'long'), 'Monday, 30. November 2026', 'long date');
+  eq(FA.U.clock(new Date(2026, 10, 30, 9, 5, 7).getTime(), true, true), '09:05:07', 'clock secs');
+  eq(FA.U.clock(new Date(2026, 10, 30, 21, 5, 7).getTime(), false, true), '9:05:07 PM', 'clock 12h secs');
 });
 
 test('strings complete', function () {

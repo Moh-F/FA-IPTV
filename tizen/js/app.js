@@ -127,6 +127,16 @@
       var a = FA.Store.active();
       if (a && FA.Repo.isStale() && !FA.Repo.loading) FA.Repo.refresh(a).then(null, function () { /* logged */ });
     }, 10 * 60000);
+    // reminders / automatic channel start, screen saver after N idle minutes, theme that follows the sun
+    setInterval(function () { if (FA.Reminders) FA.Reminders.check(); }, 10000);
+    setInterval(function () { if (FA.Saver) FA.Saver.check(); }, 15000);
+    var wasNight = null;
+    setInterval(function () {
+      if (FA.Store.s.theme !== 'sun') return;
+      var pl = FA.Sun.place(), n = FA.Sun.isNight(U.now(), pl[0], pl[1]);
+      if (wasNight !== null && n !== wasNight) FA.Theme.apply();
+      wasNight = n;
+    }, 60000);
     // anonymous statistics (opt-out in settings), same dashboard as the Android app
     setTimeout(function () { if (FA.Telemetry) FA.Telemetry.start(); }, 15000);
   }
@@ -143,7 +153,7 @@
     document.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('keyup', onKeyUp, true);
     FA.Store.on('settings', function (keys) {
-      if (keys.indexOf('palette') >= 0 || keys.indexOf('theme') >= 0 || keys.indexOf('textSize') >= 0 || keys.indexOf('infoOpacity') >= 0 || keys.indexOf('overlayOpacity') >= 0) FA.Theme.apply();
+      if (keys.indexOf('palette') >= 0 || keys.indexOf('theme') >= 0 || keys.indexOf('sunLat') >= 0 || keys.indexOf('textSize') >= 0 || keys.indexOf('infoOpacity') >= 0 || keys.indexOf('overlayOpacity') >= 0) FA.Theme.apply();
       if (keys.indexOf('showRibbon') >= 0) FA.UI.ribbon();
     });
     g.addEventListener('beforeunload', function () { FA.Store.flush(); });
