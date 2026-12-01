@@ -24,7 +24,7 @@
       ['EFF7F2', 'FFFFFF', 'E0EFE6', 'CFE4D7', '7FA58F', '07170E', '1F3A2B', '15803D', '0F766E', 'B45309']],
     purple: [['0C0818', '140F24', '1D1633', '281F44', '54477E', 'FFFFFF', 'E9E3FF', 'C4B5FD', '1E0B4B', 'F0ABFC', 'FDE68A'],
       ['F4F1FB', 'FFFFFF', 'EAE4F7', 'DDD4F0', '9488B5', '120A24', '33294D', '6D28D9', 'A21CAF', 'B45309']],
-    red: [['0F0F0F', '181818', '212121', '2D2D2D', '4D4D4D', 'FFFFFF', 'E8E8E8', 'FF3B45', 'FFFFFF', 'FF6B6B', 'FFB703'],
+    red: [['0F0F0F', '181818', '212121', '2D2D2D', '4D4D4D', 'FFFFFF', 'E8E8E8', 'FF6B72', '000000', 'FF8A8A', 'FFB703'],
       ['EFEFEF', 'F9F9F9', 'E6E6E6', 'DBDBDB', 'BDBDBD', '0F0F0F', '333333', 'B20710', 'C1121F', 'B45309']]
   };
 
@@ -101,7 +101,13 @@
     '.g-ch{background:#@surface}.g-row.cur .g-ch{background:@sel;color:#@primary}',
     '.g-p{background:#@high}.g-p.past{background:#@container;opacity:.8}.g-p.now{box-shadow:inset 0 0 0 3px #@primary}.g-p.focus{background:#@primary;color:#@onPrimary;opacity:1}',
     '.st-tile,.st-card{background:#@surface}.st-tile .v,.st-sec{color:#@primary}.st-card.focus{box-shadow:0 0 0 4px #@primary}',
-    '.g-empty{background:#@container}.g-info{background:#@surface;border-radius:16px}'
+    '.g-empty{background:#@container}.g-info{background:#@surface;border-radius:16px}',
+    // Readability: secondary text gets its own full-strength colour (never a faded opacity), and inherits
+    // the focus colour inside a focused row so it stays readable on the accent background as well.
+    '.grp-row .cnt,.ch-row .num,.ch-row .now,.set-topic .h,.set-row .hint,.set-head,.menu-item .side-val,.empty,.g-desc,.g-tick,.g-ch .num,.g-p .tm,.g-none,.st-tile .k,.st-line .k,.epg-row.past{color:#@onVar}',
+    '.focus .muted,.focus .cnt,.focus .num,.focus .now,.focus .h,.focus .hint,.focus .side-val,.g-p.focus .tm,.vrow.sel .num{color:inherit}.epg-row.past.focus{color:#@onPrimary}',
+    '.player .infobar .next,.player .infobar .date,.player .pl-sub,.player .next-ep .h{color:#E8EDF3}',
+    '.input::-webkit-input-placeholder{color:#@onVar;opacity:.85}.input::placeholder{color:#@onVar;opacity:.85}'
   ].join('\n');
 
   var styleEl = null;
@@ -129,8 +135,8 @@
         .replace(/@(bg|surface|container|high|outline|onVar|onPrimary|on|primary|secondary|tertiary)\b/g, function (_, k) { return c[k]; });
       if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'theme'; document.head.appendChild(styleEl); }
       styleEl.textContent = css;
-      document.body.className = document.body.className.replace(/\b(ts|fw|fwd)-\w+/g, '').replace(/\s+/g, ' ') +
-        ' ts-' + (s.textSize || 'm') + ' fw-' + (s.fontWeight || 'normal') + ' fwd-' + (s.fontWidth || 'normal');
+      document.body.className = document.body.className.replace(/\b(ts|fw|fwd)-\w+|\bdk\b/g, '').replace(/\s+/g, ' ') +
+        ' ts-' + (s.textSize || 'm') + ' fw-' + (s.fontWeight || 'normal') + ' fwd-' + (s.fontWidth || 'normal') + (c.dark ? ' dk' : '');
     }
   };
 
@@ -200,6 +206,10 @@
       '</svg>';
     return wrap.firstChild;
   };
+
+  /** Colours of a palette (used by the contrast test). */
+  Theme.colorsOf = colors;
+  Theme.PAL = P;
 
   FA.Theme = Theme;
 })(typeof window !== 'undefined' ? window : global);

@@ -102,7 +102,7 @@ val palettes = listOf(
     ),
     Palette(
         "red",
-        dark(0xFF0F0F0F, 0xFF181818, 0xFF212121, 0xFF2D2D2D, 0xFF4D4D4D, 0xFFFFFFFF, 0xFFE8E8E8, 0xFFFF3B45, 0xFFFFFFFF, 0xFFFF6B6B, 0xFFFFB703),
+        dark(0xFF0F0F0F, 0xFF181818, 0xFF212121, 0xFF2D2D2D, 0xFF4D4D4D, 0xFFFFFFFF, 0xFFE8E8E8, 0xFFFF6B72, 0xFF000000, 0xFFFF8A8A, 0xFFFFB703),
         light(0xFFEFEFEF, 0xFFF9F9F9, 0xFFE6E6E6, 0xFFDBDBDB, 0xFFBDBDBD, 0xFF0F0F0F, 0xFF333333, 0xFFB20710, 0xFFC1121F, 0xFFB45309),
     ),
 )
@@ -134,21 +134,33 @@ fun FaTheme(content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * factor),
     ) {
-        MaterialTheme(colorScheme = if (isDark()) p.dark else p.light, typography = typography(Prefs.s.fontWeight, Prefs.s.fontWidth), content = content)
+        val dark = isDark()
+        val scheme = if (dark) p.dark else p.light
+        MaterialTheme(colorScheme = scheme, typography = typography(Prefs.s.fontWeight, Prefs.s.fontWidth, dark)) {
+            // The app draws on plain backgrounds (no Material Surface), so text and icons without an explicit colour
+            // would fall back to Compose's default content colour: black — unreadable on the dark palettes.
+            // Every screen therefore gets the palette's own text colour.
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides scheme.onBackground,
+                content = content,
+            )
+        }
     }
 }
 
 /** Font thickness (light … bold) and width (condensed / normal / wide) for the whole app. */
-fun typography(weight: String, width: String): androidx.compose.material3.Typography {
+fun typography(weight: String, width: String, dark: Boolean = false): androidx.compose.material3.Typography {
     val base = androidx.compose.material3.Typography()
     val fam = when (width) {
         "condensed" -> androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL))
         else -> androidx.compose.ui.text.font.FontFamily.Default
     }
     val spacing = when (width) { "wide" -> 0.06f; "condensed" -> -0.01f; else -> null }
-    val plus = when (weight) { "light" -> -100; "medium" -> 100; "bold" -> 200; else -> 0 }
+    // Light text on a dark background looks thinner (and blooms on TV panels): one step heavier in dark mode,
+    // and never thinner than regular there.
+    val plus = when (weight) { "light" -> -100; "medium" -> 100; "bold" -> 200; else -> 0 } + if (dark) 100 else 0
     fun f(t: androidx.compose.ui.text.TextStyle): androidx.compose.ui.text.TextStyle {
-        val w = ((t.fontWeight?.weight ?: 400) + plus).coerceIn(300, 900)
+        val w = ((t.fontWeight?.weight ?: 400) + plus).coerceIn(if (dark) 400 else 300, 900)
         return t.copy(
             fontFamily = fam,
             fontWeight = androidx.compose.ui.text.font.FontWeight(w),
