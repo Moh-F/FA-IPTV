@@ -63,6 +63,10 @@ if (!acorn) {
   if (process.env.CI) errors.push('acorn not installed: the ES5 check is required in CI');
   else console.warn('acorn not installed: ES5 check skipped (npm i acorn@8)');
 }
+jsFiles.forEach(function (f) {
+  // Tizen 3.0 throws "Illegal invocation" for host methods called without their object, e.g. (x ? console.error : console.log)(m)
+  if (/\?\s*(console|document|window|localStorage)\.\w+\s*:\s*\w+\.\w+\s*\)\s*\(/.test(fs.readFileSync(path.join(dir, 'js', f), 'utf8'))) errors.push('js/' + f + ': host method called detached (breaks on Tizen 3.0)');
+});
 var css = fs.readFileSync(path.join(dir, 'css', 'app.css'), 'utf8');
 if (/var\(--|--[\w-]+\s*:/.test(css)) errors.push('css/app.css uses CSS custom properties (not in Tizen 3.0)');
 if (/display:\s*grid/.test(css)) errors.push('css/app.css uses CSS grid (not in Tizen 3.0)');

@@ -41,7 +41,8 @@
     if (lines.length > MAX) lines.splice(0, lines.length - MAX);
     if (level === 'E') errorCount++;
     dirty = true;
-    if (g.console) (level === 'E' ? console.error : console.log)(line);
+    // called on console itself: the Tizen 3.0 browser throws "Illegal invocation" for a detached console.log
+    try { if (g.console) { if (level === 'E') g.console.error(line); else g.console.log(line); } } catch (e) { /* no console */ }
   }
 
   setInterval(function () {

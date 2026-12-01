@@ -1,5 +1,9 @@
 # Changelog (Samsung Tizen)
 
+## 1.0.1
+- Fixed: black screen at start on Tizen 3.0 TVs (2017 models); the error log stopped the start-up there
+- Install script: sends the install permission (device profile) first and opens the app with the command Tizen 3.0 understands
+
 ## 1.0.0
 - First version for Samsung Smart TVs (Tizen 3.0 and later), rebuilt as a native Tizen web app with Samsung AVPlay
 - Xtream Codes and M3U accounts (get.php links become Xtream), several accounts, User-Agent per account
