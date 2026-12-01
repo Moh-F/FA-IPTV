@@ -1,5 +1,7 @@
 # Changelog (Samsung Tizen)
 
+## 1.4.1
+- Choose what syncs: the cloud sits right after each setting's name (left of it in Arabic). Blue = shared with your other devices; press → (← in Arabic) to reach it and OK: it turns grey and struck through and that setting stays on this TV only. OK again shares it again
 ## 1.4.0
 - Your account on all devices: the TV gets a sync code by itself and keeps servers, profiles, favourites, watch history, resume points and the settings marked ☁ the same as the Android app and other TVs with that code, automatically, end-to-end encrypted through the app's server (no GitHub needed any more)
 - Nothing is lost: item-by-item merge, retry when two devices write at once, one saved state per day for 60 days (Earlier saved states)

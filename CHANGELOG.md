@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.10.1
+- Choose what syncs: the cloud now sits right after each setting's name (left of it in Arabic). Blue = the same on all your devices; tap it (or press → on the remote, ← in Arabic, then OK) and it turns grey and struck through: that setting stays on this device only and keeps its own value, while the other devices keep theirs. Tap again to share it again (this device's value then goes to the others)
+- Settings that always stay on the device (language, layout, display / audio output, external player …) show the grey struck cloud
 ## 1.10.0
 - Your account on all devices, like YouTube but without e-mail or password: every installation gets a sync code (Settings → Sync between devices). Servers, profiles, favourites lists, order / names / hidden, watch history, resume points, locks and the settings marked ☁ are kept the same on every device with that code, automatically (a few seconds after a change, every 3 minutes, and when the app comes back to the front)
 - End-to-end encrypted (AES-256-GCM, key from the code with PBKDF2): the app's server only stores ciphertext and cannot read anything. No extra account, nothing to set up

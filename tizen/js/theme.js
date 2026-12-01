@@ -91,7 +91,7 @@
     '.acc-card{background:#@surface;border:2px solid transparent}.acc-card.focus{border-color:#@primary;background:#@container}.acc-card.sel .t{color:#@primary}',
     '.who{background:radial-gradient(circle at 50% 30%,#@high,#@bg 70%)}.who-p.focus{background:#@high;box-shadow:0 0 0 4px #@primary}',
     '.badge-refresh{background:#@primary;color:#@onPrimary}',
-    '.phone-card{background:#@surface;border:2px solid #@outline;color:#@on}.link-code,.sync-code,.sync-note,.set-row .sync-mark.on{color:#@primary}.set-row .sync-mark.off{color:#@onVar}.set-row.focus .sync-mark{color:inherit}.set-legend{color:#@onVar}',
+    '.phone-card{background:#@surface;border:2px solid #@outline;color:#@on}.link-code,.sync-code,.sync-note{color:#@primary}.sync-ic{color:#@onVar}.sync-ic.on{color:#@syncBlue}.set-row.focus .sync-ic{color:#@onPrimary}.set-row.focus .sync-ic.sel{background:#@onPrimary;color:#@primary}.set-legend{color:#@onVar}',
     '.pl-top{background:linear-gradient(rgba(0,0,0,@op),transparent)}.pl-top.ib-bottom{background:linear-gradient(transparent,rgba(0,0,0,@op))}.pl-bottom{background:linear-gradient(transparent,rgba(0,0,0,@op) 40%)}',
     '.player,.player .muted{color:#fff}',
     '.infobar .pbar,.seek{background:rgba(255,255,255,.25)}.infobar .pbar>div,.seek .done{background:#@primary}.seek .buf{background:rgba(255,255,255,.3)}',
@@ -123,6 +123,7 @@
       var c = colors(s.palette, dark);
       current = c;
       var css = TPL
+        .replace(/@syncBlue/g, c.dark ? '38BDF8' : '0369A1')
         .replace(/@line/g, c.dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.07)')
         .replace(/@sel/g, rgba(c.primary, c.dark ? 0.16 : 0.14))
         .replace(/@ring/g, rgba(c.primary, 0.35))
@@ -160,6 +161,7 @@
     rew: 'M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z',
     ff: 'M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z',
     audio: 'M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.2-1.75 4.45-4H15V6h4V3h-7z',
+    cloudOff: 'M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
     cloud: 'M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z',
     subs: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z',
     aspect: 'M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16.01H3V4.99h18v14.02z',

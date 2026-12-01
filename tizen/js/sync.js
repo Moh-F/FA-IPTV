@@ -164,7 +164,9 @@
     try { base = raw ? JSON.parse(raw) : null; } catch (e) { base = null; }
     var out = base && typeof base === 'object' ? base : {};
     var changed = !base;
+    var off = s.syncOff || [];
     Object.keys(SHARED).forEach(function (k) {
+      if (base && off.indexOf(k) >= 0) return; // kept on this TV only: the others keep their value
       var v = coerce(SHARED[k], s[k]);
       if (v === undefined) return;
       if (k === 'theme' && v !== 'sun' && out.theme === 'system' && v === 'dark') return; // "system" means dark on a TV
@@ -174,13 +176,13 @@
     return changed ? JSON.stringify(out) : raw;
   }
   /** Settings text from a phone → patch for this TV (only known keys with fitting values). */
-  function settingsPatch(text, palettes) {
+  function settingsPatch(text, palettes, off) {
     var o;
     try { o = JSON.parse(text); } catch (e) { return null; }
     if (!o || typeof o !== 'object') return null;
     var patch = {};
     Object.keys(SHARED).forEach(function (k) {
-      if (!(k in o)) return;
+      if (!(k in o) || (off && off.indexOf(k) >= 0)) return;
       var v = coerce(SHARED[k], o[k]);
       if (v === undefined) return;
       if (k === 'theme' && v === 'system') v = 'dark';
@@ -276,7 +278,7 @@
         d.pdata = pd;
         d.tomb = m.tomb;
         if (m.settings && (m.settingsAt > (d.settingsAt || 0) || !d.syncSettings)) {
-          var patch = settingsPatch(m.settings, FA.Theme && FA.Theme.palettes);
+          var patch = settingsPatch(m.settings, FA.Theme && FA.Theme.palettes, Store.s.syncOff);
           if (patch && m.settingsAt > (d.settingsAt || 0)) {
             Store.update(patch);
             d.settingsAt = m.settingsAt;
@@ -512,6 +514,16 @@
     }).then(null, function (e) { return e && e.message ? e.message : String(e); });
   };
 
+  /** The ☁ next to a setting: is it the same on all devices? */
+  Sync.isSynced = function (key) { return !!SHARED[key] && (Store.s.syncOff || []).indexOf(key) < 0; };
+  /** Tapped: off = this TV keeps its own value; on again = this TV's value goes to the other devices. */
+  Sync.setSynced = function (key, on) {
+    var off = (Store.s.syncOff || []).filter(function (k) { return k !== key; });
+    if (!on) off.push(key);
+    Store.update({ syncOff: off });
+    if (on) { Store.data.settingsAt = U.now(); Store.flush(); Sync.schedule(); }
+  };
+
   Sync.init = function () {
     Store = FA.Store;
     // every installation gets its own sync code right away: the cloud copy then exists from the first server on
@@ -521,7 +533,8 @@
     Store.on('data', function () { Sync.schedule(); });
     Store.on('settings', function (keys) {
       if (applying) return;
-      if (keys.some(function (k) { return k in SHARED; })) { Store.data.settingsAt = U.now(); Store.flush(); Sync.schedule(); }
+      var off = Store.s.syncOff || [];
+      if (keys.some(function (k) { return k in SHARED && off.indexOf(k) < 0; })) { Store.data.settingsAt = U.now(); Store.flush(); Sync.schedule(); }
     });
   };
 

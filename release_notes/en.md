@@ -1,6 +1,3 @@
-## FA IPTV 1.10.0
-- Your account on all devices: a sync code keeps servers, favourites, watch history, resume points and settings the same on every phone and TV, automatically and end-to-end encrypted. No e-mail, no password, nothing to set up
-- New device: "I already use FA IPTV on another device" shows a short code, type it on the old device and everything comes over
-- Set up from the phone: scan the QR code on the welcome screen and type your subscription on the phone instead of with the remote
-- Nothing is lost: changes from all devices are merged, and one saved state per day is kept for 60 days
-- Settings show ☁ for what is synced to all your devices and ▢ for what stays on this device
+## FA IPTV 1.10.1
+- Choose what syncs: the cloud now sits right after each setting's name. Blue = the same on all your devices; tap it (or → on the remote, then OK) and it turns grey and struck through: that setting stays on this device only. Tap again to sync it again
+- Settings that always stay on the device (language, display, audio output …) show a grey struck cloud

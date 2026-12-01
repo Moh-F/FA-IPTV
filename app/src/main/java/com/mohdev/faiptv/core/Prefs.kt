@@ -13,6 +13,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -102,6 +104,10 @@ data class AppSettings(
     val syncPass: String = "",
     /** cloud sync through the app's server (end-to-end encrypted), on by default */
     val syncCloud: Boolean = true,
+    /** shared settings this device keeps for itself (the cloud after a setting, tapped off) */
+    val syncOff: List<String> = emptyList(),
+    /** last settings text from the other devices: what they keep for the [syncOff] settings */
+    val remoteSettings: String = "",
     val syncLan: Boolean = true,
     val ghRepo: String = "",
     val ghToken: String = "",
@@ -297,19 +303,47 @@ object Prefs {
         val d = AppSettings()
         return x.copy(
             deviceId = d.deviceId, activeAccount = d.activeAccount, lastProfile = d.lastProfile, syncPass = d.syncPass, syncCloud = d.syncCloud,
+            syncOff = d.syncOff, remoteSettings = d.remoteSettings,
             syncLan = d.syncLan, ghRepo = d.ghRepo, ghToken = d.ghToken, lanServer = d.lanServer, layout = d.layout,
             tunneling = d.tunneling, afr = d.afr, afrFallback = d.afrFallback, passthrough = d.passthrough,
             externalPackage = d.externalPackage, statsId = d.statsId, seenMessage = d.seenMessage,
         )
     }
 
-    fun sharedSettingsJson(): String = json.encodeToString(AppSettings.serializer(), shared(s))
+    /** Shared settings for the other devices; a setting kept on this device only goes out with their value. */
+    fun sharedSettingsJson(): String {
+        val mine = json.encodeToString(AppSettings.serializer(), shared(s))
+        if (s.syncOff.isEmpty() || s.remoteSettings.isBlank()) return mine
+        return runCatching {
+            val remote = json.parseToJsonElement(s.remoteSettings).jsonObject
+            JsonObject(json.parseToJsonElement(mine).jsonObject.mapValues { (k, v) -> if (k in s.syncOff) remote[k] ?: v else v }).toString()
+        }.getOrDefault(mine)
+    }
 
-    /** Settings from another device / the cloud: shared part taken, device part kept. */
+    /** Is this setting (AppSettings field name) the same on all devices? */
+    fun isSynced(key: String) = key !in s.syncOff
+
+    /** The cloud after a setting: off = this device keeps its own value; on again = this device's value goes to the others. */
+    fun setSynced(key: String, on: Boolean) {
+        update { it.copy(syncOff = if (on) it.syncOff - key else (it.syncOff - key) + key) }
+        if (on) edit { it.copy(settingsAt = now()) }
+    }
+
+    /** Settings text the other devices have now (also when ours is newer), for [sharedSettingsJson]. */
+    fun rememberRemoteSettings(text: String) {
+        if (text.isNotBlank() && text != s.remoteSettings) update { it.copy(remoteSettings = text) }
+    }
+
+    /** Settings from another device / the cloud: shared part taken (except what this device keeps for itself), device part kept. */
     fun applySharedSettings(text: String, at: Long) {
-        val r = runCatching { json.decodeFromString(AppSettings.serializer(), text) }.getOrNull() ?: return
+        val src = if (s.syncOff.isEmpty()) text else runCatching {
+            val mine = json.parseToJsonElement(json.encodeToString(AppSettings.serializer(), s)).jsonObject
+            JsonObject(json.parseToJsonElement(text).jsonObject + s.syncOff.mapNotNull { k -> mine[k]?.let { k to it } }).toString()
+        }.getOrDefault(text)
+        val r = runCatching { json.decodeFromString(AppSettings.serializer(), src) }.getOrNull() ?: return
         s = r.copy(
             deviceId = s.deviceId, activeAccount = s.activeAccount, lastProfile = s.lastProfile, syncPass = s.syncPass, syncCloud = s.syncCloud,
+            syncOff = s.syncOff, remoteSettings = text,
             syncLan = s.syncLan, ghRepo = s.ghRepo, ghToken = s.ghToken, lanServer = s.lanServer, layout = s.layout,
             tunneling = s.tunneling, afr = s.afr, afrFallback = s.afrFallback, passthrough = s.passthrough,
             externalPackage = s.externalPackage, statsId = s.statsId, seenMessage = s.seenMessage,

@@ -478,7 +478,7 @@
     <string name="sync_join_hint">This device takes the other code. Nothing is lost: the data of both is merged.</string>
     <string name="sync_mark_on">Synced to all your devices</string>
     <string name="sync_mark_off">This device only</string>
-    <string name="sync_legend">☁ synced to all your devices  ·  ▢ this device only</string>
+    <string name="sync_legend">Blue cloud: the same on all your devices. Press it (→ on the remote) to keep that setting for this device only; it turns grey and struck through.</string>
     <string name="sync_advanced">Advanced: own GitHub repository</string>
     <string name="acc_synced_note">☁ This server is saved in your sync and appears on all your devices.</string>
 </resources>

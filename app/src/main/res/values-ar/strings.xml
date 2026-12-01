@@ -477,7 +477,7 @@
     <string name="sync_join_hint">سيستخدم هذا الجهاز الرمز الآخر. لن يضيع شيء: ستُدمج بيانات الجهازين معاً.</string>
     <string name="sync_mark_on">تتزامن مع كل أجهزتك</string>
     <string name="sync_mark_off">لهذا الجهاز فقط</string>
-    <string name="sync_legend">☁ تتزامن مع كل أجهزتك  ·  ▢ لهذا الجهاز فقط</string>
+    <string name="sync_legend">الغيمة الزرقاء: الإعداد نفسه على كل أجهزتك. اضغط عليها (← في الريموت) ليبقى الإعداد لهذا الجهاز فقط، فتصبح رمادية وعليها شطبة.</string>
     <string name="sync_advanced">متقدم: مستودع GitHub خاص</string>
     <string name="acc_synced_note">☁ يُحفَظ هذا السيرفر في المزامنة ويظهر على كل أجهزتك.</string>
 </resources>

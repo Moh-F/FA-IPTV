@@ -162,6 +162,16 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('Enter');
   await page.waitForTimeout(400);
   await shot('18b-settings-general');
+  // the cloud after a synced setting is a button: → reaches it, OK keeps that setting for this TV only, OK again syncs it
+  for (var si = 0; si < 12 && !(await page.evaluate(function () { var c = document.querySelector('.set-row.focus'); return !!(c && c._tg); })); si++) await key('ArrowDown');
+  await key('ArrowRight');
+  await key('Enter');
+  var offKey = await page.evaluate(function () { return (FA.Store.s.syncOff || [])[0] || ''; });
+  if (!offKey) throw new Error('cloud button did not stop syncing');
+  await shot('18f-settings-sync-off');
+  await key('Enter');
+  if (await page.evaluate(function () { return (FA.Store.s.syncOff || []).length; })) throw new Error('cloud button did not sync again');
+  await key('ArrowLeft');
 
   // statistics (watch time of the plays above)
   await page.evaluate(function () { FA.UI.push(FA.Screens.stats()); });

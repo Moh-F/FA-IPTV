@@ -11,6 +11,16 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key as keyOf
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
@@ -19,7 +29,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.CropSquare
+import androidx.compose.material.icons.filled.CloudOff
 import com.mohdev.faiptv.core.Cloud
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Lock
@@ -133,7 +143,7 @@ fun SettingsScreen() {
     val none = stringResource(R.string.update_none)
     val lockedCount = acc?.let { Prefs.pd.locked[it.id]?.size } ?: 0
 
-    // ☁ = the same on all devices of this sync code, ▢ = this device only (rows without a mark are actions)
+    // blue cloud = the same on all devices of this sync code (tap: this device only), struck cloud = this device only
     val marks = syncMarks()
     // Settings: main topics on the left (or first on a phone), their settings on the right
     androidx.compose.runtime.CompositionLocalProvider(LocalSyncMarks provides (if (Sync.cloudOn || Sync.enabled) marks else emptyMap())) {
@@ -578,25 +588,36 @@ private fun Header(res: Int) {
     )
 }
 
-/** Which settings rows are synced (true) or stay on this device (false), by their title. */
-val LocalSyncMarks = androidx.compose.runtime.staticCompositionLocalOf<Map<String, Boolean>> { emptyMap() }
+/** Settings rows with a cloud, by their title: the AppSettings fields behind them (empty = this device only). */
+val LocalSyncMarks = androidx.compose.runtime.staticCompositionLocalOf<Map<String, List<String>>> { emptyMap() }
 
 @Composable
-private fun syncMarks(): Map<String, Boolean> {
+private fun syncMarks(): Map<String, List<String>> {
     val synced = listOf(
-        R.string.set_saver, R.string.set_saver_weather, R.string.set_saver_prayer, R.string.set_mawaqit, R.string.set_theme, R.string.sun_place,
-        R.string.set_palette, R.string.set_text_size, R.string.set_font_weight, R.string.set_font_width, R.string.set_tips, R.string.set_ask_profile,
-        R.string.set_live_preview, R.string.set_preview_sound, R.string.set_player_default, R.string.set_live_format, R.string.set_engine,
-        R.string.set_quality, R.string.set_fast_start, R.string.set_deinterlace, R.string.set_zap_delay, R.string.set_info_seconds,
-        R.string.set_info_opacity, R.string.set_info_size, R.string.set_info_top, R.string.set_info_tech, R.string.set_show_speeds,
-        R.string.set_show_clock, R.string.set_show_date, R.string.set_clock24, R.string.set_clock_seconds, R.string.set_date_format,
-        R.string.set_overlay_opacity, R.string.set_intro, R.string.set_countdown, R.string.set_sub_size, R.string.set_sub_bottom, R.string.set_sub_bg,
-        R.string.set_sub_langs, R.string.set_os_key, R.string.set_os_user, R.string.set_os_pass, R.string.set_live_pause, R.string.set_alt_source,
-        R.string.set_night, R.string.set_leveling, R.string.set_vod_buffer, R.string.set_vod_minibar, R.string.set_remind_min, R.string.set_buffer,
-        R.string.set_auto_pip, R.string.set_auto_next, R.string.set_user_agent, R.string.set_epg_shift, R.string.set_auto_lock_adult,
-        R.string.pin_set, R.string.pin_change, R.string.set_broken, R.string.set_smart_row, R.string.set_sub_warn, R.string.set_lang_filter,
-        R.string.set_badge, R.string.set_badge_pos, R.string.set_badge_color, R.string.set_dns, R.string.set_refresh_hours,
-        R.string.set_check_updates, R.string.set_update_mode, R.string.set_ribbon, R.string.set_stats,
+        R.string.set_saver to "saverMin", R.string.set_saver_weather to "saverWeather", R.string.set_saver_prayer to "saverPrayer",
+        R.string.set_mawaqit to "mawaqitUrl", R.string.set_theme to "theme", R.string.sun_place to "sunLat,sunLon",
+        R.string.set_palette to "palette", R.string.set_text_size to "textSize", R.string.set_font_weight to "fontWeight",
+        R.string.set_font_width to "fontWidth", R.string.set_tips to "showTips", R.string.set_ask_profile to "askProfile",
+        R.string.set_live_preview to "livePreview", R.string.set_preview_sound to "previewSound", R.string.set_player_default to "player",
+        R.string.set_live_format to "liveFormat", R.string.set_engine to "engine", R.string.set_quality to "quality",
+        R.string.set_fast_start to "fastStart", R.string.set_deinterlace to "deinterlace", R.string.set_zap_delay to "zapDelayMs",
+        R.string.set_info_seconds to "infoSeconds", R.string.set_info_opacity to "infoOpacity", R.string.set_info_size to "infoSize",
+        R.string.set_info_top to "infoTop", R.string.set_info_tech to "infoTech", R.string.set_show_speeds to "showSpeeds",
+        R.string.set_show_clock to "showClock", R.string.set_show_date to "showDate", R.string.set_clock24 to "clock24",
+        R.string.set_clock_seconds to "clockSeconds", R.string.set_date_format to "dateFormat", R.string.set_overlay_opacity to "overlayOpacity",
+        R.string.set_intro to "introSkip", R.string.set_countdown to "nextCountdown", R.string.set_sub_size to "subSize",
+        R.string.set_sub_bottom to "subBottom", R.string.set_sub_bg to "subBg", R.string.set_sub_langs to "subLangs",
+        R.string.set_os_key to "osApiKey", R.string.set_os_user to "osUser", R.string.set_os_pass to "osPass",
+        R.string.set_live_pause to "livePauseMin", R.string.set_alt_source to "altSource", R.string.set_night to "nightMode",
+        R.string.set_leveling to "leveling", R.string.set_vod_buffer to "vodBuffer", R.string.set_vod_minibar to "vodMiniBar",
+        R.string.set_remind_min to "remindMin", R.string.set_buffer to "buffer", R.string.set_auto_pip to "autoPip",
+        R.string.set_auto_next to "autoNext", R.string.set_user_agent to "userAgent", R.string.set_epg_shift to "epgShiftMin",
+        R.string.set_auto_lock_adult to "autoLockAdult", R.string.pin_set to "pinHash", R.string.pin_change to "pinHash",
+        R.string.set_broken to "brokenMode", R.string.set_smart_row to "smartRow", R.string.set_sub_warn to "subWarnDays",
+        R.string.set_lang_filter to "langFilter", R.string.set_badge to "refreshBadge", R.string.set_badge_pos to "badgePos",
+        R.string.set_badge_color to "badgeColor,badgeOpacity", R.string.set_dns to "dns", R.string.set_refresh_hours to "refreshHours",
+        R.string.set_check_updates to "checkUpdates", R.string.set_update_mode to "updateMode", R.string.set_ribbon to "showRibbon",
+        R.string.set_stats to "stats",
     )
     val local = listOf(
         R.string.set_language, R.string.set_layout, R.string.set_external_app, R.string.set_tunneling, R.string.set_passthrough,
@@ -604,28 +625,80 @@ private fun syncMarks(): Map<String, Boolean> {
     )
     val ctx = LocalContext.current
     return remember(com.mohdev.faiptv.core.Locales.current()) {
-        synced.associate { ctx.getString(it) to true } + local.associate { ctx.getString(it) to false }
+        synced.associate { (id, keys) -> ctx.getString(id) to keys.split(',') } + local.associate { ctx.getString(it) to emptyList<String>() }
     }
 }
 
-/** ☁ before a synced setting, ▢ before one of this device only. */
+/** The cloud after a synced setting: reached with → (← in Arabic) on the remote, or tapped; OK switches syncing of that setting. */
+private class SyncTg(val keys: List<String>) {
+    var sel by mutableStateOf(false)
+    val synced: Boolean get() = keys.all { Prefs.isSynced(it) }
+    fun toggle() { val on = !synced; keys.forEach { Prefs.setSynced(it, on) } }
+}
+
 @Composable
-private fun SyncMark(title: String) {
-    val m = LocalSyncMarks.current[title] ?: return
-    Icon(
-        if (m) Icons.Default.Cloud else Icons.Default.CropSquare,
-        stringResource(if (m) R.string.sync_mark_on else R.string.sync_mark_off),
-        tint = if (m) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(end = 12.dp).size(if (m) 20.dp else 16.dp),
-    )
+private fun rememberSyncTg(title: String): SyncTg? {
+    val keys = LocalSyncMarks.current[title] ?: return null
+    return remember(title, keys) { SyncTg(keys) }
+}
+
+@Composable
+private fun Modifier.syncKeys(tg: SyncTg?): Modifier {
+    if (tg == null || tg.keys.isEmpty()) return this
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    return this
+        .onFocusChanged { if (!it.hasFocus) tg.sel = false }
+        .onPreviewKeyEvent { e ->
+            val k = e.keyOf
+            val down = e.type == KeyEventType.KeyDown
+            val ok = k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter || k == Key.ButtonA
+            when {
+                !tg.sel -> if (down && k == (if (rtl) Key.DirectionLeft else Key.DirectionRight)) { tg.sel = true; true } else false
+                ok -> { if (e.type == KeyEventType.KeyUp) tg.toggle(); true }
+                k == Key.DirectionUp || k == Key.DirectionDown -> { if (down) tg.sel = false; false }
+                else -> { if (down) tg.sel = false; true }
+            }
+        }
+}
+
+/** Blue cloud after a synced setting, grey struck cloud after one kept on this device (fixed for device-only settings). */
+@Composable
+private fun SyncMark(tg: SyncTg?) {
+    tg ?: return
+    val on = tg.keys.isNotEmpty() && tg.synced
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val tint = when {
+        tg.sel -> MaterialTheme.colorScheme.onPrimary
+        on -> if (dark) Color(0xFF38BDF8) else Color(0xFF0369A1)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    var m = Modifier.padding(start = 10.dp).size(34.dp).clip(androidx.compose.foundation.shape.CircleShape)
+    if (tg.sel) m = m.background(MaterialTheme.colorScheme.primary)
+    if (tg.keys.isNotEmpty()) m = m.pointerInput(tg) { detectTapGestures { tg.toggle() } }
+    androidx.compose.foundation.layout.Box(m, contentAlignment = Alignment.Center) {
+        Icon(
+            if (on) Icons.Default.Cloud else Icons.Default.CloudOff,
+            stringResource(if (on) R.string.sync_mark_on else R.string.sync_mark_off),
+            tint = tint, modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/** Title with its cloud right after it (the cloud is on the left in Arabic). */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.TitleWithMark(title: String, tg: SyncTg?) {
+    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f, fill = false))
+        SyncMark(tg)
+    }
 }
 
 @Composable
 private fun Row_(title: String, value: String, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title), zoom = 1.01f) {
+    val tg = rememberSyncTg(title)
+    FocusCard(onClick = onClick, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title).syncKeys(tg), zoom = 1.01f) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SyncMark(title)
-            Text(title, Modifier.weight(1f))
+            TitleWithMark(title, tg)
             if (value.isNotBlank()) {
                 Spacer(Modifier.width(12.dp))
                 Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 280.dp))
@@ -636,10 +709,10 @@ private fun Row_(title: String, value: String, onClick: () -> Unit) {
 
 @Composable
 private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    FocusCard(onClick = { onChange(!checked) }, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title), zoom = 1.01f) {
+    val tg = rememberSyncTg(title)
+    FocusCard(onClick = { onChange(!checked) }, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title).syncKeys(tg), zoom = 1.01f) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            SyncMark(title)
-            Text(title, Modifier.weight(1f))
+            TitleWithMark(title, tg)
             Switch(checked = checked, onCheckedChange = null)
         }
     }

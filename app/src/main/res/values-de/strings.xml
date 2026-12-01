@@ -477,7 +477,7 @@
     <string name="sync_join_hint">Dieses Gerät übernimmt den anderen Code. Nichts geht verloren: die Daten beider werden zusammengeführt.</string>
     <string name="sync_mark_on">Wird auf all deine Geräte übertragen</string>
     <string name="sync_mark_off">Nur dieses Gerät</string>
-    <string name="sync_legend">☁ auf allen Geräten gleich  ·  ▢ nur dieses Gerät</string>
+    <string name="sync_legend">Blaue Wolke: auf all deinen Geräten gleich. Drück sie (→ auf der Fernbedienung), um die Einstellung nur für dieses Gerät zu behalten; sie wird grau und durchgestrichen.</string>
     <string name="sync_advanced">Erweitert: eigenes GitHub-Repository</string>
     <string name="acc_synced_note">☁ Dieser Server wird synchronisiert und erscheint auf all deinen Geräten.</string>
 </resources>
