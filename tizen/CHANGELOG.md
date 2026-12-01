@@ -1,10 +1,21 @@
 # Changelog (Samsung Tizen)
 
-## 1.5.0
+## 1.7.0
 - Silent update in the background: every 12 hours the TV looks for a newer version, downloads it in the background and uses it the next time the app opens, without reinstalling anything (all settings and data stay). When the TV sits on the screen saver for a while the app switches to the new version by itself
 - Safe: an update that fails to start three times is set aside and the installed version opens again; a version that needs a new package (new permissions) is not taken
 - Settings → About: "Silent updates" on/off and "Check now"
-- This version has to be installed once more the usual way (install-tv.ps1); from then on updates arrive by themselves
+- Version 1.7.0 has to be installed once more the usual way (install-tv.ps1); from then on updates arrive by themselves
+## 1.6.0
+- Faster start: the saved lists open at once; the app no longer downloads the lists while it opens. They are renewed in the background every 12 hours (Settings → Data, refresh interval), the first check 3 minutes after the start; only a server without saved lists is loaded at the start
+- A background refresh no longer redraws the home page while it runs (no flicker)
+- Channel, film and series pictures stay still when focused: no zoom any more (corners were square for a moment, then round); a ring and the caption colour show the focus. Logos already seen appear at once instead of fading in again
+- Buttons no longer grow when focused (sharper text)
+- Version ribbon hidden while a channel, film or episode plays full screen
+- Channel player: name in the middle, same width left (logo) and right (clock), fixed line heights, so the clock stays in one place and nothing jumps when a channel has no programme
+- Channel zapping: the next channel's logo and name are shown at once instead of a black picture; when flipping through several channels quickly only the bar follows and the stream opens when you stop; live start buffer 1 s; programme loaded after the stream
+- Series / films: Back while paused leaves the player (did nothing)
+- Movies / series: the sort button sits next to the title, clear of the clock and the profile, and ▲ from the first poster row reaches it
+- Navigation like the Android app: Back on a page goes straight to Home, Back on Home asks to leave; side bar order Home, Search, Live, Movies, Series, Servers, Settings
 
 ## 1.4.0
 - Your account on all devices: the TV gets a sync code by itself and keeps servers, profiles, favourites, watch history, resume points and the settings marked ☁ the same as the Android app and other TVs with that code, automatically, end-to-end encrypted through the app's server (no GitHub needed any more)

@@ -77,9 +77,11 @@
       {
         label: 'splash_library', run: function () {
           var a = FA.Store.active();
+          // Saved lists open at once; a refresh at start-up only when there is nothing saved yet. Old lists are
+          // renewed later in the background (timers below), so opening the app never waits for the server.
           if (a) {
-            if (!FA.Repo.lib || FA.Repo.isStale()) FA.Repo.refresh(a).then(null, function () { /* error shown in the shell */ });
-            else setTimeout(function () { FA.Repo.startXmltv(a); }, 1500);
+            if (!FA.Repo.lib) FA.Repo.refresh(a).then(null, function () { /* error shown in the shell */ });
+            else setTimeout(function () { FA.Repo.startXmltv(a); }, 4000);
           }
           return null;
         }
@@ -139,11 +141,14 @@
 
   // ---------------------------------------------------------------- periodic work
   function timers() {
-    // refresh lists while the app is open
-    setInterval(function () {
+    // lists are renewed in the background every N hours (Settings → Data, 12 by default), never while the app opens:
+    // first look 3 minutes after the start, then every 10 minutes
+    function bgRefresh() {
       var a = FA.Store.active();
-      if (a && FA.Repo.isStale() && !FA.Repo.loading) FA.Repo.refresh(a).then(null, function () { /* logged */ });
-    }, 10 * 60000);
+      if (a && FA.Repo.lib && FA.Repo.isStale() && !FA.Repo.loading) FA.Repo.refresh(a).then(null, function () { /* logged, old lists stay */ });
+    }
+    setTimeout(bgRefresh, 3 * 60000);
+    setInterval(bgRefresh, 10 * 60000);
     // reminders / automatic channel start, screen saver after N idle minutes, theme that follows the sun
     setInterval(function () { if (FA.Reminders) FA.Reminders.check(); }, 10000);
     setInterval(function () { if (FA.Saver) FA.Saver.check(); }, 15000);

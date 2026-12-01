@@ -71,7 +71,7 @@
     '.input{background:#@high;color:#@on}.input.focus{border-color:#@primary}.input.editing{background:#@container;border-color:#@secondary}',
     '.field label{color:#@onVar}',
     '.card{background:#@container;box-shadow:0 4px 14px rgba(0,0,0,.25)}',
-    '.card.focus{box-shadow:0 0 0 5px #@primary,0 18px 40px rgba(0,0,0,.45)}',
+    '.card.focus{box-shadow:0 0 0 5px #@primary,0 8px 18px rgba(0,0,0,.3)}.card.chan.focus .cap{background:#@primary;color:#@onPrimary}',
     '.card .cap{background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff}.card.chan .cap{background:#@high;color:#@on}',
     '.card .rate{background:rgba(0,0,0,.65);color:#FFD60A}.card .fav{color:#FFD60A}.card .prog{background:rgba(0,0,0,.5)}',
     '.img{background:#@high}.img-letter{color:#@onVar}.ch-row .logo,.pv-head .logo,.infobar .logo{background:@logo}',

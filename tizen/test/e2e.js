@@ -63,9 +63,9 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(2500);
   await shot('04-home');
 
-  // live tab
+  // live tab (side bar in the Android order: Home, Search, Live, …)
   await key('ArrowLeft');
-  await key('ArrowDown');
+  await key('ArrowDown', 2);
   await shot('05-sidebar', 300);
   await key('Enter');
   await page.waitForTimeout(700);
@@ -104,10 +104,14 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('Escape');
   await page.waitForTimeout(600);
 
+  // Back on a page goes straight to Home (like the Android app)
+  await key('Escape');
+  await page.waitForTimeout(300);
+  var backHome = await page.evaluate(function () { return FA.Screens.current.tab(); });
+  if (backHome !== 'home') throw new Error('Back did not go to Home: ' + backHome);
+
   // movies
-  await key('Escape'); await key('Escape');
-  await key('ArrowDown');
-  await key('Enter');
+  await page.evaluate(function () { FA.Screens.current.go('movies', true); });
   await page.waitForTimeout(800);
   await shot('13-movies');
   await key('Enter');
@@ -129,16 +133,23 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await shot('15-player-vod', 300);
   await page.waitForTimeout(1200);
 
-  await key('Escape'); await key('Escape');
+  // Back while paused leaves the player (did nothing before)
+  await page.evaluate(function () { FA.UI.key('pause'); });
+  await page.waitForTimeout(400);
+  await key('Escape');
   await page.waitForTimeout(500);
+  if (await page.evaluate(function () { return !!FA.UI.top().isPlayer; })) throw new Error('Back while paused did not close the player');
   await key('Escape');
   await page.waitForTimeout(400);
 
   // series
-  await key('Escape'); await key('Escape');
-  await key('ArrowDown');
-  await key('Enter');
+  await page.evaluate(function () { FA.Screens.current.go('series', true); });
   await page.waitForTimeout(800);
+  // ▲ from the first poster row reaches the sort button (was hidden under the clock / profile)
+  await key('ArrowUp');
+  var onSort = await page.evaluate(function () { var f = document.querySelector('.vod-sort.focus'); if (!f) return 'no focus'; var r = f.getBoundingClientRect(), tb = document.querySelector('.topbar').getBoundingClientRect(); return r.right <= tb.left || r.left >= tb.right ? 'ok' : 'covered'; });
+  if (onSort !== 'ok') throw new Error('sort button: ' + onSort);
+  await key('ArrowDown');
   await key('Enter');
   await page.waitForTimeout(1200);
   await shot('16-series-detail');
@@ -146,9 +157,7 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(300);
 
   // search
-  await key('Escape'); await key('Escape');
-  await key('ArrowDown');
-  await key('Enter');
+  await page.evaluate(function () { FA.Screens.current.go('search', true); });
   await page.waitForTimeout(300);
   await type('mbc');
   await page.waitForTimeout(800);
@@ -232,6 +241,14 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.evaluate(function () { FA.UI.key('ok'); });
   await page.waitForTimeout(900);
   await shot('22-player-infobar-bottom-ar');
+  if (await page.evaluate(function () { return getComputedStyle(document.querySelector('.ribbon')).visibility; }) !== 'hidden') throw new Error('version ribbon shown over the full-screen picture');
+  // the clock keeps its place while zapping (programme lines come and go)
+  var c1 = await page.evaluate(function () { var r = document.querySelector('.infobar .clock').getBoundingClientRect(); return Math.round(r.right) + ',' + Math.round(r.top); });
+  await page.evaluate(function () { FA.UI.key('down'); });
+  await page.waitForTimeout(150);
+  await shot('23-zapping-cover');
+  var c2 = await page.evaluate(function () { var r = document.querySelector('.infobar .clock').getBoundingClientRect(); return Math.round(r.right) + ',' + Math.round(r.top); });
+  if (c1 !== c2) throw new Error('clock moved while zapping: ' + c1 + ' → ' + c2);
 
   await browser.close();
   if (errors.length) { console.error(errors.length + ' JavaScript errors'); process.exit(1); }

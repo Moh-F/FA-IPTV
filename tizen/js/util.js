@@ -260,15 +260,19 @@
   U.remove = function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); };
 
   /** Image with a lazy load and a letter fallback (broken provider logos are very common). */
+  var shown = {};
   U.img = function (src, cls, fallbackText) {
     var box = U.h('div.img' + (cls ? '.' + cls : ''));
     var letter = U.h('span.img-letter', { text: (U.trim(fallbackText || '').charAt(0) || '').toUpperCase() });
     box.appendChild(letter);
     if (src && /^https?:\/\//i.test(src)) {
       var im = new Image();
-      im.onload = function () { box.classList.add('loaded'); };
+      var url = FA.Images ? FA.Images.src(src) : src;
+      // a logo / poster that was shown before appears at once (no fade again when a row or card is redrawn)
+      if (shown[url]) box.classList.add('loaded', 'now');
+      im.onload = function () { shown[url] = 1; box.classList.add('loaded'); };
       im.onerror = function () { U.remove(im); };
-      im.src = FA.Images ? FA.Images.src(src) : src;
+      im.src = url;
       box.appendChild(im);
     }
     return box;
