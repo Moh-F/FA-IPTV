@@ -51,3 +51,17 @@ CREATE TABLE IF NOT EXISTS meta (
 CREATE TABLE IF NOT EXISTS throttle (
   k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL
 );
+-- FA IPTV cloud sync: one encrypted document per sync code (the id is derived from the code on the device,
+-- the server never sees the code or the content). rev = optimistic concurrency.
+CREATE TABLE IF NOT EXISTS vault (
+  id TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+-- The last state of every day for 60 days ("earlier saved states", nothing is ever lost)
+CREATE TABLE IF NOT EXISTS vault_hist (
+  id TEXT NOT NULL, day TEXT NOT NULL, t INTEGER NOT NULL, data TEXT NOT NULL,
+  PRIMARY KEY (id, day)
+);
+-- Read-once messages for 15 minutes: link a new device, subscription typed on the phone
+CREATE TABLE IF NOT EXISTS relay (
+  id TEXT PRIMARY KEY, data TEXT NOT NULL, until INTEGER NOT NULL
+);

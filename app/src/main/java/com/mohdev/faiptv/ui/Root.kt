@@ -335,7 +335,7 @@ private fun Shell(top: Route?) {
             when (top) {
                 is Route.MovieDetail -> MovieDetailScreen(top.movie, wide)
                 is Route.SeriesDetail -> SeriesDetailScreen(top.series, wide)
-                is Route.AccountEdit -> AccountEditScreen(top.account, top.type)
+                is Route.AccountEdit -> AccountEditScreen(top.account, top.type, top.prefill)
                 is Route.KidsAllowed -> KidsAllowedScreen(top.profileId)
                 is Route.Guide -> GuideScreen(top.group, wide)
                 is Route.Stats -> StatsScreen()

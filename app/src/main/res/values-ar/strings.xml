@@ -88,7 +88,7 @@
     <string name="acc_from_phone_sub">افتح هذا العنوان من جوال أو كمبيوتر على نفس شبكة الواي فاي:</string>
     <string name="acc_from_phone_enable">تفعيل الإدخال من الجوال</string>
     <string name="acc_delete_confirm">حذف الحساب «%1$s»؟</string>
-    <string name="acc_privacy_note">بيانات الدخول تُحفظ على هذا الجهاز فقط.</string>
+    <string name="acc_privacy_note">بيانات الدخول تُحفظ مشفّرة من طرف لطرف فقط: لا تستطيع قراءتها إلا أجهزتك أنت.</string>
     <string name="pin_enter">أدخل الرمز السري</string>
     <string name="pin_new">اختر رمزاً سرياً جديداً (4 أرقام على الأقل)</string>
     <string name="pin_wrong">رمز خاطئ</string>
@@ -368,7 +368,7 @@
     <string name="cat_player_more_hint">التقليب، الإيقاف المؤقت، الصوت، 50/60Hz</string>
     <string name="cat_parental_hint">الرمز، القفل، الأطفال</string>
     <string name="cat_data_hint">التحديث، اللغات، الدليل، الذاكرة</string>
-    <string name="cat_sync_hint">الشبكة المنزلية، GitHub، الاستعادة</string>
+    <string name="cat_sync_hint">رمز المزامنة، ربط الأجهزة، الحالات السابقة</string>
     <string name="cat_updates_hint">الفحص، التثبيت، سجل الأخطاء</string>
     <string name="cat_advanced_hint">وكيل المستخدم، DNS، مشغل خارجي</string>
     <string name="set_font_weight">سماكة الخط</string>
@@ -456,4 +456,28 @@
     <string name="set_stats">إرسال إحصاءات استخدام مجهولة (تساعد المطوّر: عدد المستخدمين والنسخ والأجهزة — بدون بيانات شخصية)</string>
     <string name="blocked_text">تم حظر هذا الجهاز من قبل المطوّر.</string>
     <string name="privacy_text">الخصوصية: لا إعلانات ولا تتبّع لما تشاهده. الحسابات والمفضلة والسجل تبقى على أجهزتك (ومشفّرة عند المزامنة). الإحصاءات المجهولة الاختيارية ترسل فقط رقماً عشوائياً ونسخة التطبيق ونوع الجهاز وطرازه ونسخة أندرويد ولغة التطبيق وعدد الأخطاء وتفاصيلها (الرسالة والمسار التقني، بعد حذف كلمات المرور وبيانات الدخول وعناوين IP) — ويمكن إيقافها في الأسفل. سجل الأخطاء يحذف كلمات المرور وعناوين IP.</string>
+    <!-- v1.10: cloud sync, set-up from the phone, linking devices -->
+    <string name="setup_phone_title">الإعداد من الجوال</string>
+    <string name="setup_phone_hint">امسح الرمز بكاميرا الجوال واكتب بيانات اشتراكك هناك. أسهل بكثير من جهاز التحكم، ويعمل مع أي اتصال إنترنت.</string>
+    <string name="setup_phone_got">تم الاستلام من الجوال</string>
+    <string name="link_title">لدي FA IPTV على جهاز آخر</string>
+    <string name="link_show_hint">على جهازك الآخر افتح الإعدادات ← المزامنة ← ربط جهاز جديد وأدخل هذا الرمز. سينتقل كل شيء تلقائياً: السيرفرات والملفات الشخصية والمفضلة وسجل المشاهدة والإعدادات.</string>
+    <string name="link_waiting">بانتظار جهازك الآخر…</string>
+    <string name="link_expired">انتهت صلاحية الرمز، تم عرض رمز جديد.</string>
+    <string name="link_enter_code">أدخل رمز المزامنة بدلاً من ذلك</string>
+    <string name="link_new_device">ربط جهاز جديد</string>
+    <string name="link_new_device_hint">أدخل الرمز الظاهر على الجهاز الجديد</string>
+    <string name="link_sent">✓ تم الإرسال. الجهاز الجديد يستلم كل شيء الآن.</string>
+    <string name="link_bad_code">هذا الرمز غير صالح أو انتهت صلاحيته.</string>
+    <string name="link_done">✓ تم الربط: %1$s سيرفر، %2$s ملف شخصي</string>
+    <string name="sync_code">رمز المزامنة الخاص بك</string>
+    <string name="sync_code_hint">حسابك على كل أجهزتك: كل ما عليه علامة ☁ يبقى متطابقاً على كل جهاز يستخدم هذا الرمز، ومشفّر من طرف لطرف (لا يستطيع أحد قراءته، ولا حتى الخادم). احتفظ به: بواسطته يستعيد أي جهاز كل شيء.</string>
+    <string name="sync_cloud">المزامنة السحابية (تلقائية)</string>
+    <string name="sync_join">استخدام رمز مزامنة من جهاز آخر</string>
+    <string name="sync_join_hint">سيستخدم هذا الجهاز الرمز الآخر. لن يضيع شيء: ستُدمج بيانات الجهازين معاً.</string>
+    <string name="sync_mark_on">تتزامن مع كل أجهزتك</string>
+    <string name="sync_mark_off">لهذا الجهاز فقط</string>
+    <string name="sync_legend">☁ تتزامن مع كل أجهزتك  ·  ▢ لهذا الجهاز فقط</string>
+    <string name="sync_advanced">متقدم: مستودع GitHub خاص</string>
+    <string name="acc_synced_note">☁ يُحفَظ هذا السيرفر في المزامنة ويظهر على كل أجهزتك.</string>
 </resources>

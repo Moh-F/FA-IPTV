@@ -18,6 +18,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CropSquare
+import com.mohdev.faiptv.core.Cloud
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Speed
@@ -99,6 +102,7 @@ fun SettingsScreen() {
     var keyDialog by remember { mutableStateOf(false) }
     var restoreDialog by remember { mutableStateOf(false) }
     var backupDialog by remember { mutableStateOf(false) }
+    var codeDialog by remember { mutableStateOf(false) }
 
     @Suppress("UNCHECKED_CAST")
     fun <T> ask(title: String, options: List<Pair<T, String>>, selected: T?, pick: (T) -> Unit) {
@@ -129,7 +133,10 @@ fun SettingsScreen() {
     val none = stringResource(R.string.update_none)
     val lockedCount = acc?.let { Prefs.pd.locked[it.id]?.size } ?: 0
 
+    // ☁ = the same on all devices of this sync code, ▢ = this device only (rows without a mark are actions)
+    val marks = syncMarks()
     // Settings: main topics on the left (or first on a phone), their settings on the right
+    androidx.compose.runtime.CompositionLocalProvider(LocalSyncMarks provides (if (Sync.cloudOn || Sync.enabled) marks else emptyMap())) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 720.dp
         val cats = settingsCats()
@@ -137,6 +144,9 @@ fun SettingsScreen() {
         val body: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item {
                 Text(stringResource(sec), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+                if (sec != R.string.set_sync && sec != R.string.set_about && Sync.cloudOn) {
+                    Text(stringResource(R.string.sync_legend), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+                }
             }
         if (sec == R.string.set_general) {
             // screen saver
@@ -375,14 +385,35 @@ fun SettingsScreen() {
 
         }
         if (sec == R.string.set_sync) {
-            if (Sync.enabled && s.ghRepo.isNotBlank() && s.ghToken.isNotBlank()) item { Row_(stringResource(R.string.backup_title), stringResource(R.string.backup_hint)) { backupDialog = true } }
-            item { Row_(stringResource(R.string.restore_title), "") { restoreDialog = true } }
-            item { Text(stringResource(R.string.sync_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-            item {
-                Row_(stringResource(R.string.sync_pass), if (s.syncPass.isBlank()) stringResource(R.string.sync_off) else "••••••••") {
-                    textEdit = Triple(ctx.getString(R.string.sync_pass_hint), s.syncPass) { t -> set { it.copy(syncPass = t.trim()) }; if (t.trim().length >= 8) Sync.start() }
+            if (Cloud.available) {
+                item {
+                    Row_(stringResource(R.string.sync_code), if (s.syncPass.isBlank()) stringResource(R.string.sync_off) else if (Cloud.isSyncCode(s.syncPass)) s.syncPass.take(4) + "-••••" else "••••••••") {
+                        Nav.guarded(Prefs.hasPin()) { codeDialog = true }
+                    }
+                }
+                item { Toggle(stringResource(R.string.sync_cloud), s.syncCloud) { v -> set { it.copy(syncCloud = v) }; if (v) { Sync.start(); scope.launch { Sync.syncNow(manual = true) } } } }
+                item {
+                    Row_(stringResource(R.string.link_new_device), stringResource(R.string.link_new_device_hint)) {
+                        textEdit = Triple(ctx.getString(R.string.link_new_device_hint), "") { t ->
+                            scope.launch { Nav.toast = Sync.sendLink(t)?.let { e -> ctx.getString(R.string.link_bad_code) + " ($e)" } ?: ctx.getString(R.string.link_sent) }
+                        }
+                    }
+                }
+                item {
+                    Row_(stringResource(R.string.sync_join), "") {
+                        Nav.guarded(Prefs.hasPin()) {
+                            textEdit = Triple(ctx.getString(R.string.sync_join_hint), "") { t ->
+                                scope.launch { Nav.toast = Sync.link(t) ?: ctx.getString(R.string.link_done, Prefs.accounts.size, Prefs.profiles.size) }
+                            }
+                        }
+                    }
                 }
             }
+            if (Sync.enabled) item {
+                val last = if (Sync.lastSync > 0) fmtDay(Sync.lastSync) + " " + fmtTime(Sync.lastSync) else "—"
+                Row_(stringResource(R.string.sync_now), if (Sync.running) "…" else Sync.status.ifBlank { last }) { scope.launch { Sync.syncNow(manual = true) } }
+            }
+            if (Sync.cloudOn || (Sync.enabled && s.ghRepo.isNotBlank() && s.ghToken.isNotBlank())) item { Row_(stringResource(R.string.backup_title), stringResource(R.string.backup_hint)) { backupDialog = true } }
             if (Sync.enabled) {
                 item { Toggle(stringResource(R.string.sync_lan), s.syncLan) { v -> set { it.copy(syncLan = v) } } }
                 if (s.syncLan) item {
@@ -391,14 +422,23 @@ fun SettingsScreen() {
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
-                item { Row_(stringResource(R.string.sync_gh_repo), s.ghRepo.ifBlank { "—" }) { textEdit = Triple(ctx.getString(R.string.sync_gh_repo), s.ghRepo.ifBlank { "Moh-F/FA-IPTV-sync" }) { t -> set { it.copy(ghRepo = Sync.repoName(t)) } } } }
-                item { Row_(stringResource(R.string.sync_gh_token), if (s.ghToken.isBlank()) "—" else "••••" + s.ghToken.takeLast(4)) { textEdit = Triple(ctx.getString(R.string.sync_gh_token), s.ghToken) { t -> set { it.copy(ghToken = t.trim()) } } } }
-                item {
-                    val last = if (Sync.lastSync > 0) fmtDay(Sync.lastSync) + " " + fmtTime(Sync.lastSync) else "—"
-                    Row_(stringResource(R.string.sync_now), if (Sync.running) "…" else Sync.status.ifBlank { last }) { scope.launch { Sync.syncNow(manual = true) } }
+            }
+            // advanced: own pass phrase and own private GitHub repository (as before)
+            item { Text(stringResource(R.string.sync_advanced), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 4.dp)) }
+            item { Text(stringResource(R.string.sync_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+            item {
+                Row_(stringResource(R.string.sync_pass), if (s.syncPass.isBlank()) stringResource(R.string.sync_off) else "••••••••") {
+                    Nav.guarded(Prefs.hasPin()) {
+                        textEdit = Triple(ctx.getString(R.string.sync_pass_hint), "") { t -> val c = Cloud.normCode(t); if (c.length >= 8) { set { it.copy(syncPass = c) }; Sync.start() } }
+                    }
                 }
             }
+            if (Sync.enabled) {
+                item { Row_(stringResource(R.string.sync_gh_repo), s.ghRepo.ifBlank { "—" }) { textEdit = Triple(ctx.getString(R.string.sync_gh_repo), s.ghRepo.ifBlank { "Moh-F/FA-IPTV-sync" }) { t -> set { it.copy(ghRepo = Sync.repoName(t)) } } } }
+                item { Row_(stringResource(R.string.sync_gh_token), if (s.ghToken.isBlank()) "—" else "••••" + s.ghToken.takeLast(4)) { textEdit = Triple(ctx.getString(R.string.sync_gh_token), s.ghToken) { t -> set { it.copy(ghToken = t.trim()) } } } }
+            }
             if (Sync.enabled && s.ghRepo.isNotBlank() && s.ghToken.isNotBlank()) item { Row_(stringResource(R.string.restore_key), stringResource(R.string.restore_key_short)) { keyDialog = true } }
+            item { Row_(stringResource(R.string.restore_title) + " (GitHub)", "") { restoreDialog = true } }
 
         }
         if (sec == R.string.set_updates) {
@@ -480,6 +520,7 @@ fun SettingsScreen() {
         }
     }
 
+    }
     numEdit?.let { r -> NumberDialog(r) { numEdit = null } }
     choice?.let { c -> ChoiceDialog(c.title, c.options, c.selected, onDismiss = { choice = null }) { v -> choice = null; c.pick(v) } }
     textEdit?.let { (title, initial, save) ->
@@ -496,6 +537,7 @@ fun SettingsScreen() {
     if (keyDialog) RestoreKeyDialog { keyDialog = false }
     if (restoreDialog) RestoreDialog { restoreDialog = false }
     if (backupDialog) BackupDialog { backupDialog = false }
+    if (codeDialog) SyncCodeDialog { codeDialog = false }
     if (langDialog && acc != null) {
         val full = Repo.full
         val codes = remember(full) { full?.let { com.mohdev.faiptv.data.LangFilter.available(it) }.orEmpty() }
@@ -536,10 +578,53 @@ private fun Header(res: Int) {
     )
 }
 
+/** Which settings rows are synced (true) or stay on this device (false), by their title. */
+val LocalSyncMarks = androidx.compose.runtime.staticCompositionLocalOf<Map<String, Boolean>> { emptyMap() }
+
+@Composable
+private fun syncMarks(): Map<String, Boolean> {
+    val synced = listOf(
+        R.string.set_saver, R.string.set_saver_weather, R.string.set_saver_prayer, R.string.set_mawaqit, R.string.set_theme, R.string.sun_place,
+        R.string.set_palette, R.string.set_text_size, R.string.set_font_weight, R.string.set_font_width, R.string.set_tips, R.string.set_ask_profile,
+        R.string.set_live_preview, R.string.set_preview_sound, R.string.set_player_default, R.string.set_live_format, R.string.set_engine,
+        R.string.set_quality, R.string.set_fast_start, R.string.set_deinterlace, R.string.set_zap_delay, R.string.set_info_seconds,
+        R.string.set_info_opacity, R.string.set_info_size, R.string.set_info_top, R.string.set_info_tech, R.string.set_show_speeds,
+        R.string.set_show_clock, R.string.set_show_date, R.string.set_clock24, R.string.set_clock_seconds, R.string.set_date_format,
+        R.string.set_overlay_opacity, R.string.set_intro, R.string.set_countdown, R.string.set_sub_size, R.string.set_sub_bottom, R.string.set_sub_bg,
+        R.string.set_sub_langs, R.string.set_os_key, R.string.set_os_user, R.string.set_os_pass, R.string.set_live_pause, R.string.set_alt_source,
+        R.string.set_night, R.string.set_leveling, R.string.set_vod_buffer, R.string.set_vod_minibar, R.string.set_remind_min, R.string.set_buffer,
+        R.string.set_auto_pip, R.string.set_auto_next, R.string.set_user_agent, R.string.set_epg_shift, R.string.set_auto_lock_adult,
+        R.string.pin_set, R.string.pin_change, R.string.set_broken, R.string.set_smart_row, R.string.set_sub_warn, R.string.set_lang_filter,
+        R.string.set_badge, R.string.set_badge_pos, R.string.set_badge_color, R.string.set_dns, R.string.set_refresh_hours,
+        R.string.set_check_updates, R.string.set_update_mode, R.string.set_ribbon, R.string.set_stats,
+    )
+    val local = listOf(
+        R.string.set_language, R.string.set_layout, R.string.set_external_app, R.string.set_tunneling, R.string.set_passthrough,
+        R.string.set_afr, R.string.set_afr_fallback, R.string.set_lan,
+    )
+    val ctx = LocalContext.current
+    return remember(com.mohdev.faiptv.core.Locales.current()) {
+        synced.associate { ctx.getString(it) to true } + local.associate { ctx.getString(it) to false }
+    }
+}
+
+/** ☁ before a synced setting, ▢ before one of this device only. */
+@Composable
+private fun SyncMark(title: String) {
+    val m = LocalSyncMarks.current[title] ?: return
+    Icon(
+        if (m) Icons.Default.Cloud else Icons.Default.CropSquare,
+        stringResource(if (m) R.string.sync_mark_on else R.string.sync_mark_off),
+        tint = if (m) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(end = 12.dp).size(if (m) 20.dp else 16.dp),
+    )
+}
+
 @Composable
 private fun Row_(title: String, value: String, onClick: () -> Unit) {
     FocusCard(onClick = onClick, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title), zoom = 1.01f) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            SyncMark(title)
             Text(title, Modifier.weight(1f))
             if (value.isNotBlank()) {
                 Spacer(Modifier.width(12.dp))
@@ -553,6 +638,7 @@ private fun Row_(title: String, value: String, onClick: () -> Unit) {
 private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     FocusCard(onClick = { onChange(!checked) }, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 2.dp).rowFocus(title), zoom = 1.01f) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            SyncMark(title)
             Text(title, Modifier.weight(1f))
             Switch(checked = checked, onCheckedChange = null)
         }
@@ -651,7 +737,25 @@ private fun Modifier.rowFocus(title: String): Modifier {
 }
 
 
-/** Earlier saved states from GitHub (one per day): pick a date to go back to it. */
+/** The sync code: shown big and as QR, with what it means. */
+@Composable
+private fun SyncCodeDialog(onDismiss: () -> Unit) {
+    val code = Prefs.s.syncPass
+    FitDialog(onDismiss = onDismiss, title = "☁ " + stringResource(R.string.sync_code), maxWidth = 720.dp, buttons = {
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+    }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (code.isNotBlank()) QrCode(code, Modifier.size(170.dp))
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(code.ifBlank { "—" }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, style = tabular)
+                Text(stringResource(R.string.sync_code_hint), fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+/** Earlier saved states from the cloud (one per day) and GitHub: pick a date to go back to it. */
 @Composable
 private fun BackupDialog(onDismiss: () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -673,7 +777,7 @@ private fun BackupDialog(onDismiss: () -> Unit) {
                     LazyColumn(Modifier.height(320.dp)) {
                         items(l) { b ->
                             FocusCard(onClick = { pick = b }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), zoom = 1f) {
-                                Text(fmtDay(b.at) + "   " + fmtTime(b.at), Modifier.padding(12.dp), style = tabular)
+                                Text((if (b.cloud) "☁  " else "GitHub · ") + fmtDay(b.at) + "   " + fmtTime(b.at), Modifier.padding(12.dp), style = tabular)
                             }
                         }
                     }

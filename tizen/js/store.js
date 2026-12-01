@@ -148,6 +148,7 @@
     badgeOpacity: 85,
     // sync with the Android app through a private GitHub repository (this TV only, never shared)
     syncPass: '',
+    syncCloud: true,
     ghRepo: '',
     ghToken: '',
   };

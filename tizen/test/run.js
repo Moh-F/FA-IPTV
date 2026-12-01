@@ -9,7 +9,7 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'sync', 'theme'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'cloud', 'sync', 'theme'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -242,6 +242,59 @@ test('sync shape, colours, settings, key, encryption', function () {
   ok(wrong, 'wrong pass phrase fails');
 });
 
+test('cloud: codes, ids, encryption like the Android app and the phone page', function () {
+  var K = FA.Cloud, C = require('crypto');
+  var code = K.newCode();
+  ok(/^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){3}$/.test(code), 'sync code format ' + code);
+  ok(K.newCode() !== code, 'codes are random');
+  eq(K.normCode(' abcd efgh-jkmn_pqrs '), 'ABCD-EFGH-JKMN-PQRS', 'typed code → one form');
+  eq(K.normCode('my own pass phrase'), 'my own pass phrase', 'own pass phrase stays as typed');
+  ok(K.isSyncCode('abcdefghjkmnpqrs') && !K.isSyncCode('abcd'), 'is a sync code');
+  eq(K.normLink('k7p4 qx2z'), 'K7P4-QX2Z', 'link code');
+  eq(K.normLink('K7P4-QX2'), '', 'short link code refused');
+  var key = C.pbkdf2Sync('ABCD-EFGH-JKMN-PQRS', 'fa-iptv-sync-v1', 60000, 32, 'sha256');
+  eq(K.vaultId('ABCD-EFGH-JKMN-PQRS'), C.createHash('sha256').update(Buffer.concat([key, Buffer.from('|fa-iptv-vault-v1')])).digest('hex'), 'vault id (Cloud.kt)');
+  var li = K.linkIds('k7p4-qx2z');
+  eq(li.id, C.createHash('sha256').update('fa-link-v1:K7P4QX2Z').digest('hex'), 'link relay id');
+  eq(K.hex(li.key), C.createHash('sha256').update('fa-link-key-v1:K7P4QX2Z').digest('hex'), 'link key');
+  // what the phone page sends (WebCrypto AES-GCM, same layout) opens here
+  var pk = C.randomBytes(32), iv = C.randomBytes(12);
+  var ci = C.createCipheriv('aes-256-gcm', pk, iv), ct = Buffer.concat([ci.update(JSON.stringify({ t: 'xtream', server: 'http://h:8080', user: 'عربي' })), ci.final()]);
+  var b64 = Buffer.concat([Buffer.from([1]), iv, ct, ci.getAuthTag()]).toString('base64');
+  eq(K.open(b64, Array.prototype.slice.call(pk)).user, 'عربي', 'phone page message opens');
+  eq(K.open(K.seal({ code: code }, li.key), li.key).code, code, 'link message round trip');
+  var ses = K.phoneSession('ar');
+  ok(/\/p#[0-9a-f]{32}\.[A-Za-z0-9_-]{43}\.ar$/.test(ses.url), 'phone link ' + ses.url);
+});
+
+test('cloud sync: two TVs, conflict, link', function () {
+  // fake server: the same rules as dashboard/src/sync.js
+  var vault = global.__vault = {}, relay = {}, calls = [];
+  FA.DASH_URL = 'https://x.test';
+  FA.Net.request = function (url, o) {
+    var m = url.replace(/[?&]_=\d+/, '').match(/^https:\/\/x\.test(\/v1\/(vault|relay)\/([^/?]+))(\/days)?/);
+    var method = (o && o.method) || 'GET', b = o && o.body ? JSON.parse(o.body) : null;
+    calls.push(method + ' ' + (m ? m[2] : url));
+    function err(code, body) { var e = new FA.Net.HttpError(code); e.body = body ? JSON.stringify(body) : ''; return Promise.reject(e); }
+    if (m && m[2] === 'vault') {
+      var v = vault[m[3]];
+      if (method === 'GET') return v ? Promise.resolve(JSON.stringify(v)) : err(404);
+      var race = global.__vaultRace;
+      if (race && race.id === m[3]) { global.__vaultRace = null; v = vault[m[3]] = { rev: v.rev + 1, at: Date.now(), data: race.data }; calls.push('race'); }
+      if ((v ? v.rev : 0) !== b.rev) return err(409, v);
+      vault[m[3]] = { rev: b.rev + 1, at: Date.now(), data: b.data };
+      return Promise.resolve(JSON.stringify({ rev: b.rev + 1 }));
+    }
+    if (m && m[2] === 'relay') {
+      if (method === 'PUT') { if (relay[m[3]]) return err(409); relay[m[3]] = b.data; return Promise.resolve('{"ok":true}'); }
+      var d = relay[m[3]]; delete relay[m[3]];
+      return Promise.resolve(d ? JSON.stringify({ data: d }) : '');
+    }
+    return err(404);
+  };
+  return null;
+});
+
 test('strings complete', function () {
   var file = path.join(__dirname, '..', 'js', 'strings.js');
   if (!fs.existsSync(file)) return;
@@ -287,5 +340,57 @@ test('secondary text is never faded with opacity', function () {
   });
 });
 
-console.log(passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+
+// ---------------------------------------------------------------- async: cloud sync against the fake server above
+function later(name, fn) { return fn().then(null, function (e) { failed++; console.error('FAIL ' + name + ': ' + (e && e.stack || e)); }); }
+var Y = FA.Sync, K = FA.Cloud, Store = FA.Store;
+function vaultDoc(id, pass) { return Y.open(FA.Crypto.fromBase64(global.__vault[id].data), pass); }
+later('cloud sync flow', function () {
+  Store.init();
+  Y.init();
+  var code = Store.s.syncPass;
+  ok(K.isSyncCode(code), 'first start creates a sync code');
+  ok(Y.cloudOn(), 'cloud sync on by default');
+  var id = K.vaultId(code);
+  return Y.now(false).then(function (r) {
+    ok(r, 'pristine sync ok');
+    ok(!global.__vault[id], 'nothing uploaded while there is nothing of the user');
+    Store.saveAccount({ id: 'a1', name: 'Living room', type: 'XTREAM', server: 'http://h', username: 'u', password: 'p' });
+    return Y.now(false);
+  }).then(function () {
+    eq(vaultDoc(id, code).accounts.map(function (a) { return a.id; }), ['a1'], 'first server uploaded');
+    // another device wrote in between: our write gets 409, we merge and write again
+    var other = Y.merge(vaultDoc(id, code), { accounts: [{ id: 'b1', name: 'Bedroom', type: 'M3U', m3uUrl: 'http://m', updated: Date.now() + 5 }], at: Date.now() });
+    global.__vaultRace = { id: id, data: FA.Crypto.toBase64(Y.seal(other, code)) };  // lands between our read and our write
+    Store.saveAccount({ id: 'a2', name: 'Second', type: 'XTREAM', server: 'http://h2', username: 'u', password: 'p' });
+    return Y.now(false);
+  }).then(function (r) {
+    ok(r, 'sync after a conflict: ' + Y.status);
+    ok(global.__vaultRace === null, 'the conflict happened');
+    eq(vaultDoc(id, code).accounts.map(function (a) { return a.id; }).sort(), ['a1', 'a2', 'b1'], 'nothing lost: both devices in the cloud');
+    eq(Store.data.accounts.map(function (a) { return a.id; }).sort(), ['a1', 'a2', 'b1'], 'and here');
+    // link a new device: it shows a code, this one sends the sync code
+    return Y.sendLink('k7p4 qx2z');
+  }).then(function (err) {
+    eq(err, null, 'link sent');
+    var ids = K.linkIds('K7P4-QX2Z');
+    return K.relayGet(ids.id).then(function (data) {
+      eq(K.open(data, ids.key), { t: 'sync', code: code }, 'new device reads the sync code');
+      return K.relayGet(ids.id);
+    });
+  }).then(function (again) {
+    eq(again, null, 'read once');
+    // this device joins another code that has its own data: both are merged into that one
+    var code2 = K.newCode(), id2 = K.vaultId(code2);
+    global.__vault[id2] = { rev: 4, data: FA.Crypto.toBase64(Y.seal(Y.exportDoc({ accounts: [{ id: 'c1', name: 'Office', type: 'XTREAM', updated: 1 }], at: 1 }), code2)) };
+    return Y.link(code2.toLowerCase().replace(/-/g, ' ')).then(function (err) {
+      eq(err, null, 'joined: ' + err);
+      eq(Store.s.syncPass, code2, 'code taken in its written form');
+      eq(vaultDoc(id2, code2).accounts.map(function (a) { return a.id; }).sort(), ['a1', 'a2', 'b1', 'c1'], 'merged into the joined code');
+    });
+  });
+}).then(function () {
+  console.log(passed + ' passed, ' + failed + ' failed');
+  process.exit(failed ? 1 : 0);
+});
+

@@ -1,9 +1,6 @@
-## FA IPTV 1.9.4
-- Schnelleres Umschalten: das Bild eines neuen Senders erscheint früher, das letzte Bild bleibt stehen bis der nächste Sender kommt (kein schwarzer Bildschirm), kürzere Pause vor dem Öffnen
-- Schnellerer Start der App und des Players, besonders auf TV-Sticks
-
-## FA IPTV 1.9.3
-- Dunkler / Nachtmodus: echte Lesbarkeits-Korrektur. Manche Texte und Symbole wurden im Standard-Schwarz auf dunklem Hintergrund gezeichnet; jetzt bekommt jeder Bildschirm die weiße Textfarbe des Themes mit vollem Kontrast
-- Schrift im dunklen Modus eine Stufe kräftiger, vom Sofa aus leichter lesbar
-- Palette „Rot“: hellere Fokusfarbe mit schwarzer Schrift (deutlich mehr Kontrast)
-- Kleinste Beschriftungen etwas größer, das Datum unter der Uhr nicht mehr blass
+## FA IPTV 1.10.0
+- Dein Konto auf allen Geräten: ein Sync-Code hält Server, Favoriten, Verlauf, Fortsetzungspunkte und Einstellungen auf jedem Handy und Fernseher gleich, automatisch und Ende-zu-Ende verschlüsselt. Ohne E-Mail, ohne Passwort, nichts einzurichten
+- Neues Gerät: „Ich nutze FA IPTV schon auf einem anderen Gerät“ zeigt einen kurzen Code, auf dem alten Gerät eintippen und alles kommt mit
+- Mit dem Handy einrichten: QR-Code auf dem Startbildschirm scannen und das Abo am Handy eintippen statt mit der Fernbedienung
+- Nichts geht verloren: Änderungen aller Geräte werden zusammengeführt, ein Stand pro Tag bleibt 60 Tage erhalten
+- Einstellungen zeigen ☁ für alles, was auf allen Geräten gleich ist, und ▢ für das, was nur auf diesem Gerät bleibt

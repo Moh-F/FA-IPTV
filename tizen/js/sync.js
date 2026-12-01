@@ -1,8 +1,9 @@
 /*
- * Sync with the Android app through the user's private GitHub repository (same file, same encryption, same merge):
+ * Sync with the other devices (same document, same encryption, same merge as the Android app):
  * servers, profiles, favourites lists, order / names / hidden, history, resume points, locks and the shared settings.
- * The TV cannot be found in the home network (no mDNS for web apps), so here it is GitHub only.
- * Every upload is a commit, so the repository history doubles as the backup ("earlier saved states").
+ *  - cloud (default): the app's own server keeps the encrypted document per sync code + one state per day (cloud.js)
+ *  - GitHub (optional): the user's private repository; every upload is a commit, the history is the backup
+ * The TV cannot be found in the home network (no mDNS for web apps), so there is no home-network sync here.
  * Copyright (c) Moh-F. All rights reserved.
  */
 (function (g) {
@@ -242,6 +243,8 @@
   function LSset(k, v) { try { if (g.localStorage) g.localStorage.setItem(k, String(v)); } catch (e) { /* full */ } }
 
   Sync.enabled = function () { return !!Store && str(Store.s.syncPass).length >= 8; };
+  /** Cloud sync: on by default, needs the app's server and a code. */
+  Sync.cloudOn = function () { return Sync.enabled() && Store.s.syncCloud !== false && !!FA.Cloud && FA.Cloud.available() && (!FA.Telemetry || !FA.Telemetry.flag || FA.Telemetry.flag('cloudSync')); };
   Sync.configured = function () { return Sync.enabled() && !!repoName(Store.s.ghRepo) && !!str(Store.s.ghToken).replace(/\s/g, ''); };
 
   /** Fresh install / nothing of the user yet: the cloud copy may replace everything. */
@@ -345,38 +348,97 @@
     });
   }
 
-  /** manual = always ask GitHub (otherwise at most every 10 minutes: each change is a commit). */
+  // ---------------------------------------------------------------- cloud (the app's own server)
+  /** Read, merge, write back only when something changed; another device in between = merge again. */
+  function syncCloud(pass, tries) {
+    var Cloud = FA.Cloud, id = Cloud.vaultId(pass);
+    return Cloud.vaultGet(id).then(function (r) {
+      var remote = r && r.data ? open(FA.Crypto.fromBase64(r.data), pass) : null;
+      if (!remote && Sync.pristine()) return; // nothing of the user yet: nothing to keep
+      var merged = remote ? merge(mine(), remote) : Sync.localDoc();
+      apply(merged);
+      if (remote && same(remote, merged)) return;
+      return Cloud.vaultPut(id, r ? r.rev : 0, FA.Crypto.toBase64(seal(merged, pass))).then(function () {
+        FA.Log.i('sync', 'cloud updated');
+      }, function (e) {
+        if (e && e.code === 409 && (tries || 0) < 3) return syncCloud(pass, (tries || 0) + 1);
+        throw e;
+      });
+    });
+  }
+  function why(e) {
+    var w = e && e.message ? e.message : String(e);
+    if (/pass phrase|unknown format/.test(w)) w = 'wrong sync code (or not an FA IPTV file)';
+    return w;
+  }
+
+  /** Cloud every time; GitHub when asked, otherwise at most every 10 minutes (each change is a commit). */
   Sync.now = function (manual) {
     if (queue) return queue;
     if (!Sync.enabled()) return Promise.resolve(false);
-    if (!Sync.configured() || (!manual && U.now() - lastGitHub < 10 * 60000)) return Promise.resolve(false);
-    lastGitHub = U.now();
+    var cloud = Sync.cloudOn();
+    var ghDue = Sync.configured() && (manual || U.now() - lastGitHub >= 10 * 60000);
+    if (!cloud && !ghDue) return Promise.resolve(false);
+    if (ghDue) lastGitHub = U.now();
     pending = false;
     Sync.running = true;
     Sync.emit('change');
+    var pass = Store.s.syncPass, ok = false, errs = [];
     queue = new Promise(function (resolve) { setTimeout(resolve, 30); }) // let the UI draw "…" first: the key takes seconds once
-      .then(function () { return syncGitHub(Store.s.syncPass); })
       .then(function () {
-        Sync.lastSync = U.now(); LSset('fa.sync.last', Sync.lastSync); Sync.status = ''; return true;
-      }, function (e) {
-        var why = e && e.message ? e.message : String(e);
-        if (/pass phrase|unknown format/.test(why)) why = 'wrong pass phrase (or not an FA IPTV file)';
-        FA.Log.w('sync', 'github: ' + why);
-        Sync.status = 'GitHub: ' + why;
-        return false;
-      }).then(function (ok) { queue = null; Sync.running = false; Sync.emit('change'); return ok; });
+        if (!cloud) return;
+        return syncCloud(pass).then(function () { ok = true; }, function (e) { FA.Log.w('sync', 'cloud: ' + why(e)); errs.push('☁ ' + why(e)); });
+      })
+      .then(function () {
+        if (!ghDue) return;
+        return syncGitHub(pass).then(function () { ok = true; }, function (e) { FA.Log.w('sync', 'github: ' + why(e)); errs.push('GitHub: ' + why(e)); });
+      })
+      .then(function () {
+        if (ok) { Sync.lastSync = U.now(); LSset('fa.sync.last', Sync.lastSync); }
+        Sync.status = errs.join(' · ');
+        return ok && !errs.length;
+      }, function (e) { Sync.status = why(e); return false; })
+      .then(function (r) { queue = null; Sync.running = false; Sync.emit('change'); return r; });
     return queue;
   };
 
-  /** After a change: sync once the 10-minute pause is over (checked every minute). */
-  Sync.schedule = function () { if (!applying && Sync.enabled()) pending = true; };
+  /** After a change: cloud after a short pause, GitHub once its 10-minute pause is over. */
+  var changedAt = 0;
+  Sync.schedule = function () { if (!applying && Sync.enabled()) { pending = true; changedAt = U.now(); } };
 
   Sync.start = function () {
     if (started) return;
     started = true;
     setTimeout(function () { Sync.now(false); }, 3000);
-    setInterval(function () { if (pending && U.now() - lastGitHub >= 10 * 60000) Sync.now(false); }, 60000);
-    setInterval(function () { Sync.now(false); }, 20 * 60000);
+    setInterval(function () {
+      if (!pending || U.now() - changedAt < 10000) return;
+      if (Sync.cloudOn() || U.now() - lastGitHub >= 10 * 60000) Sync.now(false);
+    }, 5000);
+    // other devices' changes: every 3 minutes, and right away when the TV app comes back to the front
+    setInterval(function () { Sync.now(false); }, 3 * 60000);
+    if (g.document) g.document.addEventListener('visibilitychange', function () { if (!g.document.hidden) setTimeout(function () { Sync.now(false); }, 1500); });
+  };
+
+  /**
+   * This device takes a sync code (typed, from the phone, or sent by another device): the data of both is merged,
+   * nothing is lost. Resolves an error text or null.
+   */
+  Sync.link = function (code) {
+    var c = FA.Cloud.normCode(code);
+    if (c.length < 8) return Promise.resolve(t0('link_bad_code'));
+    Store.update({ syncPass: c, syncCloud: true });
+    return Sync.now(true).then(function (ok) { Sync.start(); return ok ? null : (Sync.status || '?'); });
+  };
+  function t0(k) { return FA.t ? FA.t(k) : k; }
+
+  /** The old device: send our sync code to the new device that shows this link code. Resolves an error text or null. */
+  Sync.sendLink = function (linkCode) {
+    var c = FA.Cloud.normLink(linkCode);
+    if (!c || !Sync.enabled()) return Promise.resolve(t0('link_bad_code'));
+    var ids = FA.Cloud.linkIds(c);
+    var flush = Sync.cloudOn() ? Sync.now(true) : Promise.resolve(true); // the newest state is in the cloud before the new device reads it
+    return flush.then(function () { return FA.Cloud.relayPut(ids.id, FA.Cloud.seal({ t: 'sync', code: Store.s.syncPass }, ids.key)); })
+      .then(function () { return null; }, function (e) { return e && e.code === 409 ? t0('link_bad_code') : (e && e.message) || '?'; });
   };
 
   /** New TV / reinstalled: repository, token and pass phrase (from the restore key or typed in). */
@@ -389,6 +451,19 @@
 
   /** Saved states of the last weeks, newest first, at most one per day (the last of that day). */
   Sync.backups = function () {
+    var cloud = Sync.cloudOn() ? FA.Cloud.days(FA.Cloud.vaultId(Store.s.syncPass)).then(function (a) {
+      return a.map(function (d) { return { day: d.day, at: d.at, cloud: true }; });
+    }) : Promise.resolve([]);
+    if (!Sync.configured()) return cloud;
+    // both: the cloud's daily states and the GitHub history (one failing does not hide the other)
+    var fail = null;
+    function soft(p) { return p.then(null, function (e) { fail = e; return []; }); }
+    return Promise.all([soft(cloud), soft(githubBackups())]).then(function (r) {
+      if (!r[0].length && !r[1].length && fail) throw fail;
+      return r[0].concat(r[1]).sort(function (a, b) { return b.at - a.at; });
+    });
+  };
+  function githubBackups() {
     return gh('GET', '/commits?path=' + GH_PATH + '&per_page=100').then(function (arr) {
       var seen = {};
       return (arr || []).map(function (o) {
@@ -405,12 +480,15 @@
       if (c === 404 || c === 403) return diagnose().then(function (why) { throw new Error(why); });
       throw new Error(c ? 'HTTP ' + c : 'no connection');
     });
-  };
+  }
 
   /** Back to a saved state: stamped as newest so the other devices take it over too. Returns an error text or null. */
   Sync.restoreBackup = function (b) {
-    return gh('GET', '/contents/' + GH_PATH + '?ref=' + b.sha).then(function (o) {
-      var old = open(FA.Crypto.fromBase64(o.content || ''), Store.s.syncPass);
+    var load = b.cloud
+      ? FA.Cloud.day(FA.Cloud.vaultId(Store.s.syncPass), b.day).then(function (o) { return o.data; })
+      : gh('GET', '/contents/' + GH_PATH + '?ref=' + b.sha).then(function (o) { return o.content || ''; });
+    return load.then(function (b64) {
+      var old = open(FA.Crypto.fromBase64(b64), Store.s.syncPass);
       var now = U.now(), cur = Sync.localDoc(), tomb = U.extend({}, cur.tomb);
       function has(list, id) { return (list || []).some(function (x) { return x.id === id; }); }
       cur.accounts.forEach(function (a) { if (!has(old.accounts, a.id)) tomb['acc:' + a.id] = now; });
@@ -436,6 +514,8 @@
 
   Sync.init = function () {
     Store = FA.Store;
+    // every installation gets its own sync code right away: the cloud copy then exists from the first server on
+    if (!str(Store.s.syncPass) && FA.Cloud && FA.Cloud.available()) Store.update({ syncPass: FA.Cloud.newCode() });
     Sync.lastSync = LSget('fa.sync.last');
     if (FA.Telemetry && FA.Telemetry.model) FA.Telemetry.model(function (m) { Sync.model = m && m.model; });
     Store.on('data', function () { Sync.schedule(); });

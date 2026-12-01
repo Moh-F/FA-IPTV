@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0
+- Your account on all devices, like YouTube but without e-mail or password: every installation gets a sync code (Settings → Sync between devices). Servers, profiles, favourites lists, order / names / hidden, watch history, resume points, locks and the settings marked ☁ are kept the same on every device with that code, automatically (a few seconds after a change, every 3 minutes, and when the app comes back to the front)
+- End-to-end encrypted (AES-256-GCM, key from the code with PBKDF2): the app's server only stores ciphertext and cannot read anything. No extra account, nothing to set up
+- Nothing is lost: changes of different devices are merged item by item, a device that writes at the same time merges again, and the cloud keeps one saved state per day for 60 days (Settings → Sync → Earlier saved states)
+- New TV or phone: "I already use FA IPTV on another device" on the welcome screen shows a short code; on the old device Settings → Sync → Link a new device, type it in, and everything comes over. The sync code can also be typed in directly
+- Set up from the phone: the welcome screen shows a QR code; scan it, type the Xtream / M3U subscription (or the sync code) on the phone, and the TV signs in by itself. Works over any internet connection, not only the same Wi-Fi, and is encrypted on the phone
+- Settings show ☁ in front of every setting that is the same on all your devices and ▢ in front of those that stay on this device (language, layout, display / audio output, external player …); the server editor says that the server is synced
+- Home-network sync and the own GitHub repository keep working as before (Settings → Sync → Advanced)
 ## 1.9.4
 - Faster channel zapping: the first picture of a live channel appears up to a few seconds sooner (recovery-point I-frames of TV streams are accepted as start points; follows the "Fast channel start" setting), the last picture stays on screen until the next channel shows (no black flash), and the pause before a new channel opens is 250 ms instead of 400 ms (also changed once for everyone still on the old default)
 - Faster start: no fixed wait on the start screen any more, the small data files are read in parallel, timers and statistics start off the main thread, the network stack warms up in the background

@@ -28,24 +28,106 @@
   S.welcome = function () {
     var el = solidScreen('who');
     var logo = h('div.splash-logo', FA.Theme.logo(FA.VERSION));
+    logo.style.width = logo.style.height = '170px';
     var bx = h('div.btn.f.primary', { text: t('acc_add_xtream') });
     var bm = h('div.btn.f', { text: t('acc_add_m3u') });
     bx._ok = function () { UI.push(S.accountEdit(null, 'XTREAM')); };
     bm._ok = function () { UI.push(S.accountEdit(null, 'M3U')); };
-    var rs = h('div.btn.f', { text: '☁ ' + t('restore_title') });
+    var link = h('div.btn.f', { text: '☁ ' + t('link_title') });
+    link._ok = function () { S.linkDialog(); };
+    var rs = h('div.btn.f.small', { text: t('restore_title') + ' (GitHub)' });
     rs._ok = function () { S.restoreDialog(); };
     var lang = h('div.btn.f.small', { text: FA.I18n.lang.toUpperCase() + ' · ' + t('set_language') });
     lang._ok = function () { S.pickLanguage(function () { UI.reset(S.welcome()); }); };
-    el.style.paddingTop = '150px';
-    el.appendChild(h('div', { style: { textAlign: 'center' } },
+    el.style.paddingTop = '90px';
+    var left = h('div.welcome-main',
       logo,
       h('h1', { text: t('acc_welcome') }),
-      h('p.muted', { text: t('acc_welcome_sub'), style: { maxWidth: '1200px', margin: '0 auto 40px', fontSize: '28px' } }),
-      h('div', bx, bm, rs), h('div', { style: { marginTop: '30px' } }, lang),
-      h('p.muted.small', { text: t('acc_privacy_note'), style: { marginTop: '40px' } })));
-    var scr = S.simple(el, { key: function (k) { if (k === 'back') { FA.App.askExit(); return true; } return false; } });
+      h('p.muted', { text: t('acc_welcome_sub'), style: { margin: '0 auto 34px', fontSize: '28px' } }),
+      h('div', bx, bm), h('div', { style: { marginTop: '14px' } }, link), h('div', { style: { marginTop: '24px' } }, lang, rs),
+      h('p.muted.small', { text: t('acc_privacy_note'), style: { marginTop: '30px' } }));
+    var phone = S.phoneCard();
+    el.appendChild(h('div.welcome', left, phone ? phone.el : null));
+    var scr = S.simple(el, {
+      key: function (k) { if (k === 'back') { FA.App.askExit(); return true; } return false; },
+      destroy: function () { if (phone) phone.stop(); }
+    });
     scr.isWelcome = true;
     return scr;
+  };
+
+  /**
+   * "Set up from your phone": QR → phone page → typed there, encrypted there, arrives here.
+   * Xtream / M3U open the account editor filled in and sign in by themselves; a sync code links this TV.
+   */
+  S.phoneCard = function () {
+    var Cloud = FA.Cloud;
+    if (!Cloud || !Cloud.available()) return null;
+    var qrBox = h('div.qr-box'), note = h('div.small', { text: '' });
+    var el = h('div.phone-card', h('div.t', { text: '📱 ' + t('setup_phone_title') }), qrBox, h('p.muted.small', { text: t('setup_phone_hint') }), note);
+    var waiter = null, stopped = false;
+    function session() {
+      if (stopped) return;
+      var ses = Cloud.phoneSession(FA.I18n.lang);
+      U.clear(qrBox);
+      qrBox.appendChild(Cloud.qr(ses.url, 360));
+      waiter = Cloud.wait(ses.id, ses.key, function (o) { got(o); session(); }, { onTimeout: session });
+    }
+    function got(o) {
+      FA.Log.i('cloud', 'phone set-up: ' + o.t);
+      note.textContent = '✓ ' + t('setup_phone_got');
+      UI.toast('✓ ' + t('setup_phone_got'));
+      S.fromPhone(o);
+    }
+    session();
+    return { el: el, stop: function () { stopped = true; if (waiter) waiter.stop(); } };
+  };
+
+  /** What the phone page sent: {t: 'xtream'|'m3u'|'sync', …} */
+  S.fromPhone = function (o) {
+    if (o.t === 'xtream') UI.push(S.accountEdit(null, 'XTREAM', { name: o.name, server: o.server, username: o.user, password: o.pass }));
+    else if (o.t === 'm3u') UI.push(S.accountEdit(null, 'M3U', { name: o.name, m3uUrl: o.url, epgUrl: o.epg }));
+    else if (o.t === 'sync') S.linkWith(o.code);
+  };
+
+  /** Takes a sync code: everything of the other devices comes over (the welcome screen moves on by itself). */
+  S.linkWith = function (code) {
+    UI.toast(t('sync_working'), 60000);
+    return FA.Sync.link(code).then(function (err) {
+      if (err) { UI.alert(t('link_title'), err); return false; }
+      var n = FA.Store.data.accounts.length;
+      UI.toast(t('link_done', n, FA.Store.data.profiles.length));
+      if (!n) UI.alert(t('link_title'), t('sync_empty'));
+      return true;
+    });
+  };
+
+  /** New device: shows a short code; the other device enters it (Settings → Sync → Link a new device). */
+  S.linkDialog = function () {
+    var Cloud = FA.Cloud, waiter = null, layer = null;
+    var codeEl = h('div.link-code', { dir: 'ltr' }), state = h('div.muted', { text: t('link_waiting') });
+    function fresh() {
+      var code = Cloud.newLinkCode(), ids = Cloud.linkIds(code);
+      codeEl.textContent = code;
+      if (waiter) waiter.stop();
+      waiter = Cloud.wait(ids.id, ids.key, function (o) {
+        if (layer) UI.closeLayer(layer);
+        if (o && o.code) S.linkWith(o.code);
+      }, { onTimeout: function () { state.textContent = t('link_expired'); fresh(); }, every: 2000 });
+    }
+    fresh();
+    layer = UI.dialog({
+      title: '☁ ' + t('link_title'), msg: t('link_show_hint'), width: 1300,
+      content: h('div', { style: { textAlign: 'center' } }, codeEl, state),
+      onClose: function () { if (waiter) waiter.stop(); },
+      buttons: [
+        { label: t('link_enter_code'), ok: function () {
+          if (waiter) waiter.stop();
+          UI.prompt({ title: t('sync_code'), value: '', ltr: true, placeholder: 'XXXX-XXXX-XXXX-XXXX', onOk: function (v) { S.linkWith(v); } });
+        } },
+        { label: t('action_cancel'), primary: true }
+      ]
+    });
   };
 
   /** Restore from the cloud: the restore key of another device, or repository + token + pass phrase. */
@@ -102,9 +184,10 @@
   }
   S.loginError = loginError;
 
-  /** account: existing account or null; type: XTREAM | M3U */
-  S.accountEdit = function (account, type) {
+  /** account: existing account or null; type: XTREAM | M3U; prefill: fields from the phone (signs in right away) */
+  S.accountEdit = function (account, type, prefill) {
     var a = account ? U.clone(account) : { id: U.uuid(), name: '', type: type, server: '', username: '', password: '', m3uUrl: '', epgUrl: '', userAgent: '', owner: '' };
+    if (prefill) Object.keys(prefill).forEach(function (k) { if (prefill[k]) a[k] = String(prefill[k]); });
     type = a.type;
     var el = solidScreen();
     var page = h('div.page', { style: { padding: '60px 120px', overflow: 'hidden' } });
@@ -177,8 +260,11 @@
     cols.appendChild(c1); cols.appendChild(c2);
     page.appendChild(cols);
     page.appendChild(h('div', { style: { margin: '0 40px' } }, status, save, cancel, FA.Store.profiles().length > 1 ? shared : null,
-      h('p.muted.small', { text: t('acc_privacy_note') + ' ' + t('acc_tv_keyboard') })));
-    return S.simple(el);
+      h('p.muted.small', { text: t('acc_privacy_note') + ' ' + t('acc_tv_keyboard') }),
+      FA.Sync && FA.Sync.cloudOn() ? h('p.small.sync-note', { text: t('acc_synced_note') }) : null));
+    var scr = S.simple(el);
+    if (prefill) { var show0 = scr.show, auto = true; scr.show = function () { show0(); if (auto) { auto = false; setTimeout(function () { save._ok(); }, 250); } }; }
+    return scr;
   };
 
   // ---------------------------------------------------------------- accounts page (tab)

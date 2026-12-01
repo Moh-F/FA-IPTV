@@ -1,5 +1,12 @@
 # Changelog (Samsung Tizen)
 
+## 1.4.0
+- Your account on all devices: the TV gets a sync code by itself and keeps servers, profiles, favourites, watch history, resume points and the settings marked ☁ the same as the Android app and other TVs with that code, automatically, end-to-end encrypted through the app's server (no GitHub needed any more)
+- Nothing is lost: item-by-item merge, retry when two devices write at once, one saved state per day for 60 days (Earlier saved states)
+- Welcome screen: QR code "Set up from your phone": type the Xtream / M3U subscription (or the sync code) on the phone, the TV signs in by itself (any internet connection, encrypted on the phone)
+- Welcome screen: "I already use FA IPTV on another device" shows a short code; enter it on the other device (Settings → Sync → Link a new device) and everything comes over
+- Settings: ☁ before every setting that is shared with your other devices, ▢ before those of this TV only
+- Settings → Sync: show the sync code (with QR), link a new device, join another code (both are merged), cloud sync on/off; GitHub stays as an advanced option
 ## 1.3.2
 - Faster channel zapping: live channels start after 2 s of picture instead of 4 (1 s with the small buffer, 5 s with the large one; films unchanged), and the pause before a new channel opens is 250 ms instead of 400 ms (also changed once for everyone still on the old default)
 - Faster start: all scripts are packed into one file in the .wgt (one read and parse instead of ~35), and the start screen no longer waits a fixed time; about a third quicker to the home page in tests

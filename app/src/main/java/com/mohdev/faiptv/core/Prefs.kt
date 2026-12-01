@@ -100,6 +100,8 @@ data class AppSettings(
     val askProfile: Boolean = true,
     // sync
     val syncPass: String = "",
+    /** cloud sync through the app's server (end-to-end encrypted), on by default */
+    val syncCloud: Boolean = true,
     val syncLan: Boolean = true,
     val ghRepo: String = "",
     val ghToken: String = "",
@@ -294,7 +296,7 @@ object Prefs {
     private fun shared(x: AppSettings): AppSettings {
         val d = AppSettings()
         return x.copy(
-            deviceId = d.deviceId, activeAccount = d.activeAccount, lastProfile = d.lastProfile, syncPass = d.syncPass,
+            deviceId = d.deviceId, activeAccount = d.activeAccount, lastProfile = d.lastProfile, syncPass = d.syncPass, syncCloud = d.syncCloud,
             syncLan = d.syncLan, ghRepo = d.ghRepo, ghToken = d.ghToken, lanServer = d.lanServer, layout = d.layout,
             tunneling = d.tunneling, afr = d.afr, afrFallback = d.afrFallback, passthrough = d.passthrough,
             externalPackage = d.externalPackage, statsId = d.statsId, seenMessage = d.seenMessage,
@@ -307,7 +309,7 @@ object Prefs {
     fun applySharedSettings(text: String, at: Long) {
         val r = runCatching { json.decodeFromString(AppSettings.serializer(), text) }.getOrNull() ?: return
         s = r.copy(
-            deviceId = s.deviceId, activeAccount = s.activeAccount, lastProfile = s.lastProfile, syncPass = s.syncPass,
+            deviceId = s.deviceId, activeAccount = s.activeAccount, lastProfile = s.lastProfile, syncPass = s.syncPass, syncCloud = s.syncCloud,
             syncLan = s.syncLan, ghRepo = s.ghRepo, ghToken = s.ghToken, lanServer = s.lanServer, layout = s.layout,
             tunneling = s.tunneling, afr = s.afr, afrFallback = s.afrFallback, passthrough = s.passthrough,
             externalPackage = s.externalPackage, statsId = s.statsId, seenMessage = s.seenMessage,
