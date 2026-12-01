@@ -89,7 +89,7 @@
     <string name="acc_from_phone_sub">Open this address on a phone or PC in the same Wi-Fi:</string>
     <string name="acc_from_phone_enable">Enable phone input</string>
     <string name="acc_delete_confirm">Delete account “%1$s”?</string>
-    <string name="acc_privacy_note">Your login data stays on this device only.</string>
+    <string name="acc_privacy_note">Your login data is only stored end-to-end encrypted: only your own devices can read it.</string>
     <string name="pin_enter">Enter PIN</string>
     <string name="pin_new">Choose a new PIN (min. 4 digits)</string>
     <string name="pin_wrong">Wrong PIN</string>
@@ -369,7 +369,7 @@
     <string name="cat_player_more_hint">Zapping, pause, audio, 50/60 Hz</string>
     <string name="cat_parental_hint">PIN, locks, kids</string>
     <string name="cat_data_hint">Refresh, languages, EPG, cache</string>
-    <string name="cat_sync_hint">Home network, GitHub, restore</string>
+    <string name="cat_sync_hint">Sync code, link devices, earlier states</string>
     <string name="cat_updates_hint">Check, install, error log</string>
     <string name="cat_advanced_hint">User agent, DNS, external player</string>
     <string name="set_font_weight">Font thickness</string>
@@ -457,4 +457,28 @@
     <string name="set_stats">Send anonymous usage statistics (helps the developer: number of users, versions, devices — no personal data)</string>
     <string name="blocked_text">This device was blocked by the developer.</string>
     <string name="privacy_text">Privacy: no ads, no tracking of what you watch. Accounts, favourites and history stay on your devices (encrypted when synced). Optional anonymous statistics send only a random id, app version, device type/model, Android version, app language, the number of errors and error details (message and technical trace, with passwords, logins and IP addresses removed) — they can be switched off below. The error log removes passwords and IP addresses.</string>
+    <!-- v1.10: cloud sync, set-up from the phone, linking devices -->
+    <string name="setup_phone_title">Set up from your phone</string>
+    <string name="setup_phone_hint">Scan with the phone camera and type your subscription there. Much easier than the remote; works with any internet connection.</string>
+    <string name="setup_phone_got">Received from your phone</string>
+    <string name="link_title">I already use FA IPTV on another device</string>
+    <string name="link_show_hint">On your other device open Settings → Sync → Link a new device and enter this code. Everything comes over by itself: servers, profiles, favourites, watch history and settings.</string>
+    <string name="link_waiting">Waiting for your other device…</string>
+    <string name="link_expired">The code has expired. A new one is shown.</string>
+    <string name="link_enter_code">Enter the sync code instead</string>
+    <string name="link_new_device">Link a new device</string>
+    <string name="link_new_device_hint">Enter the code shown on the new device</string>
+    <string name="link_sent">✓ Sent. The new device is getting everything now.</string>
+    <string name="link_bad_code">This code is not valid or has expired.</string>
+    <string name="link_done">✓ Linked: %1$s servers, %2$s profiles</string>
+    <string name="sync_code">Your sync code</string>
+    <string name="sync_code_hint">Your account across all devices: everything marked ☁ is kept the same on every device with this code, end-to-end encrypted (nobody else can read it, not even the server). Keep it safe: with it any device gets everything back.</string>
+    <string name="sync_cloud">Cloud sync (automatic)</string>
+    <string name="sync_join">Join another device\'s sync code</string>
+    <string name="sync_join_hint">This device takes the other code. Nothing is lost: the data of both is merged.</string>
+    <string name="sync_mark_on">Synced to all your devices</string>
+    <string name="sync_mark_off">This device only</string>
+    <string name="sync_legend">☁ synced to all your devices  ·  ▢ this device only</string>
+    <string name="sync_advanced">Advanced: own GitHub repository</string>
+    <string name="acc_synced_note">☁ This server is saved in your sync and appears on all your devices.</string>
 </resources>

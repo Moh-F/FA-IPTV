@@ -5,6 +5,7 @@
 //         → answer: {message, minBuild, flags, blocked}   (what the app should do)
 //         POST /v1/report {app, id, ver, build, kind, model, android, reports: [{t, l, tag, m, st, ctx}]}
 //         → error details (already redacted on the device), grouped per distinct error
+//         /v1/vault/:id, /v1/relay/:id, /p   FA IPTV cloud sync and phone set-up (sync.js, end-to-end encrypted)
 // Admin:  GET  /          dashboard (password, cookie for 30 days)
 //         GET  /api/overview · /api/apps · /api/stats?app= · /api/devices?app=&q= · /api/device?app=&id= · /api/audit
 //         GET|POST /api/config?app= · POST /api/block · POST /api/note
@@ -17,6 +18,7 @@
 // Optional secrets: NTFY_TOPIC (push to phone), GITHUB_TOKEN (read-only, higher GitHub rate limit).
 
 import { PAGE } from "./page.js";
+import { syncRoute, syncCleanup, CORS } from "./sync.js";
 
 const APP_RX = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const ID_RX = /^[A-Za-z0-9_-]{8,64}$/;
@@ -428,6 +430,7 @@ async function hourly(env) {
     env.DB.prepare("DELETE FROM throttle WHERE until < ?").bind(now),
     env.DB.prepare("DELETE FROM audit WHERE t < ?").bind(now - 180 * DAY),
   ]);
+  await syncCleanup(env).catch(() => {});
   await setMeta(env, "cron", { alerts: ov.alerts.length, fresh: fresh.length, pushed, ghErr });
 }
 
@@ -443,7 +446,13 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
-    if (req.method === "OPTIONS") return new Response(null, { status: 204 });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: p.startsWith("/v1/") ? CORS : {} });
+
+    // FA IPTV cloud sync + phone set-up (end-to-end encrypted, see sync.js)
+    if (p === "/p" || p === "/p/" || p.startsWith("/v1/vault/") || p.startsWith("/v1/relay/")) {
+      const r = await syncRoute(req, env, url);
+      if (r) return r;
+    }
 
     if (p === "/v1/ping" && req.method === "POST") return ping(req, env);
     if (p === "/v1/report" && req.method === "POST") return report(req, env);

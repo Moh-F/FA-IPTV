@@ -88,7 +88,7 @@
     <string name="acc_from_phone_sub">Öffne diese Adresse am Handy oder PC im selben WLAN:</string>
     <string name="acc_from_phone_enable">Eingabe per Handy aktivieren</string>
     <string name="acc_delete_confirm">Konto „%1$s“ löschen?</string>
-    <string name="acc_privacy_note">Deine Zugangsdaten bleiben nur auf diesem Gerät.</string>
+    <string name="acc_privacy_note">Deine Zugangsdaten werden nur Ende-zu-Ende verschlüsselt gespeichert: nur deine eigenen Geräte können sie lesen.</string>
     <string name="pin_enter">PIN eingeben</string>
     <string name="pin_new">Neue PIN wählen (mind. 4 Ziffern)</string>
     <string name="pin_wrong">Falsche PIN</string>
@@ -368,7 +368,7 @@
     <string name="cat_player_more_hint">Umschalten, Pause, Ton, 50/60 Hz</string>
     <string name="cat_parental_hint">PIN, Sperren, Kinder</string>
     <string name="cat_data_hint">Aktualisierung, Sprachen, EPG, Cache</string>
-    <string name="cat_sync_hint">Heimnetz, GitHub, Wiederherstellung</string>
+    <string name="cat_sync_hint">Sync-Code, Geräte verbinden, frühere Stände</string>
     <string name="cat_updates_hint">Prüfen, Installieren, Fehlerlog</string>
     <string name="cat_advanced_hint">User-Agent, DNS, externer Player</string>
     <string name="set_font_weight">Schriftstärke</string>
@@ -456,4 +456,28 @@
     <string name="set_stats">Anonyme Nutzungsstatistik senden (hilft dem Entwickler: Nutzerzahl, Versionen, Geräte – keine persönlichen Daten)</string>
     <string name="blocked_text">Dieses Gerät wurde vom Entwickler gesperrt.</string>
     <string name="privacy_text">Datenschutz: keine Werbung, kein Tracking dessen, was du schaust. Konten, Favoriten und Verlauf bleiben auf deinen Geräten (verschlüsselt beim Synchronisieren). Die optionale anonyme Statistik sendet nur eine Zufalls-ID, App-Version, Gerätetyp/-modell, Android-Version, App-Sprache, die Anzahl der Fehler und Fehlerdetails (Meldung und technischer Verlauf, ohne Passwörter, Logins und IP-Adressen) – unten abschaltbar. Das Fehlerprotokoll entfernt Passwörter und IP-Adressen.</string>
+    <!-- v1.10: cloud sync, set-up from the phone, linking devices -->
+    <string name="setup_phone_title">Mit dem Handy einrichten</string>
+    <string name="setup_phone_hint">Mit der Handykamera scannen und das Abo dort eintippen. Viel einfacher als mit der Fernbedienung; klappt mit jedem Internet.</string>
+    <string name="setup_phone_got">Vom Handy empfangen</string>
+    <string name="link_title">Ich nutze FA IPTV schon auf einem anderen Gerät</string>
+    <string name="link_show_hint">Auf dem anderen Gerät Einstellungen → Synchronisierung → Neues Gerät verbinden öffnen und diesen Code eingeben. Alles kommt von selbst: Server, Profile, Favoriten, Verlauf und Einstellungen.</string>
+    <string name="link_waiting">Warte auf dein anderes Gerät…</string>
+    <string name="link_expired">Der Code ist abgelaufen, ein neuer wird angezeigt.</string>
+    <string name="link_enter_code">Stattdessen Sync-Code eingeben</string>
+    <string name="link_new_device">Neues Gerät verbinden</string>
+    <string name="link_new_device_hint">Code eingeben, den das neue Gerät zeigt</string>
+    <string name="link_sent">✓ Gesendet. Das neue Gerät holt sich jetzt alles.</string>
+    <string name="link_bad_code">Dieser Code ist ungültig oder abgelaufen.</string>
+    <string name="link_done">✓ Verbunden: %1$s Server, %2$s Profile</string>
+    <string name="sync_code">Dein Sync-Code</string>
+    <string name="sync_code_hint">Dein Konto auf allen Geräten: alles mit ☁ bleibt auf jedem Gerät mit diesem Code gleich, Ende-zu-Ende verschlüsselt (niemand sonst kann es lesen, auch nicht der Server). Gut aufbewahren: damit bekommt jedes Gerät alles zurück.</string>
+    <string name="sync_cloud">Cloud-Synchronisierung (automatisch)</string>
+    <string name="sync_join">Sync-Code eines anderen Geräts verwenden</string>
+    <string name="sync_join_hint">Dieses Gerät übernimmt den anderen Code. Nichts geht verloren: die Daten beider werden zusammengeführt.</string>
+    <string name="sync_mark_on">Wird auf all deine Geräte übertragen</string>
+    <string name="sync_mark_off">Nur dieses Gerät</string>
+    <string name="sync_legend">☁ auf allen Geräten gleich  ·  ▢ nur dieses Gerät</string>
+    <string name="sync_advanced">Erweitert: eigenes GitHub-Repository</string>
+    <string name="acc_synced_note">☁ Dieser Server wird synchronisiert und erscheint auf all deinen Geräten.</string>
 </resources>

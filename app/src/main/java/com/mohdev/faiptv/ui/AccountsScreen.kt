@@ -29,6 +29,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -43,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +68,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mohdev.faiptv.R
 import com.mohdev.faiptv.core.AppLog
+import com.mohdev.faiptv.core.Cloud
+import com.mohdev.faiptv.core.Sync
 import com.mohdev.faiptv.core.LanServer
 import com.mohdev.faiptv.core.Prefs
 import com.mohdev.faiptv.data.Account
@@ -80,30 +85,147 @@ import java.util.UUID
 
 @Composable
 fun WelcomeScreen() {
-    Box(
+    var restore by remember { mutableStateOf(false) }
+    var link by remember { mutableStateOf(false) }
+    androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Brand.Navy, Brand.Navy2))),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            Modifier.widthIn(max = 520.dp).systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Image(painterResource(R.drawable.app_logo), null, Modifier.size(120.dp).clip(RoundedCornerShape(28.dp)))
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.acc_welcome), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.acc_welcome_sub), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(28.dp))
-            AddButtons()
-            Spacer(Modifier.height(12.dp))
-            var restore by remember { mutableStateOf(false) }
-            OutlinedButton(onClick = { restore = true }, Modifier.widthIn(max = 380.dp).fillMaxWidth().height(52.dp)) {
-                Icon(Icons.Default.CloudDownload, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.restore_title))
+        val wide = maxWidth >= 840.dp
+        val main: @Composable () -> Unit = {
+            Column(Modifier.widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.app_logo), null, Modifier.size(if (wide) 104.dp else 120.dp).clip(RoundedCornerShape(26.dp)))
+                Spacer(Modifier.height(18.dp))
+                Text(stringResource(R.string.acc_welcome), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.acc_welcome_sub), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(24.dp))
+                AddButtons()
+                Spacer(Modifier.height(10.dp))
+                if (Cloud.available) OutlinedButton(onClick = { link = true }, Modifier.widthIn(max = 380.dp).fillMaxWidth().height(52.dp)) {
+                    Icon(Icons.Default.Devices, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.link_title), maxLines = 2, textAlign = TextAlign.Center)
+                }
+                TextButton(onClick = { restore = true }) {
+                    Icon(Icons.Default.CloudDownload, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.restore_title) + " (GitHub)")
+                }
+                if (Prefs.profiles.size > 1) TextButton(onClick = { Nav.pickProfile = true }) { Text(stringResource(R.string.profile_switch)) }
+                Text(stringResource(R.string.acc_privacy_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
             }
-            if (Prefs.profiles.size > 1) TextButton(onClick = { Nav.pickProfile = true }) { Text(stringResource(R.string.profile_switch)) }
-            if (restore) RestoreDialog { restore = false }
-            Spacer(Modifier.height(24.dp))
-            PhoneInputHint()
+        }
+        if (wide) {
+            Row(
+                Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 40.dp, vertical = 24.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(48.dp),
+            ) {
+                main()
+                PhoneSetupCard(Modifier.widthIn(max = 380.dp))
+            }
+        } else {
+            Column(
+                Modifier.widthIn(max = 520.dp).systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                main()
+                Spacer(Modifier.height(24.dp))
+                PhoneSetupCard(Modifier.fillMaxWidth())
+            }
+        }
+    }
+    if (restore) RestoreDialog { restore = false }
+    if (link) LinkDeviceDialog { link = false }
+}
+
+/**
+ * "Set up from your phone": QR → the phone page → typed there, encrypted there, arrives here through the app's
+ * server (any internet, not only the same Wi-Fi). Without the server the home-network page is offered instead.
+ */
+@Composable
+fun PhoneSetupCard(modifier: Modifier = Modifier) {
+    if (!Cloud.available) { PhoneInputHint(); return }
+    val scope = rememberCoroutineScope()
+    val lang = com.mohdev.faiptv.core.Locales.current().ifBlank { java.util.Locale.getDefault().language }
+    var ses by remember { mutableStateOf(Cloud.phoneSession(lang)) }
+    var got by remember { mutableStateOf(false) }
+    val gotText = stringResource(R.string.setup_phone_got)
+    LaunchedEffect(ses) {
+        val o = Cloud.wait(ses.id, ses.key, System.currentTimeMillis() + 15 * 60_000L)
+        if (o != null) { got = true; Nav.toast = "✓ $gotText"; fromPhone(o, scope) }
+        ses = Cloud.phoneSession(lang)   // ready for the next one (also when the time is up)
+    }
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.PhoneAndroid, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.setup_phone_title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+        }
+        QrCode(ses.url, Modifier.padding(top = 14.dp).size(230.dp))
+        Text(stringResource(R.string.setup_phone_hint), fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+        if (got) Text("✓ $gotText", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+/** What the phone page sent: {t: "xtream" | "m3u" | "sync", …} */
+private fun fromPhone(o: org.json.JSONObject, scope: kotlinx.coroutines.CoroutineScope) {
+    fun f(k: String) = o.optString(k).trim()
+    when (o.optString("t")) {
+        "xtream" -> Nav.push(Route.AccountEdit(null, AccountType.XTREAM, Account(UUID.randomUUID().toString(), f("name"), AccountType.XTREAM, server = f("server"), username = f("user"), password = o.optString("pass"))))
+        "m3u" -> Nav.push(Route.AccountEdit(null, AccountType.M3U, Account(UUID.randomUUID().toString(), f("name"), AccountType.M3U, m3uUrl = f("url"), epgUrl = f("epg"))))
+        "sync" -> scope.launch { linkWith(f("code")) }
+    }
+}
+
+/** Takes a sync code; everything of the other devices comes over (the welcome screen moves on by itself). */
+private suspend fun linkWith(code: String) {
+    Nav.toast = "…"
+    val e = Sync.link(code)
+    Nav.toast = if (e == null) "✓ ${Prefs.accounts.size} · ${Prefs.profiles.size}" else e
+}
+
+/** New device: shows a short code that the other device enters (Settings → Sync → Link a new device). */
+@Composable
+fun LinkDeviceDialog(onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf(Cloud.newLinkCode()) }
+    var expired by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf<String?>(null) }
+    val ctx = LocalContext.current
+    fun take(c: String) {
+        busy = true; err = null
+        scope.launch {
+            val e = Sync.link(c)
+            busy = false
+            if (e == null) { Nav.toast = ctx.getString(R.string.link_done, Prefs.accounts.size, Prefs.profiles.size); onDismiss() } else err = e
+        }
+    }
+    LaunchedEffect(code, typing) {
+        if (typing) return@LaunchedEffect
+        val ids = Cloud.linkIds(code)
+        val o = Cloud.wait(ids.id, ids.key, System.currentTimeMillis() + 15 * 60_000L, everyMs = 2000)
+        if (o == null) { expired = true; code = Cloud.newLinkCode(); return@LaunchedEffect }
+        o.optString("code").takeIf { it.isNotBlank() }?.let { take(it) }
+    }
+    if (typing) {
+        TextInputDialog(stringResource(R.string.sync_code), "", onDismiss = { typing = false }) { v -> if (v.isNotBlank()) take(v) }
+        return
+    }
+    FitDialog(
+        onDismiss = { if (!busy) onDismiss() }, title = stringResource(R.string.link_title), maxWidth = 640.dp,
+        buttons = {
+            TextButton(onClick = { typing = true }, enabled = !busy) { Text(stringResource(R.string.link_enter_code)) }
+            TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.action_cancel)) }
+        },
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.link_show_hint), fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(code, fontSize = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp, color = MaterialTheme.colorScheme.primary, style = tabular)
+            if (busy) CircularProgressIndicator(Modifier.size(28.dp))
+            else Text(stringResource(if (expired) R.string.link_expired else R.string.link_waiting), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
         }
     }
 }
@@ -198,18 +320,19 @@ fun AccountsScreen() {
 }
 
 @Composable
-fun AccountEditScreen(existing: Account?, type0: AccountType) {
+fun AccountEditScreen(existing: Account?, type0: AccountType, prefill: Account? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val src = existing ?: prefill
     var type by rememberSaveable { mutableStateOf(type0) }
-    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
-    var server by rememberSaveable { mutableStateOf(existing?.server ?: "") }
-    var user by rememberSaveable { mutableStateOf(existing?.username ?: "") }
-    var pass by rememberSaveable { mutableStateOf(existing?.password ?: "") }
-    var url by rememberSaveable { mutableStateOf(existing?.m3uUrl?.takeUnless { it.startsWith("file:") } ?: "") }
-    var file by rememberSaveable { mutableStateOf(existing?.m3uUrl?.takeIf { it.startsWith("file:") } ?: "") }
-    var epg by rememberSaveable { mutableStateOf(existing?.epgUrl ?: "") }
-    var ua by rememberSaveable { mutableStateOf(existing?.userAgent ?: "") }
+    var name by rememberSaveable { mutableStateOf(src?.name ?: "") }
+    var server by rememberSaveable { mutableStateOf(src?.server ?: "") }
+    var user by rememberSaveable { mutableStateOf(src?.username ?: "") }
+    var pass by rememberSaveable { mutableStateOf(src?.password ?: "") }
+    var url by rememberSaveable { mutableStateOf(src?.m3uUrl?.takeUnless { it.startsWith("file:") } ?: "") }
+    var file by rememberSaveable { mutableStateOf(src?.m3uUrl?.takeIf { it.startsWith("file:") } ?: "") }
+    var epg by rememberSaveable { mutableStateOf(src?.epgUrl ?: "") }
+    var ua by rememberSaveable { mutableStateOf(src?.userAgent ?: "") }
     var showPass by remember { mutableStateOf(false) }
     var shared by rememberSaveable { mutableStateOf(existing != null && existing.owner.isBlank()) }
     var busy by remember { mutableStateOf(false) }
@@ -295,6 +418,10 @@ fun AccountEditScreen(existing: Account?, type0: AccountType) {
         }
     }
 
+    // typed on the phone: sign in right away (once)
+    var auto by rememberSaveable { mutableStateOf(prefill != null) }
+    LaunchedEffect(Unit) { if (auto) { auto = false; save() } }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { Nav.pop() }, tip = stringResource(R.string.action_back)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
@@ -365,6 +492,7 @@ fun AccountEditScreen(existing: Account?, type0: AccountType) {
                 }
             }
             Text(stringResource(R.string.acc_privacy_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (Sync.cloudOn) Text(stringResource(R.string.acc_synced_note), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
             PhoneInputHint()
         }
     }

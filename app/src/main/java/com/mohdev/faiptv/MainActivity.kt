@@ -53,6 +53,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.mohdev.faiptv.core.Sync.onForeground()
         UiEnv.foreground = true
     }
 

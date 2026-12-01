@@ -202,10 +202,12 @@
     var topic = 'general';
 
     function onOff(v) { return v ? t('on') : t('player_off'); }
-    function toggle(key, label, hint, after) { return { label: label, hint: hint, sw: function () { return !!Store.s[key]; }, ok: function () { var o = {}; o[key] = !Store.s[key]; Store.update(o); if (after) after(); } }; }
+    /** ☁ = the same on all devices of this sync code, ▢ = this TV only */
+    function mark(key) { return FA.Sync && FA.Sync.SHARED[key] ? 'on' : 'off'; }
+    function toggle(key, label, hint, after) { return { label: label, hint: hint, sync: mark(key), sw: function () { return !!Store.s[key]; }, ok: function () { var o = {}; o[key] = !Store.s[key]; Store.update(o); if (after) after(); } }; }
     function choice(key, label, options, after) {
       return {
-        label: label,
+        label: label, sync: mark(key),
         value: function () { var c = options.filter(function (o) { return o[0] === Store.s[key]; })[0]; return c ? c[1] : String(Store.s[key]); },
         ok: function () { UI.choose(label, options, Store.s[key], function (v) { var o = {}; o[key] = v; Store.update(o); if (after) after(v); draw(); }); }
       };
@@ -216,10 +218,13 @@
     function action(label, fn, value, hint) { return { label: label, ok: fn, value: value, hint: hint }; }
     /** Text setting; secret ones never show their value (only that one is set). */
     function text(key, label, secret, clean) {
-      return action(label, function () {
+      var r = action(label, function () {
         UI.prompt({ title: label, value: secret ? '' : Store.s[key], ltr: true, password: secret && key !== 'osApiKey', onOk: function (v) { var o = {}; v = U.trim(v); o[key] = clean ? clean(v) : v; Store.update(o); draw(); } });
       }, function () { var v = Store.s[key]; return !v ? '—' : secret ? '••••' : v; });
+      r.sync = mark(key);
+      return r;
     }
+    function local(r) { r.sync = 'off'; return r; }
 
     var TOPICS = [
       { id: 'general', icon: 'settings', title: 'set_general', hint: 'cat_general_hint' },
@@ -237,7 +242,7 @@
       var a = Store.active();
       switch (id) {
         case 'general': return [
-          action(t('set_language'), function () { S.pickLanguage(function () { FA.Theme.apply(); S.current.reload(); }); }, function () { return { '': t('lang_system'), ar: 'العربية', en: 'English', de: 'Deutsch' }[Store.s.lang]; }),
+          local(action(t('set_language'), function () { S.pickLanguage(function () { FA.Theme.apply(); S.current.reload(); }); }, function () { return { '': t('lang_system'), ar: 'العربية', en: 'English', de: 'Deutsch' }[Store.s.lang]; })),
           choice('theme', t('set_theme'), [['dark', t('theme_dark')], ['light', t('theme_light')], ['sun', t('theme_sun')]]),
           Store.s.theme === 'sun' ? placeRow() : null,
           choice('palette', t('set_palette'), FA.Theme.palettes.map(function (p) { return [p, t('palette_' + p)]; })),
@@ -346,38 +351,62 @@
       return [];
     }
 
-    /** GitHub sync with the phone app: pass phrase, repository, token, sync now, restore key, earlier states. */
+    /**
+     * Sync: the sync code (= the account on all devices), linking a new device, cloud on/off, sync now,
+     * earlier saved states; the own GitHub repository stays as an advanced option.
+     */
     function syncRows() {
-      var Sync = FA.Sync;
-      var rows = [
-        { label: t('sync_hint'), hint: t('sync_tv_note'), ok: function () { } },
-        action(t('sync_pass'), function () {
-          UI.guarded(true, function () {
-            UI.prompt({ title: t('sync_pass'), msg: t('sync_pass_hint'), value: '', ltr: true, password: true, onOk: function (v) {
-              v = U.trim(v);
-              if (v && v.length < 8) { UI.alert(t('sync_pass'), t('sync_pass_hint')); return; }
-              Store.update({ syncPass: v }); if (Sync.enabled()) Sync.start(); draw();
-            } });
-          });
-        }, function () { return Store.s.syncPass ? '••••••••' : t('sync_off'); }),
-        text('ghRepo', t('sync_gh_repo'), false, Sync.repoName),
-        text('ghToken', t('sync_gh_token'), true, function (v) { return v.replace(/\s/g, ''); })
-      ];
-      if (Sync.configured()) {
-        rows.push(action(t('sync_now'), function () {
-          Sync.now(true).then(function (ok) { draw(); UI.toast(ok ? '✓ ' + t('sync_now') : Sync.status); });
-          draw();
-        }, function () {
-          if (Sync.running) return '…';
-          if (Sync.status) return Sync.status;
-          return Sync.lastSync ? t('sync_last', U.dayLabel(Sync.lastSync) + ' ' + U.hhmm(Sync.lastSync, Store.s.clock24)) : '—';
-        }));
-        rows.push(action(t('backup_title'), backups, function () { return t('backup_hint'); }));
-        rows.push(action(t('restore_key'), function () {
-          UI.guarded(true, function () { UI.alert(t('restore_key'), t('restore_key_hint') + '\n\n' + Sync.restoreKey()); });
-        }, function () { return t('restore_key_short'); }));
+      var Sync = FA.Sync, Cloud = FA.Cloud;
+      function when() {
+        if (Sync.running) return '…';
+        if (Sync.status) return Sync.status;
+        return Sync.lastSync ? t('sync_last', U.dayLabel(Sync.lastSync) + ' ' + U.hhmm(Sync.lastSync, Store.s.clock24)) : '—';
       }
-      rows.push(action(t('restore_title'), function () { S.restoreDialog(); }));
+      var rows = [];
+      if (Cloud && Cloud.available()) {
+        rows.push(local(action('☁ ' + t('sync_code'), function () {
+          UI.guarded(true, function () {
+            var code = Store.s.syncPass;
+            var box = h('div', { style: { textAlign: 'center' } }, h('div.sync-code', { text: code || '—', dir: 'ltr' }), code ? Cloud.qr(code, 300) : null);
+            UI.dialog({ title: '☁ ' + t('sync_code'), msg: t('sync_code_hint'), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
+          });
+        }, function () { return Store.s.syncPass ? (Cloud.isSyncCode(Store.s.syncPass) ? Store.s.syncPass.slice(0, 4) + '-••••' : '••••••••') : t('sync_off'); })));
+        rows.push(local(toggle('syncCloud', t('sync_cloud'), null, function () { if (Sync.cloudOn()) { Sync.start(); Sync.now(true).then(draw); } })));
+        rows.push(local(action(t('link_new_device'), function () {
+          UI.prompt({ title: t('link_new_device'), msg: t('link_new_device_hint'), value: '', ltr: true, placeholder: 'XXXX-XXXX', onOk: function (v) {
+            UI.toast('…', 30000);
+            Sync.sendLink(v).then(function (err) { if (err) UI.alert(t('link_new_device'), err); else UI.toast(t('link_sent')); });
+          } });
+        }, null, t('link_new_device_hint'))));
+        rows.push(local(action(t('sync_join'), function () {
+          UI.guarded(true, function () {
+            UI.prompt({ title: t('sync_join'), msg: t('sync_join_hint'), value: '', ltr: true, placeholder: 'XXXX-XXXX-XXXX-XXXX', onOk: function (v) { S.linkWith(v).then(draw); } });
+          });
+        })));
+      }
+      rows.push(action(t('sync_now'), function () {
+        Sync.now(true).then(function (ok) { draw(); UI.toast(ok ? '✓ ' + t('sync_now') : Sync.status || t('sync_off')); });
+        draw();
+      }, when));
+      if (Sync.cloudOn() || Sync.configured()) rows.push(action(t('backup_title'), backups, function () { return t('backup_hint'); }));
+      rows.push({ label: t('sync_advanced'), hint: t('sync_tv_note'), ok: function () { } });
+      rows.push(local(action(t('sync_pass'), function () {
+        UI.guarded(true, function () {
+          UI.prompt({ title: t('sync_pass'), msg: t('sync_pass_hint'), value: '', ltr: true, password: true, onOk: function (v) {
+            v = Cloud ? Cloud.normCode(v) : U.trim(v);
+            if (v && v.length < 8) { UI.alert(t('sync_pass'), t('sync_pass_hint')); return; }
+            Store.update({ syncPass: v }); if (Sync.enabled()) Sync.start(); draw();
+          } });
+        });
+      }, function () { return Store.s.syncPass ? '••••••••' : t('sync_off'); })));
+      rows.push(text('ghRepo', t('sync_gh_repo'), false, Sync.repoName));
+      rows.push(text('ghToken', t('sync_gh_token'), true, function (v) { return v.replace(/\s/g, ''); }));
+      if (Sync.configured()) {
+        rows.push(local(action(t('restore_key'), function () {
+          UI.guarded(true, function () { UI.alert(t('restore_key'), t('restore_key_hint') + '\n\n' + Sync.restoreKey()); });
+        }, function () { return t('restore_key_short'); })));
+      }
+      rows.push(action(t('restore_title') + ' (GitHub)', function () { S.restoreDialog(); }));
       return rows;
     }
     function backups() {
@@ -387,7 +416,7 @@
         UI.menu({
           title: t('backup_title'),
           items: [{ label: t('backup_explain'), disabled: true }].concat(list.map(function (b) {
-            var when = U.fmtDate(b.at, 'day') + '  ' + U.hhmm(b.at, Store.s.clock24);
+            var when = (b.cloud ? '☁ ' : 'GitHub · ') + U.fmtDate(b.at, 'day') + '  ' + U.hhmm(b.at, Store.s.clock24);
             return { label: when, ok: function () {
               UI.confirm(t('backup_title'), t('backup_confirm', when), t('restore_go'), function () {
                 UI.toast(t('sync_working'), 60000);
@@ -463,10 +492,12 @@
       var keepIdx = bodyGroup.cur ? U.$$('.f', bodyEl).indexOf(bodyGroup.cur) : -1;
       U.clear(bodyEl);
       U.$$('.set-topic', topicsEl).forEach(function (r) { r.classList.toggle('sel', r._topic === topic); });
-      rowsFor(topic).forEach(function (r) {
-        if (!r) return;
+      var rows = rowsFor(topic).filter(function (r) { return !!r; });
+      if (topic !== 'sync' && rows.some(function (r) { return r.sync; })) bodyEl.appendChild(h('div.set-legend', { text: t('sync_legend') }));
+      rows.forEach(function (r) {
         var val = r.value ? r.value() : null;
-        var row = h('div.set-row.f', h('div.lbl', h('div', { text: r.label, dir: 'auto' }), r.hint ? h('div.hint', { text: r.hint }) : null),
+        var sm = r.sync && topic !== 'sync' ? h('span.sync-mark.' + r.sync, { text: r.sync === 'on' ? '☁' : '▢', title: t(r.sync === 'on' ? 'sync_mark_on' : 'sync_mark_off') }) : null;
+        var row = h('div.set-row.f', sm, h('div.lbl', h('div', { text: r.label, dir: 'auto' }), r.hint ? h('div.hint', { text: r.hint }) : null),
           r.sw ? h('div.switch' + (r.sw() ? '.on' : '')) : (val != null ? h('div.val.nowrap', { text: val, dir: 'auto' }) : null));
         row._ok = function () { r.ok(); if (r.sw) draw(); };
         bodyEl.appendChild(row);

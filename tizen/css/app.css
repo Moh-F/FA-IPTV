@@ -396,3 +396,20 @@ body.fwd-wide { letter-spacing: .06em; }
 .st-line .k { -webkit-flex: 1 1 auto; flex: 1 1 auto; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-line .v { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 0 0 0 30px; }
 [dir=rtl] .st-line .v { padding: 0 30px 0 0; }
+/* welcome: set-up on the left, phone QR on the right */
+.welcome { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; -webkit-justify-content: center; justify-content: center; padding: 0 80px; }
+.welcome-main { -webkit-flex: 1 1 auto; flex: 1 1 auto; max-width: 1060px; text-align: center; }
+.welcome-main h1 { margin: 0 0 10px; }
+.phone-card { -webkit-flex: 0 0 520px; flex: 0 0 520px; margin: 40px 0 0 60px; padding: 28px 30px; border-radius: 28px; text-align: center; }
+[dir=rtl] .phone-card { margin: 40px 60px 0 0; }
+.phone-card .t { font-size: 32px; font-weight: 700; margin-bottom: 18px; }
+.phone-card p { margin: 18px 0 6px; line-height: 1.4; }
+.qr-box { min-height: 360px; }
+canvas.qr { display: block; margin: 0 auto; border-radius: 12px; }
+.link-code { font-size: 96px; font-weight: 700; letter-spacing: 10px; margin: 20px 0 16px; font-family: 'Roboto Mono', 'Courier New', monospace; }
+.sync-code { font-size: 54px; font-weight: 700; letter-spacing: 4px; margin: 14px 0; font-family: 'Roboto Mono', 'Courier New', monospace; }
+.sync-note { font-weight: 600; margin-top: 10px; }
+/* settings: which ones are the same on all devices (☁) and which stay on this TV (▢) */
+.set-row .sync-mark { display: inline-block; min-width: 40px; margin: 0 14px 0 0; font-size: 32px; font-weight: 700; text-align: center; }
+[dir=rtl] .set-row .sync-mark { margin: 0 0 0 14px; }
+.set-legend { font-size: 22px; margin: 0 0 12px; padding: 0 26px; }

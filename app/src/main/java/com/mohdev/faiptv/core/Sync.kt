@@ -28,10 +28,13 @@ import org.json.JSONObject
 data class Peer(val name: String, val host: String, val port: Int)
 
 /**
- * Keeps profiles, favourites lists, order/names, history and accounts the same on all devices:
+ * Keeps profiles, favourites lists, order/names, history, resume points, accounts and the shared settings the same
+ * on all devices of one sync code (like an account, without e-mail or password):
+ * - cloud (default): the app's own server keeps the encrypted document + one saved state per day (Cloud.kt)
  * - home network: devices find each other (mDNS) and exchange the encrypted document directly
- * - GitHub: the encrypted document is stored in a private repository of the user
- * Everything is end-to-end encrypted with the user's sync pass phrase.
+ * - GitHub (optional): the encrypted document is stored in a private repository of the user
+ * Everything is end-to-end encrypted with the sync code; merging is last-writer-wins per item (SyncMerge), so
+ * nothing of either side is lost.
  */
 object Sync {
     private const val TYPE = "_faiptv._tcp."
@@ -56,10 +59,20 @@ object Sync {
         private set
 
     val enabled get() = Prefs.s.syncPass.length >= 8
+    /** remote switch "cloudSync" in the dashboard can pause it for everybody */
+    val cloudOn get() = enabled && Prefs.s.syncCloud && Cloud.available && Telemetry.flag("cloudSync")
 
     fun init(ctx: Context) {
         app = ctx.applicationContext
         Prefs.onChange = { schedule() }
+        // every installation gets its own sync code right away: the cloud copy exists from the first server on
+        if (Prefs.s.syncPass.isBlank() && Cloud.available) Prefs.update { it.copy(syncPass = Cloud.newCode()) }
+    }
+
+    /** The app came back to the front: fetch what the other devices changed meanwhile. */
+    fun onForeground() {
+        if (!started || !cloudOn) return
+        scope.launch { delay(1500); syncNow() }
     }
 
     fun localDoc() = Prefs.data.let { SyncDoc(1, it.accounts, it.profiles, it.pdata, it.tomb, System.currentTimeMillis(), Prefs.sharedSettingsJson(), it.settingsAt) }
@@ -77,13 +90,22 @@ object Sync {
         }
     }
 
-    /** One saved state in the cloud: every upload to GitHub is a commit, so the history is the backup. */
-    data class Backup(val sha: String, val at: Long)
+    /** One saved state: a day in the cloud (sha = "yyyy-MM-dd"), or a GitHub commit (every upload is one). */
+    data class Backup(val sha: String, val at: Long, val cloud: Boolean = false)
 
-    /** Saved states of the last weeks, newest first, at most one per day (the last of that day). */
+    /** Saved states of the last weeks from the cloud and GitHub, newest first. One failing source does not hide the other. */
     suspend fun backups(): List<Backup> = withContext(Dispatchers.IO) {
+        val gh = Prefs.s.ghRepo.isNotBlank() && Prefs.s.ghToken.isNotBlank()
+        var fail: Throwable? = null
+        val cloud = if (cloudOn) runCatching { Cloud.days(Cloud.vaultId(Prefs.s.syncPass)).map { (d, at) -> Backup(d, at, cloud = true) } }.getOrElse { fail = it; emptyList() } else emptyList()
+        val git = if (gh) runCatching { githubBackups() }.getOrElse { fail = it; emptyList() } else emptyList()
+        if (cloud.isEmpty() && git.isEmpty()) fail?.let { throw it }
+        (cloud + git).sortedByDescending { it.at }
+    }
+
+    private fun githubBackups(): List<Backup> {
         val url = "https://api.github.com/repos/${repoName()}/commits?path=$GH_PATH&per_page=100"
-        Net.client.newCall(ghUrl(url).get().build()).execute().use { r ->
+        return Net.client.newCall(ghUrl(url).get().build()).execute().use { r ->
             if (!r.isSuccessful) throw IllegalStateException(if (r.code == 404 || r.code == 403) diagnose() else "HTTP ${r.code}")
             val arr = org.json.JSONArray(r.body!!.string())
             val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
@@ -93,7 +115,7 @@ object Sync {
                 runCatching { Backup(o.getString("sha"), fmt.parse(d)!!.time) }.getOrNull()
             }
             val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
-            all.sortedByDescending { it.at }.distinctBy { day.format(java.util.Date(it.at)) }
+            return all.sortedByDescending { it.at }.distinctBy { day.format(java.util.Date(it.at)) }
         }
     }
 
@@ -103,7 +125,8 @@ object Sync {
      */
     suspend fun restoreBackup(b: Backup): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val old = Net.client.newCall(gh("$GH_PATH?ref=${b.sha}").get().build()).execute().use { r ->
+            val old = if (b.cloud) SyncCrypto.open(Base64.decode(Cloud.day(Cloud.vaultId(Prefs.s.syncPass), b.sha), Base64.DEFAULT), Prefs.s.syncPass)
+            else Net.client.newCall(gh("$GH_PATH?ref=${b.sha}").get().build()).execute().use { r ->
                 if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
                 val o = JSONObject(r.body!!.string())
                 SyncCrypto.open(Base64.decode(o.getString("content").replace("\n", ""), Base64.DEFAULT), Prefs.s.syncPass)
@@ -140,6 +163,29 @@ object Sync {
         return if (ok) null else status.ifBlank { "?" }
     }
 
+    /**
+     * This device takes a sync code (typed, from the phone, or sent by another device). The data of both sides is
+     * merged, nothing is lost. Returns an error text or null.
+     */
+    suspend fun link(code: String): String? {
+        val c = Cloud.normCode(code)
+        if (c.length < 8) return "✗"
+        Prefs.update { it.copy(syncPass = c, syncCloud = true) }
+        val ok = syncNow(manual = true)
+        start()
+        return if (ok) null else status.ifBlank { "?" }
+    }
+
+    /** The old device: send our sync code to the new device that shows [linkCode]. Returns an error text or null. */
+    suspend fun sendLink(linkCode: String): String? = withContext(Dispatchers.IO) {
+        val c = Cloud.normLink(linkCode)
+        if (c.isBlank() || !enabled) return@withContext "✗"
+        if (cloudOn) syncNow(manual = true)   // the newest state is in the cloud before the new device reads it
+        val ids = Cloud.linkIds(c)
+        val msg = JSONObject().put("t", "sync").put("code", Prefs.s.syncPass).toString()
+        runCatching { Cloud.relayPut(ids.id, Cloud.seal(msg, ids.key)) }.fold({ if (it in 200..299) null else "HTTP $it" }, { why(it) })
+    }
+
     fun restoreKey(): String = Base64.encodeToString("${Prefs.s.ghRepo}\n${Prefs.s.ghToken}\n${Prefs.s.syncPass}".toByteArray(), Base64.NO_WRAP or Base64.URL_SAFE)
 
     fun parseKey(key: String): Triple<String, String, String>? = runCatching {
@@ -174,7 +220,8 @@ object Sync {
         scope.launch {
             delay(3000)
             syncNow()
-            while (true) { delay(20 * 60_000L); syncNow() }
+            // other devices' changes: every 3 minutes with the cloud (one small request), otherwise every 20
+            while (true) { delay(if (cloudOn) 3 * 60_000L else 20 * 60_000L); syncNow() }
         }
     }
 
@@ -187,6 +234,7 @@ object Sync {
         if (!enabled) return false
         running = true
         var ok = false
+        val errs = ArrayList<String>()
         try {
             val pass = Prefs.s.syncPass
             if (Prefs.s.syncLan) {
@@ -195,18 +243,41 @@ object Sync {
                         .onFailure { AppLog.w("sync", "peer ${p.name}: ${why(it)}") }
                 }
             }
+            if (cloudOn) {
+                runCatching { syncCloud(pass) }.onSuccess { ok = true }
+                    .onFailure { AppLog.w("sync", "cloud: ${why(it)}"); errs += "☁ ${why(it)}" }
+            }
             // GitHub: at most every 10 minutes (each change is a commit), always when asked
             val ghDue = manual || System.currentTimeMillis() - lastGitHub > 10 * 60_000L
             if (ghDue && Prefs.s.ghRepo.isNotBlank() && Prefs.s.ghToken.isNotBlank()) {
                 lastGitHub = System.currentTimeMillis()
                 runCatching { syncGitHub(pass) }.onSuccess { ok = true }
-                    .onFailure { AppLog.w("sync", "github: ${why(it)}"); status = "GitHub: ${why(it)}" }
+                    .onFailure { AppLog.w("sync", "github: ${why(it)}"); errs += "GitHub: ${why(it)}" }
             }
-            if (ok) { lastSync = System.currentTimeMillis(); status = "" }
+            if (ok) lastSync = System.currentTimeMillis()
+            status = errs.joinToString(" · ")
         } finally {
             running = false
         }
         ok
+    }
+
+    /** Read, merge, write back only when something changed; another device in between = read and merge again. */
+    private suspend fun syncCloud(pass: String) {
+        val id = Cloud.vaultId(pass)
+        repeat(4) {
+            val v = Cloud.vaultGet(id)
+            val remote = v?.data?.takeIf { it.isNotBlank() }?.let { SyncCrypto.open(Base64.decode(it, Base64.DEFAULT), pass) }
+            if (remote == null && Prefs.pristine) return   // nothing of the user yet: nothing to keep
+            val merged = remote?.let { SyncMerge.merge(mine(), it) } ?: localDoc()
+            apply(merged)
+            if (remote != null && same(remote, merged)) return
+            if (Cloud.vaultPut(id, v?.rev ?: 0, Base64.encodeToString(SyncCrypto.seal(merged, pass), Base64.NO_WRAP))) {
+                AppLog.i("sync", "cloud updated")
+                return
+            }
+        }
+        throw IllegalStateException("busy, try again")
     }
 
     private suspend fun syncPeer(p: Peer, pass: String) {

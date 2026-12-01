@@ -36,7 +36,7 @@
         stats.requests++;
         if (xhr.status >= 200 && xhr.status < 300) resolve(opts.type ? xhr.response : xhr.responseText);
         else if (xhr.status === 0) reject(new HttpError(0, 'net'));
-        else reject(new HttpError(xhr.status));
+        else { var err = new HttpError(xhr.status); if (!opts.type) err.body = xhr.responseText; reject(err); }
       };
       xhr.onerror = function () { reject(new HttpError(0, 'net')); };
       xhr.ontimeout = function () { reject(new HttpError(0, 'timeout')); };

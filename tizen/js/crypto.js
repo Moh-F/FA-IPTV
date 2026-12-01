@@ -235,6 +235,7 @@
   var C = {};
   var cache = null;
   C.sha256 = sha256;
+  C.random = randomBytes;
   C.utf8 = utf8;
   C.pbkdf2 = function (pass, salt, it, len) { return pbkdf2(utf8(pass), utf8(salt), it, len); };
   /** Key from the sync pass phrase (cached: 60 000 rounds take a few seconds on a 2017 TV). */

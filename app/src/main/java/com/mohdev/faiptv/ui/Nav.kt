@@ -24,7 +24,8 @@ sealed interface Route {
     data class MovieDetail(val movie: Movie) : Route
     data class SeriesDetail(val series: Series) : Route
     data class Player(val req: PlayRequest) : Route
-    data class AccountEdit(val account: Account?, val type: AccountType) : Route
+    /** prefill: what was typed on the phone (signs in right away) */
+    data class AccountEdit(val account: Account?, val type: AccountType, val prefill: Account? = null) : Route
     data class Sub(val tab: Tab) : Route
     data class KidsAllowed(val profileId: String) : Route
     data class Guide(val group: String) : Route

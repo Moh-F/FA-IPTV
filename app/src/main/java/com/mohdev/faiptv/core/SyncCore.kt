@@ -111,17 +111,21 @@ object SyncCrypto {
         return out
     }
 
-    fun encrypt(plain: ByteArray, pass: String): ByteArray {
+    fun encrypt(plain: ByteArray, pass: String): ByteArray = encryptRaw(plain, key(pass))
+    fun decrypt(data: ByteArray, pass: String): ByteArray = decryptRaw(data, key(pass))
+
+    /** Same file layout with a ready 32-byte key (link codes, phone page). */
+    fun encryptRaw(plain: ByteArray, key: ByteArray): ByteArray {
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key(pass), "AES"), GCMParameterSpec(128, iv))
+        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
         return byteArrayOf(1) + iv + c.doFinal(plain)
     }
 
-    fun decrypt(data: ByteArray, pass: String): ByteArray {
+    fun decryptRaw(data: ByteArray, key: ByteArray): ByteArray {
         require(data.size > 13 && data[0].toInt() == 1) { "unknown format" }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(key(pass), "AES"), GCMParameterSpec(128, data, 1, 12))
+        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, data, 1, 12))
         return c.doFinal(data, 13, data.size - 13)
     }
 
