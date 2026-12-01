@@ -76,6 +76,7 @@ import com.mohdev.faiptv.R
 import com.mohdev.faiptv.core.AppLog
 import com.mohdev.faiptv.core.AppSettings
 import com.mohdev.faiptv.core.LanServer
+import com.mohdev.faiptv.core.SilentUpdate
 import com.mohdev.faiptv.core.Sync
 import androidx.compose.foundation.layout.size
 import com.mohdev.faiptv.core.Prefs
@@ -122,7 +123,7 @@ fun SettingsScreen() {
     val layouts = listOf("auto" to stringResource(R.string.layout_auto), "tv" to stringResource(R.string.layout_tv), "phone" to stringResource(R.string.layout_phone))
     val players = listOf("internal" to stringResource(R.string.player_internal), "external" to stringResource(R.string.player_external), "ask" to stringResource(R.string.player_ask))
     val buffers = listOf("small" to stringResource(R.string.buffer_small), "normal" to stringResource(R.string.buffer_normal), "large" to stringResource(R.string.buffer_large))
-    val updModes = listOf("ask" to stringResource(R.string.update_ask), "auto" to stringResource(R.string.update_auto))
+    val updModes = listOf("silent" to stringResource(R.string.update_silent), "auto" to stringResource(R.string.update_auto), "ask" to stringResource(R.string.update_ask))
     val uaPresets = listOf(
         "" to "FA-IPTV (Standard)",
         "VLC/3.0.20 LibVLC/3.0.20" to "VLC",
@@ -443,7 +444,15 @@ fun SettingsScreen() {
         }
         if (sec == R.string.set_updates) {
             item { Toggle(stringResource(R.string.set_check_updates), s.checkUpdates) { v -> set { it.copy(checkUpdates = v) } } }
-            item { Row_(stringResource(R.string.set_update_mode), updModes.first { it.first == s.updateMode }.second) { ask(ctx.getString(R.string.set_update_mode), updModes, s.updateMode) { v -> set { it.copy(updateMode = v) } } } }
+            item { Row_(stringResource(R.string.set_update_mode), (updModes.firstOrNull { it.first == s.updateMode } ?: updModes[0]).second) { ask(ctx.getString(R.string.set_update_mode), updModes, s.updateMode) { v -> set { it.copy(updateMode = v) } } } }
+            // silent updates need "Install unknown apps" once (Android 12+); older Android always asks
+            if (s.updateMode == "silent" && android.os.Build.VERSION.SDK_INT >= 31 && !SilentUpdate.possible(ctx)) item {
+                Row_(stringResource(R.string.update_allow), stringResource(R.string.update_allow_hint)) {
+                    runCatching {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }
+            }
             item {
                 Row_(stringResource(R.string.set_check_now), "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") {
                     scope.launch { Updater.check(ctx, ignoreSnooze = true)?.let { Nav.update = it } ?: run { Nav.toast = none } }

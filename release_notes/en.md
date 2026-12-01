@@ -1,6 +1,4 @@
-## FA IPTV 1.10.0
-- Your account on all devices: a sync code keeps servers, favourites, watch history, resume points and settings the same on every phone and TV, automatically and end-to-end encrypted. No e-mail, no password, nothing to set up
-- New device: "I already use FA IPTV on another device" shows a short code, type it on the old device and everything comes over
-- Set up from the phone: scan the QR code on the welcome screen and type your subscription on the phone instead of with the remote
-- Nothing is lost: changes from all devices are merged, and one saved state per day is kept for 60 days
-- Settings show ☁ for what is synced to all your devices and ▢ for what stays on this device
+## FA IPTV 1.11.0
+- Silent update in the background: new versions download and install without any question while you are not using the app (at night or after you leave it), never during a channel or a recording
+- Android 12 and newer: fully silent after allowing "Install unknown apps" once. Android 11 and older: the update is downloaded in advance and installs at once with "Update now"
+- Settings → Updates → Update mode: "Silently in the background" is the new default

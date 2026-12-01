@@ -79,7 +79,7 @@ data class AppSettings(
     val pinHash: String = "",              // parental PIN (device)
     val autoLockAdult: Boolean = true,
     val checkUpdates: Boolean = true,
-    val updateMode: String = "ask",        // ask | auto
+    val updateMode: String = "silent",     // ask | auto | silent (installs in the background, Android 12+)
     val showRibbon: Boolean = true,
     val lanServer: Boolean = false,
     val refreshHours: Int = 12,
@@ -273,6 +273,11 @@ object Prefs {
         if (!mig.getBoolean("zap250", false)) {
             if (s.zapDelayMs == 400) update { it.copy(zapDelayMs = 250) }
             mig.edit().putBoolean("zap250", true).apply()
+        }
+        // v1.11.0: silent background updates become the default (the old default "ask" was rarely chosen on purpose)
+        if (!mig.getBoolean("silentUpd", false)) {
+            if (s.updateMode == "ask") update { it.copy(updateMode = "silent") }
+            mig.edit().putBoolean("silentUpd", true).apply()
         }
         profileId = data.profiles.firstOrNull { it.id == s.lastProfile }?.id ?: data.profiles.first().id
     }

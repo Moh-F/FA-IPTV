@@ -83,6 +83,7 @@ import com.mohdev.faiptv.core.AppLog
 import com.mohdev.faiptv.core.LanServer
 import com.mohdev.faiptv.core.Sync
 import com.mohdev.faiptv.core.Prefs
+import com.mohdev.faiptv.core.SilentUpdate
 import com.mohdev.faiptv.core.UpdateInfo
 import com.mohdev.faiptv.core.Updater
 import com.mohdev.faiptv.data.Repo
@@ -131,9 +132,10 @@ fun Splash(onDone: () -> Unit) {
                         else -> appScope.launch { delay(1500); Repo.startXmltv(acc) }
                     }
                 }
+                SilentUpdate.justUpdated(ctx)?.let { Nav.toast = ctx.getString(R.string.update_done, it) }
                 if (Prefs.s.checkUpdates) appScope.launch {
                     delay(4000)
-                    runCatching { withTimeoutOrNull(15_000) { Updater.check(ctx) } }.getOrNull()?.let { Nav.update = it }
+                    runCatching { withTimeoutOrNull(15_000) { Updater.check(ctx) } }.getOrNull()?.let { if (!SilentUpdate.handle(ctx, it)) Nav.update = it }
                 }
             },
             Step(R.string.splash_ready) { },
@@ -520,7 +522,7 @@ fun UpdateDialog(info: UpdateInfo) {
             }
         }
     }
-    LaunchedEffect(Unit) { if (Prefs.s.updateMode == "auto" && !forced) start() }
+    LaunchedEffect(Unit) { if (Prefs.s.updateMode != "ask" && !forced) start() }
 
     val installFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(120); runCatching { installFocus.requestFocus() } }

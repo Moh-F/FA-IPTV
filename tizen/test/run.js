@@ -9,7 +9,7 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'cloud', 'sync', 'theme'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'cloud', 'sync', 'theme', 'ota'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -295,6 +295,28 @@ test('cloud sync: two TVs, conflict, link', function () {
   return null;
 });
 
+test('silent update: newest TV release, update file check', function () {
+  var O = FA.Ota;
+  eq(O.versionBuild('1.10.3'), 11003, 'build number like tools/build.js');
+  var rel = [
+    { tag_name: 'v1.11.0', assets: [{ name: 'tizen-ota.json', browser_download_url: 'https://x/android' }] },
+    { tag_name: 'tizen-v1.6.0', draft: true, assets: [{ name: 'tizen-ota.json', browser_download_url: 'https://x/draft' }] },
+    { tag_name: 'tizen-v1.5.0', assets: [{ name: 'FA.wgt' }, { name: 'tizen-ota.json', browser_download_url: 'https://x/150' }] },
+    { tag_name: 'tizen-v1.5.1', assets: [{ name: 'FA.wgt' }] },
+    { tag_name: 'tizen-v1.4.0', assets: [{ name: 'tizen-ota.json', browser_download_url: 'https://x/140' }] }
+  ];
+  eq(O.pick(rel), { version: '1.5.0', build: 10500, url: 'https://x/150' }, 'newest with an update file, no drafts, no Android');
+  eq(O.pick([]), null, 'nothing');
+  var want = { version: '1.5.0', build: 10500 };
+  var f = { version: '1.5.0', build: 10500, shell: 1, js: 'FA.VERSION=1', css: 'a{}', jsLen: 12, cssLen: 3 };
+  eq(O.validate(f, want, 1).jsLen, 12, 'valid file');
+  function bad(o, shell, msg) { var threw = false; try { O.validate(o, want, shell); } catch (e) { threw = true; } ok(threw, msg); }
+  bad(FA.U.extend({}, f, { jsLen: 13 }), 1, 'cut off');
+  bad(FA.U.extend({}, f, { shell: 2 }), 1, 'needs a new loader');
+  bad(FA.U.extend({}, f, { build: 10600 }), 1, 'other version');
+  bad(null, 1, 'empty');
+  ok(!O.enabled(), 'off outside the installed package');
+});
 test('strings complete', function () {
   var file = path.join(__dirname, '..', 'js', 'strings.js');
   if (!fs.existsSync(file)) return;

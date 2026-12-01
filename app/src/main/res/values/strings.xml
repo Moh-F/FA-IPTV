@@ -162,6 +162,10 @@
     <string name="set_update_mode">Update mode</string>
     <string name="update_ask">Ask before downloading</string>
     <string name="update_auto">Download automatically, then install</string>
+    <string name="update_silent">Silently in the background (no question)</string>
+    <string name="update_allow">Allow installing updates</string>
+    <string name="update_allow_hint">Needed once for silent updates</string>
+    <string name="update_done">Updated to version %1$s</string>
     <string name="set_check_now">Check for updates now</string>
     <string name="update_none">You have the latest version</string>
     <string name="update_title">Update %1$s available</string>

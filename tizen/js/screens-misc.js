@@ -344,6 +344,14 @@
           action(t('stats_engine'), function () { }, function () { return FA.Player.engine() + (g.tizen ? ' · Tizen' : ' · Browser'); }),
           action(t('stats_title'), function () { UI.push(S.stats()); }),
           toggle('stats', t('set_stats')),
+          toggle('silentUpdate', t('set_silent_update'), t('silent_update_hint'), draw),
+          FA.Ota && FA.Ota.enabled() ? action(t('set_check_now'), function () {
+            UI.toast(t('update_downloading'));
+            FA.Ota.check().then(function (v) {
+              if (!v) { UI.toast(t('update_none')); return; }
+              UI.confirm(t('update_title', v), t('update_restart'), t('update_install'), function () { FA.Ota.restart(); });
+            });
+          }, function () { return FA.Ota.staged ? '→ v' + FA.Ota.staged : 'v' + FA.VERSION; }) : null,
           action(t('set_log'), function () { showLog(); }, function () { return String(FA.Log.lines().length); }),
           action(t('app_exit'), function () { FA.App.askExit(); })
         ];

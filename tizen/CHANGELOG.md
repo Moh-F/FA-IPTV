@@ -1,5 +1,11 @@
 # Changelog (Samsung Tizen)
 
+## 1.5.0
+- Silent update in the background: every 12 hours the TV looks for a newer version, downloads it in the background and uses it the next time the app opens, without reinstalling anything (all settings and data stay). When the TV sits on the screen saver for a while the app switches to the new version by itself
+- Safe: an update that fails to start three times is set aside and the installed version opens again; a version that needs a new package (new permissions) is not taken
+- Settings → About: "Silent updates" on/off and "Check now"
+- This version has to be installed once more the usual way (install-tv.ps1); from then on updates arrive by themselves
+
 ## 1.4.0
 - Your account on all devices: the TV gets a sync code by itself and keeps servers, profiles, favourites, watch history, resume points and the settings marked ☁ the same as the Android app and other TVs with that code, automatically, end-to-end encrypted through the app's server (no GitHub needed any more)
 - Nothing is lost: item-by-item merge, retry when two devices write at once, one saved state per day for 60 days (Earlier saved states)
