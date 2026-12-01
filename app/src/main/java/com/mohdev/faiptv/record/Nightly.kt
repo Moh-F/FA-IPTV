@@ -44,6 +44,7 @@ object Nightly {
         runCatching { warnSubscriptions(ctx) }.onFailure { AppLog.w("nightly", "warn: ${it.message}") }
         if (Prefs.s.brokenMode != "off") runCatching { withTimeoutOrNull(20 * 60_000L) { Broken.run(ctx) } }.onFailure { AppLog.w("nightly", "check: ${it.message}") }
         Usage.save()
+        runCatching { com.mohdev.faiptv.core.SilentUpdate.runNightly(ctx) }.onFailure { AppLog.w("nightly", "update: ${it.message}") }
         onDone()
     }
 

@@ -83,7 +83,8 @@ jobs:
           awk -v v="## $VER" '$0==v{f=1;next} /^## /{f=0} f' tizen/CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "FA IPTV for Samsung TV $VER" > notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "dist/FA-IPTV-tizen-v$VER.wgt" --clobber
+            gh release upload "$TAG" "dist/FA-IPTV-tizen-v$VER.wgt" dist/tizen-ota.json --clobber
           else
-            gh release create "$TAG" "dist/FA-IPTV-tizen-v$VER.wgt" --target "$GITHUB_SHA" --title "FA IPTV for Samsung TV $VER" --notes-file notes.md --latest=false
+            # tizen-ota.json = silent update for TVs that already have the app (tizen/js/ota.js)
+            gh release create "$TAG" "dist/FA-IPTV-tizen-v$VER.wgt" dist/tizen-ota.json --target "$GITHUB_SHA" --title "FA IPTV for Samsung TV $VER" --notes-file notes.md --latest=false
           fi

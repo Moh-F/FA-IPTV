@@ -166,6 +166,8 @@
     if (FA.Sync.enabled()) FA.Sync.start();
     // anonymous statistics (opt-out in settings), same dashboard as the Android app
     setTimeout(function () { if (FA.Telemetry) FA.Telemetry.start(); }, 15000);
+    // silent update in the background (newer app code from GitHub, used from the next start)
+    if (FA.Ota) FA.Ota.start();
   }
 
   App.boot = function () {

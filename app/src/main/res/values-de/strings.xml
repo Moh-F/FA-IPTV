@@ -161,6 +161,10 @@
     <string name="set_update_mode">Update-Modus</string>
     <string name="update_ask">Vor dem Download fragen</string>
     <string name="update_auto">Automatisch laden, dann installieren</string>
+    <string name="update_silent">Still im Hintergrund (ohne Nachfrage)</string>
+    <string name="update_allow">Installieren von Updates erlauben</string>
+    <string name="update_allow_hint">Einmal nötig für stille Updates</string>
+    <string name="update_done">Aktualisiert auf Version %1$s</string>
     <string name="set_check_now">Jetzt nach Updates suchen</string>
     <string name="update_none">Du hast die neueste Version</string>
     <string name="update_title">Update %1$s verfügbar</string>

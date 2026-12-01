@@ -44,9 +44,16 @@
 | تسجيل القنوات | غير مسموح لتطبيقات المتجر بالكتابة على USB. البديل: إعادة البث Catch-up. |
 | صورة داخل صورة PiP | AVPlay يشغّل فيديو واحداً فقط. |
 | مشغّل خارجي / محرك VLC | غير موجود على التلفاز. AVPlay يشغّل نفس الصيغ تقريباً بالعتاد. |
-| تحديث ذاتي داخل التطبيق | Tizen لا يسمح بتثبيت ‎`.wgt`‎ من داخل تطبيق. التحديث يكون بتثبيت الملف الجديد (الأوامر بالأسفل)، أو من متجر Samsung لاحقاً. التطبيق يعرض رسالة عندما تطلب لوحة المطوّر إصداراً أحدث. |
 | الإدخال من الجوال (صفحة على الشبكة المنزلية) | تطبيقات Tizen لا تستطيع فتح خادم ويب. لوحة مفاتيح التلفاز تعمل، ويمكن توصيل لوحة مفاتيح USB/بلوتوث. |
 | المزامنة في الشبكة المنزلية (اكتشاف الأجهزة) | تطبيقات الويب على Tizen لا تستطيع الإعلان عن نفسها في الشبكة. البديل: المزامنة عبر GitHub تعمل بالكامل مع تطبيق Android (نفس الملف ونفس التشفير). |
+
+## التحديث الصامت (بدون إعادة تثبيت)
+تيزن لا يسمح لتطبيق بتثبيت ملف ‎`.wgt`‎ جديد، لذلك الملف المثبّت يحتوي على مُحمِّل صغير (‎`shell/boot.js`‎). كل 12 ساعة يبحث ‎`js/ota.js`‎ عن أحدث إصدار ‎`tizen-v*`‎
+على GitHub، وينزّل ملفه ‎`tizen-ota.json`‎ (كل الأكواد والتنسيق) في الخلفية ويحفظه. عند فتح التطبيق في المرة القادمة يشغّل المُحمِّل الكود الجديد بدل القديم،
+وإذا بقي التلفاز على شاشة التوقف أكثر من 30 دقيقة ينتقل التطبيق للإصدار الجديد وحده. الإصدار الذي يفشل بالبدء 3 مرات يُترك ويعود الإصدار المثبّت.
+- يشمل كل تغييرات ‎`js/`‎ و ‎`css/`‎. تغيير ‎`config.xml`‎ (صلاحيات) أو ‎`index.html`‎ أو المُحمِّل أو الصور يحتاج تثبيتاً جديداً: ارفع ‎`SHELL`‎ في ‎`shell/boot.js`‎ عندها، فلا تأخذ الأجهزة القديمة هذا الإصدار صامتاً.
+- يعمل فقط بعد تثبيت إصدار 1.7.0 أو أحدث مرة واحدة بالطريقة العادية.
+- الإعدادات ← حول: تشغيل/إيقاف "التحديث الصامت" و "التحقق الآن".
 
 ## النشر والتثبيت (آلي مثل نسخة Android)
 بعد الإعداد لمرة واحدة، كل دمج في main يرفع رقم الإصدار في ‎`tizen/config.xml`‎ يُختبر ويُوقَّع ويُنشر تلقائياً كإصدار
@@ -114,5 +121,6 @@ FA IPTV for Samsung Smart TVs (Tizen 3.0+, 2017 models and later). Samsung TVs c
 (`.wgt`) that plays through Samsung's AVPlay engine. It has the same data model as the Android app (accounts, favourites lists,
 hidden/renamed/locked items, profiles, kids mode), live TV with preview, EPG (Xtream + XMLTV), catch-up, movies and series with
 resume, search, ar/en/de with RTL, themes, and the dashboard telemetry. Not possible on Tizen: recording, PiP, external player / VLC,
-self-update from inside the app, the LAN phone-input page. Install: Tizen Studio + TV Extensions + a Samsung certificate, TV in
+the LAN phone-input page. Silent update: the package contains a small loader (`shell/boot.js`); `js/ota.js` downloads the newest
+`tizen-ota.json` (all scripts + CSS) from the `tizen-v*` release every 12 hours and the loader runs it from the next start (falls back to the packaged code after 3 failed starts). Install: Tizen Studio + TV Extensions + a Samsung certificate, TV in
 Developer mode. After the one-time setup every merge that raises the version is signed and released as `tizen-vX.Y.Z` by CI, and `tizen/tools/install-tv.ps1 -TvIp <ip>` installs it on the TV.

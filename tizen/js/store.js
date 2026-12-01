@@ -146,6 +146,8 @@
     badgeSize: 'm',           // s | m | l
     badgeColor: 'accent',     // accent | white | amber | green
     badgeOpacity: 85,
+    // silent update of the app code in the background (js/ota.js)
+    silentUpdate: true,
     // sync with the Android app through a private GitHub repository (this TV only, never shared)
     syncPass: '',
     syncCloud: true,

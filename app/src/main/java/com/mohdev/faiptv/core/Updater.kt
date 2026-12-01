@@ -74,8 +74,11 @@ object Updater {
     /** Downloads and verifies SHA-256. [onProgress] receives 0f..1f. */
     suspend fun download(ctx: Context, info: UpdateInfo, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         require(info.url.startsWith("https://")) { "update url must be https" }
-        val dir = File(ctx.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
         val out = File(dir, "update-${info.build}.apk")
+        // already downloaded in the background (silent update): use it if it is complete
+        if (out.length() > 0 && sha256(out) == info.sha256) { onProgress(1f); return@withContext out }
+        dir.listFiles()?.forEach { it.delete() }
         val c = URL(info.url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 20_000
         val total = c.contentLengthLong
@@ -99,6 +102,15 @@ object Updater {
         }
         out
     }
+
+    fun sha256(f: File): String = runCatching {
+        val md = MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { ins ->
+            val buf = ByteArray(64 * 1024)
+            while (true) { val n = ins.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+        }
+        md.digest().joinToString("") { "%02x".format(java.util.Locale.US, it) }
+    }.getOrDefault("")
 
     /** Opens the system installer. Same signature + higher versionCode = update in place, data kept. */
     fun install(ctx: Context, apk: File) {
