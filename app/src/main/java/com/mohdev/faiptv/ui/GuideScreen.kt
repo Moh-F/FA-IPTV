@@ -261,7 +261,7 @@ private fun GuideRow(acc: Account, ch: Live, name: String, winStart: Long, winLe
                                 fontWeight = if (live) FontWeight.Bold else FontWeight.Normal,
                                 modifier = if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 600) else Modifier,
                             )
-                            Text(fmtTime(p.start), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular, maxLines = 1)
+                            Text(fmtTime(p.start), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular, maxLines = 1)
                         }
                     }
                 }
