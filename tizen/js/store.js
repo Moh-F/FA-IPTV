@@ -137,9 +137,22 @@
     dateFormat: 'short',
     showSpeeds: true,
     vodMiniBar: true,
+    // look: font thickness and width (like Android)
+    fontWeight: 'normal',     // light | normal | medium | bold
+    fontWidth: 'normal',      // condensed | normal | wide
+    // background refresh indicator
+    refreshBadge: true,
+    badgePos: 'br',           // tl | tr | bl | br
+    badgeSize: 'm',           // s | m | l
+    badgeColor: 'accent',     // accent | white | amber | green
+    badgeOpacity: 85,
+    // sync with the Android app through a private GitHub repository (this TV only, never shared)
+    syncPass: '',
+    ghRepo: '',
+    ghToken: '',
   };
 
-  function emptyUserData() { return { accounts: [], profiles: [], pdata: {}, tomb: {}, settingsAt: 0, reminders: [] }; }
+  function emptyUserData() { return { accounts: [], profiles: [], pdata: {}, tomb: {}, settingsAt: 0, syncSettings: '', reminders: [] }; }
   function emptyPd() { return { favLists: [], recentLive: {}, resume: {}, locked: {}, custom: {}, allowed: {}, updated: 0 }; }
 
   var LS = g.localStorage;

@@ -1,5 +1,12 @@
 # Changelog (Samsung Tizen)
 
+## 1.3.0
+- Sync with the Android app through your private GitHub repository: servers, profiles, favourites lists, order / names / hidden, history, resume points, locks and the shared settings. Same file, same encryption (AES-256-GCM, PBKDF2) and same merge as the phone, so both see the same data (Settings → Sync between devices)
+- Restore from the cloud on the welcome screen or in the settings: the restore key of the phone, or repository + token + pass phrase
+- Earlier saved states: go back to the servers, profiles, lists and settings of a day (every upload is a commit)
+- Font thickness and font width (Settings → General)
+- Background refresh indicator: on / off, corner, size, colour, opacity (Settings → Data)
+
 ## 1.2.0
 - Subtitles from the internet (OpenSubtitles.com, your free API key): search for the film or episode, preferred languages first, shown over the video
 - Subtitle size, distance from the bottom and dark background (Settings → More player options)

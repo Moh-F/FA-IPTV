@@ -79,8 +79,10 @@
     tick();
 
     function onProgress(p) {
-      if (p == null) { badge.classList.add('hidden'); return; }
+      var s = FA.Store.s;
+      if (p == null || s.refreshBadge === false) { badge.classList.add('hidden'); return; }
       badge.classList.remove('hidden');
+      S.styleBadge(badge, s);
       badge.textContent = '⟳ ' + (p < 0 ? '…' : Math.round(p * 100) + '%');
     }
 
@@ -159,6 +161,23 @@
     FA.Store.on('profile', function () { if (el.parentNode) shell.reload(); });
     S.current = shell;
     return shell;
+  };
+
+  /** Position, size, colour and opacity of the refresh indicator (Android: settings → lists). */
+  S.styleBadge = function (b, s) {
+    var pos = s.badgePos || 'br', sc = { s: 0.8, m: 1, l: 1.3 }[s.badgeSize] || 1;
+    var colors = { white: ['#FFFFFF', '#0B1220'], amber: ['#F59E0B', '#0B1220'], green: ['#34D399', '#0B1220'] };
+    var c = colors[s.badgeColor];
+    var st = b.style;
+    st.top = pos.charAt(0) === 't' ? '24px' : 'auto';
+    st.bottom = pos.charAt(0) === 'b' ? (pos === 'br' && s.showRibbon ? '90px' : '30px') : 'auto';
+    st.left = pos.charAt(1) === 'l' ? '150px' : 'auto';
+    st.right = pos.charAt(1) === 'r' ? '40px' : 'auto';
+    st.fontSize = Math.round(22 * sc) + 'px';
+    st.padding = Math.round(10 * sc) + 'px ' + Math.round(20 * sc) + 'px';
+    st.opacity = String((s.badgeOpacity || 85) / 100);
+    st.background = c ? c[0] : '';
+    st.color = c ? c[1] : '';
   };
 
   // ---------------------------------------------------------------- shared card builders

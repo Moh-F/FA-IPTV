@@ -32,6 +32,8 @@
     var bm = h('div.btn.f', { text: t('acc_add_m3u') });
     bx._ok = function () { UI.push(S.accountEdit(null, 'XTREAM')); };
     bm._ok = function () { UI.push(S.accountEdit(null, 'M3U')); };
+    var rs = h('div.btn.f', { text: '☁ ' + t('restore_title') });
+    rs._ok = function () { S.restoreDialog(); };
     var lang = h('div.btn.f.small', { text: FA.I18n.lang.toUpperCase() + ' · ' + t('set_language') });
     lang._ok = function () { S.pickLanguage(function () { UI.reset(S.welcome()); }); };
     el.style.paddingTop = '150px';
@@ -39,9 +41,46 @@
       logo,
       h('h1', { text: t('acc_welcome') }),
       h('p.muted', { text: t('acc_welcome_sub'), style: { maxWidth: '1200px', margin: '0 auto 40px', fontSize: '28px' } }),
-      h('div', bx, bm), h('div', { style: { marginTop: '30px' } }, lang),
+      h('div', bx, bm, rs), h('div', { style: { marginTop: '30px' } }, lang),
       h('p.muted.small', { text: t('acc_privacy_note'), style: { marginTop: '40px' } })));
-    return S.simple(el, { key: function (k) { if (k === 'back') { FA.App.askExit(); return true; } return false; } });
+    var scr = S.simple(el, { key: function (k) { if (k === 'back') { FA.App.askExit(); return true; } return false; } });
+    scr.isWelcome = true;
+    return scr;
+  };
+
+  /** Restore from the cloud: the restore key of another device, or repository + token + pass phrase. */
+  S.restoreDialog = function () {
+    var Sync = FA.Sync;
+    function run(repo, token, pass) {
+      UI.toast(t('sync_working'), 60000);
+      Sync.restore(repo, token, pass).then(function (err) {
+        if (err) { UI.alert(t('restore_title'), err); return; }
+        var n = FA.Store.data.accounts.length;
+        UI.toast(t('sync_restored', n, FA.Store.data.profiles.length));
+        if (!n) UI.alert(t('restore_title'), t('sync_empty'));
+      });
+    }
+    function manual() {
+      UI.prompt({ title: t('sync_gh_repo'), value: FA.Store.s.ghRepo, ltr: true, placeholder: 'owner/name', onOk: function (repo) {
+        UI.prompt({ title: t('sync_gh_token'), value: '', ltr: true, onOk: function (token) {
+          UI.prompt({ title: t('sync_pass'), msg: t('sync_pass_hint'), value: '', ltr: true, password: true, onOk: function (pass) { run(repo, token, pass); } });
+        } });
+      } });
+    }
+    UI.dialog({
+      title: t('restore_title'), msg: t('restore_hint'),
+      buttons: [
+        { label: t('restore_key'), primary: true, ok: function () {
+          UI.prompt({ title: t('restore_key'), value: '', ltr: true, onOk: function (key) {
+            var k = Sync.parseKey(key);
+            if (!k) { UI.alert(t('restore_key'), t('restore_key_bad')); return; }
+            run(k.repo, k.token, k.pass);
+          } });
+        } },
+        { label: t('sync_gh_repo'), ok: manual },
+        { label: t('action_cancel') }
+      ]
+    });
   };
 
   S.pickLanguage = function (after) {

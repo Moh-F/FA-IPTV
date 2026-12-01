@@ -129,7 +129,8 @@
         .replace(/@(bg|surface|container|high|outline|onVar|onPrimary|on|primary|secondary|tertiary)\b/g, function (_, k) { return c[k]; });
       if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'theme'; document.head.appendChild(styleEl); }
       styleEl.textContent = css;
-      document.body.className = document.body.className.replace(/\bts-\w+/g, '') + ' ts-' + (s.textSize || 'm');
+      document.body.className = document.body.className.replace(/\b(ts|fw|fwd)-\w+/g, '').replace(/\s+/g, ' ') +
+        ' ts-' + (s.textSize || 'm') + ' fw-' + (s.fontWeight || 'normal') + ' fwd-' + (s.fontWidth || 'normal');
     }
   };
 
@@ -152,6 +153,7 @@
     rew: 'M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z',
     ff: 'M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z',
     audio: 'M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.2-1.75 4.45-4H15V6h4V3h-7z',
+    cloud: 'M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z',
     subs: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z',
     aspect: 'M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16.01H3V4.99h18v14.02z',
     list: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',

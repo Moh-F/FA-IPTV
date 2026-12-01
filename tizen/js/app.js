@@ -115,6 +115,21 @@
     if (FA.Store.profiles().length > 1 && FA.Store.s.askProfile) FA.UI.push(FA.Screens.who());
   };
 
+  /** Data from another device arrived: first start → into the app; the active server went away → the next one. */
+  function onSynced(e) {
+    var UI = FA.UI, a = FA.Store.active();
+    var onWelcome = UI.stack().length && UI.stack()[0].isWelcome;
+    if (a && (e.fresh || onWelcome)) {
+      App.useAccount(a).then(null, function () { /* shown in the shell */ });
+      App.start();
+      return;
+    }
+    if (!a) { if (!onWelcome) { FA.Repo.clear(); UI.reset(FA.Screens.welcome()); } return; }
+    if (!e.prevActive || e.prevActive.id !== a.id) App.useAccount(a).then(null, function () { /* shown in the shell */ });
+    FA.Theme.apply();
+    FA.UI.ribbon();
+  }
+
   /** Switches the active account (library follows). */
   App.useAccount = function (a, force) {
     FA.Store.update({ activeAccount: a.id });
@@ -141,6 +156,8 @@
       if (wasNight !== null && n !== wasNight) FA.Theme.apply();
       wasNight = n;
     }, 60000);
+    // sync with the phone app (GitHub)
+    if (FA.Sync.enabled()) FA.Sync.start();
     // anonymous statistics (opt-out in settings), same dashboard as the Android app
     setTimeout(function () { if (FA.Telemetry) FA.Telemetry.start(); }, 15000);
   }
@@ -150,6 +167,8 @@
     g.addEventListener('resize', fit);
     FA.Store.init();
     FA.Usage.appStart();
+    FA.Sync.init();
+    FA.Sync.on('applied', onSynced);
     FA.I18n.set(FA.Store.s.lang);
     FA.Theme.apply();
     FA.F.registerKeys();
@@ -158,7 +177,7 @@
     document.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('keyup', onKeyUp, true);
     FA.Store.on('settings', function (keys) {
-      if (keys.indexOf('palette') >= 0 || keys.indexOf('theme') >= 0 || keys.indexOf('sunLat') >= 0 || keys.indexOf('textSize') >= 0 || keys.indexOf('infoOpacity') >= 0 || keys.indexOf('overlayOpacity') >= 0) FA.Theme.apply();
+      if (keys.indexOf('palette') >= 0 || keys.indexOf('theme') >= 0 || keys.indexOf('sunLat') >= 0 || keys.indexOf('textSize') >= 0 || keys.indexOf('fontWeight') >= 0 || keys.indexOf('fontWidth') >= 0 || keys.indexOf('infoOpacity') >= 0 || keys.indexOf('overlayOpacity') >= 0) FA.Theme.apply();
       if (keys.indexOf('showRibbon') >= 0) FA.UI.ribbon();
     });
     g.addEventListener('beforeunload', function () { FA.Store.flush(); });

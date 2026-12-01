@@ -229,6 +229,7 @@
       { id: 'infobar', icon: 'info', title: 'set_infobar', hint: 'cat_infobar_hint' },
       { id: 'parental', icon: 'lock', title: 'set_parental', hint: 'cat_parental_hint' },
       { id: 'data', icon: 'refresh', title: 'set_data', hint: 'cat_data_hint' },
+      { id: 'sync', icon: 'cloud', title: 'set_sync', hint: 'cat_sync_hint' },
       { id: 'about', icon: 'info', title: 'set_about', hint: 'cat_about_hint' }
     ];
 
@@ -241,6 +242,8 @@
           Store.s.theme === 'sun' ? placeRow() : null,
           choice('palette', t('set_palette'), FA.Theme.palettes.map(function (p) { return [p, t('palette_' + p)]; })),
           choice('textSize', t('set_text_size'), [['m', t('text_m')], ['l', t('text_l')], ['xl', t('text_xl')]]),
+          choice('fontWeight', t('set_font_weight'), [['light', t('fw_light')], ['normal', t('fw_normal')], ['medium', t('fw_medium')], ['bold', t('fw_bold')]]),
+          choice('fontWidth', t('set_font_width'), [['condensed', t('fwd_condensed')], ['normal', t('fw_normal')], ['wide', t('fwd_wide')]]),
           toggle('showTips', t('set_tips')),
           toggle('showRibbon', t('set_ribbon')),
           toggle('clock24', t('set_clock24')),
@@ -318,6 +321,11 @@
             return lr ? U.dayLabel(lr) + ' ' + U.hhmm(lr, Store.s.clock24) + ' · ' + t('broken_result', FA.Broken.checked(), a ? FA.Broken.count(a.id) : 0) : '—';
           }) : null,
           Store.s.brokenMode !== 'off' ? action(t('broken_clear'), function () { FA.Broken.clear(); UI.toast('✓'); draw(); }) : null,
+          toggle('refreshBadge', t('set_badge'), null, draw),
+          Store.s.refreshBadge ? choice('badgePos', t('set_badge_pos'), [['tl', t('pos_tl')], ['tr', t('pos_tr')], ['bl', t('pos_bl')], ['br', t('pos_br')]]) : null,
+          Store.s.refreshBadge ? choice('badgeSize', t('set_info_size'), [['s', t('size_s')], ['m', t('size_m')], ['l', t('size_l')]]) : null,
+          Store.s.refreshBadge ? choice('badgeColor', t('set_badge_color'), [['accent', t('color_accent')], ['white', t('color_white')], ['amber', t('color_amber')], ['green', t('color_green')]]) : null,
+          Store.s.refreshBadge ? num('badgeOpacity', t('set_info_opacity'), [40, 60, 85, 100], '%') : null,
           toggle('smartRow', t('set_smart_row')),
           num('remindMin', t('set_remind_min'), [1, 2, 5, 10, 15, 30], 'min'),
           action(t('rem_title'), function () { FA.Reminders.manage(); }, function () { return String(FA.Reminders.list().length); }),
@@ -325,6 +333,7 @@
           action(t('set_clear_history'), function () { UI.confirm(t('set_clear_history'), '', t('action_delete'), function () { Store.clearHistory(); UI.toast('✓'); }, true); }),
           action(t('set_clear_cache'), function () { FA.Cache.clear().then(function () { var x = Store.active(); if (x) FA.Repo.activate(x, true); UI.toast(t('splash_library')); }); })
         ];
+        case 'sync': return syncRows();
         case 'about': return [
           action('FA IPTV', function () { UI.alert('FA IPTV', t('about_text') + '\n\n' + t('privacy_text')); }, function () { return 'v' + FA.VERSION; }),
           action(t('stats_engine'), function () { }, function () { return FA.Player.engine() + (g.tizen ? ' · Tizen' : ' · Browser'); }),
@@ -335,6 +344,59 @@
         ];
       }
       return [];
+    }
+
+    /** GitHub sync with the phone app: pass phrase, repository, token, sync now, restore key, earlier states. */
+    function syncRows() {
+      var Sync = FA.Sync;
+      var rows = [
+        { label: t('sync_hint'), hint: t('sync_tv_note'), ok: function () { } },
+        action(t('sync_pass'), function () {
+          UI.guarded(true, function () {
+            UI.prompt({ title: t('sync_pass'), msg: t('sync_pass_hint'), value: '', ltr: true, password: true, onOk: function (v) {
+              v = U.trim(v);
+              if (v && v.length < 8) { UI.alert(t('sync_pass'), t('sync_pass_hint')); return; }
+              Store.update({ syncPass: v }); if (Sync.enabled()) Sync.start(); draw();
+            } });
+          });
+        }, function () { return Store.s.syncPass ? '••••••••' : t('sync_off'); }),
+        text('ghRepo', t('sync_gh_repo'), false, Sync.repoName),
+        text('ghToken', t('sync_gh_token'), true, function (v) { return v.replace(/\s/g, ''); })
+      ];
+      if (Sync.configured()) {
+        rows.push(action(t('sync_now'), function () {
+          Sync.now(true).then(function (ok) { draw(); UI.toast(ok ? '✓ ' + t('sync_now') : Sync.status); });
+          draw();
+        }, function () {
+          if (Sync.running) return '…';
+          if (Sync.status) return Sync.status;
+          return Sync.lastSync ? t('sync_last', U.dayLabel(Sync.lastSync) + ' ' + U.hhmm(Sync.lastSync, Store.s.clock24)) : '—';
+        }));
+        rows.push(action(t('backup_title'), backups, function () { return t('backup_hint'); }));
+        rows.push(action(t('restore_key'), function () {
+          UI.guarded(true, function () { UI.alert(t('restore_key'), t('restore_key_hint') + '\n\n' + Sync.restoreKey()); });
+        }, function () { return t('restore_key_short'); }));
+      }
+      rows.push(action(t('restore_title'), function () { S.restoreDialog(); }));
+      return rows;
+    }
+    function backups() {
+      UI.toast('…');
+      FA.Sync.backups().then(function (list) {
+        if (!list.length) { UI.alert(t('backup_title'), t('backup_none')); return; }
+        UI.menu({
+          title: t('backup_title'),
+          items: [{ label: t('backup_explain'), disabled: true }].concat(list.map(function (b) {
+            var when = U.fmtDate(b.at, 'day') + '  ' + U.hhmm(b.at, Store.s.clock24);
+            return { label: when, ok: function () {
+              UI.confirm(t('backup_title'), t('backup_confirm', when), t('restore_go'), function () {
+                UI.toast(t('sync_working'), 60000);
+                FA.Sync.restoreBackup(b).then(function (err) { if (err) UI.alert(t('backup_title'), err); else { UI.toast('✓'); draw(); } });
+              }, true);
+            } };
+          }))
+        });
+      }, function (e) { UI.alert(t('backup_title'), e.message); });
     }
 
     /** Place for sunrise/sunset and the screen saver: "lat, lon", empty = from the time zone. */

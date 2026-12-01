@@ -7,6 +7,12 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 body { font-family: 'SamsungOne', 'TizenSans', 'Samsung Sans', 'Roboto', 'Segoe UI', Tahoma, Arial, sans-serif; font-size: 26px; line-height: 1.3; -webkit-font-smoothing: antialiased; cursor: none; }
 body.ts-l { font-size: 30px; }
 body.ts-xl { font-size: 34px; }
+/* font thickness / width like Android (the TV font has no extra weights: a thin outline makes it heavier) */
+body.fw-light { font-weight: 300; }
+body.fw-medium { -webkit-text-stroke-width: .35px; }
+body.fw-bold { -webkit-text-stroke-width: .8px; }
+body.fwd-condensed { letter-spacing: -.02em; }
+body.fwd-wide { letter-spacing: .06em; }
 * { box-sizing: border-box; }
 #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; -webkit-transform-origin: 0 0; z-index: 1; }
 #screens, #layers { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
