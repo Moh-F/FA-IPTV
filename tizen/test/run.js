@@ -223,6 +223,9 @@ test('sync shape, colours, settings, key, encryption', function () {
   eq(JSON.parse(Y.settingsJson(FA.U.extend({}, s, { subSize: 30 }), raw)).subSize, 30, 'changed value sent');
   var patch = Y.settingsPatch('{"theme":"system","palette":"pink","infoSize":"l","subSize":28,"ghToken":"x","textSize":"huge"}', ['navy', 'gold']);
   eq(patch, { theme: 'dark', subSize: 28, infoSize: 'l' }, 'patch: known keys and values only');
+  var offS = FA.U.extend({}, s, { subSize: 30, syncOff: ['subSize'] });
+  eq(JSON.parse(Y.settingsJson(offS, '{"subSize":24,"infoSize":"m"}')).subSize, 24, 'setting kept on this TV: the others keep their value');
+  eq(Y.settingsPatch('{"subSize":28,"infoSize":"l"}', null, ['subSize']), { infoSize: 'l' }, 'setting kept on this TV: not taken from others');
   eq(Y.repoName('https://github.com/Moh-F/sync.git'), 'Moh-F/sync', 'repo name from link');
   var key = Buffer.from('Moh-F/sync\ntok\npass phrase').toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   eq(Y.parseKey(key), { repo: 'Moh-F/sync', token: 'tok', pass: 'pass phrase' }, 'restore key of the Android app');

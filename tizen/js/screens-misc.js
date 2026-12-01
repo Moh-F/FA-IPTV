@@ -202,12 +202,15 @@
     var topic = 'general';
 
     function onOff(v) { return v ? t('on') : t('player_off'); }
-    /** ☁ = the same on all devices of this sync code, ▢ = this TV only */
-    function mark(key) { return FA.Sync && FA.Sync.SHARED[key] ? 'on' : 'off'; }
-    function toggle(key, label, hint, after) { return { label: label, hint: hint, sync: mark(key), sw: function () { return !!Store.s[key]; }, ok: function () { var o = {}; o[key] = !Store.s[key]; Store.update(o); if (after) after(); } }; }
+    /**
+     * The cloud after a setting: blue = the same on all devices of this sync code (press it to keep this one for
+     * this TV only), struck through = this TV only. Settings that never sync (screen, network) show a fixed struck cloud.
+     */
+    function mark(key) { return FA.Sync && FA.Sync.SHARED[key] ? (FA.Sync.isSynced(key) ? 'on' : 'paused') : 'off'; }
+    function toggle(key, label, hint, after) { return { label: label, hint: hint, key: key, sync: mark(key), sw: function () { return !!Store.s[key]; }, ok: function () { var o = {}; o[key] = !Store.s[key]; Store.update(o); if (after) after(); } }; }
     function choice(key, label, options, after) {
       return {
-        label: label, sync: mark(key),
+        label: label, key: key, sync: mark(key),
         value: function () { var c = options.filter(function (o) { return o[0] === Store.s[key]; })[0]; return c ? c[1] : String(Store.s[key]); },
         ok: function () { UI.choose(label, options, Store.s[key], function (v) { var o = {}; o[key] = v; Store.update(o); if (after) after(v); draw(); }); }
       };
@@ -222,6 +225,7 @@
         UI.prompt({ title: label, value: secret ? '' : Store.s[key], ltr: true, password: secret && key !== 'osApiKey', onOk: function (v) { var o = {}; v = U.trim(v); o[key] = clean ? clean(v) : v; Store.update(o); draw(); } });
       }, function () { var v = Store.s[key]; return !v ? '—' : secret ? '••••' : v; });
       r.sync = mark(key);
+      r.key = key;
       return r;
     }
     function local(r) { r.sync = 'off'; return r; }
@@ -501,13 +505,16 @@
       U.clear(bodyEl);
       U.$$('.set-topic', topicsEl).forEach(function (r) { r.classList.toggle('sel', r._topic === topic); });
       var rows = rowsFor(topic).filter(function (r) { return !!r; });
-      if (topic !== 'sync' && rows.some(function (r) { return r.sync; })) bodyEl.appendChild(h('div.set-legend', { text: t('sync_legend') }));
+      var marks = topic !== 'sync' && rows.some(function (r) { return r.sync; });
+      if (marks) bodyEl.appendChild(h('div.set-legend', { text: t('sync_legend') }));
       rows.forEach(function (r) {
         var val = r.value ? r.value() : null;
-        var sm = r.sync && topic !== 'sync' ? h('span.sync-mark.' + r.sync, { text: r.sync === 'on' ? '☁' : '▢', title: t(r.sync === 'on' ? 'sync_mark_on' : 'sync_mark_off') }) : null;
-        var row = h('div.set-row.f', sm, h('div.lbl', h('div', { text: r.label, dir: 'auto' }), r.hint ? h('div.hint', { text: r.hint }) : null),
+        var sm = marks && r.sync ? h('span.sync-ic.' + (r.sync === 'on' ? 'on' : r.sync === 'paused' ? 'paused' : 'local'),
+          { title: t(r.sync === 'on' ? 'sync_mark_on' : 'sync_mark_off') }, FA.Theme.icon(r.sync === 'on' ? 'cloud' : 'cloudOff')) : null;
+        var row = h('div.set-row.f', h('div.lbl', h('div.ln', h('span', { text: r.label, dir: 'auto' }), sm), r.hint ? h('div.hint', { text: r.hint }) : null),
           r.sw ? h('div.switch' + (r.sw() ? '.on' : '')) : (val != null ? h('div.val.nowrap', { text: val, dir: 'auto' }) : null));
         row._ok = function () { r.ok(); if (r.sw) draw(); };
+        if (sm && r.sync !== 'off') { row._tg = sm; row._key = r.key; }
         bodyEl.appendChild(row);
       });
       if (zones.cur === bodyGroup) {
@@ -517,12 +524,29 @@
       }
     }
 
+    function selTg(key) {
+      var row = bodyGroup.cur;
+      if (row && row._key === key && row._tg) row._tg.classList.add('sel');
+    }
+
     return {
       el: el, zones: zones,
       show: function () { draw(); },
       enter: function () { zones.focus(topicGroup, null, U.$$('.set-topic', topicsEl).filter(function (r) { return r._topic === topic; })[0]); },
       refocus: function () { draw(); zones.enter(); },
       key: function (k) {
+        // the cloud after a synced setting is its own little button: forward (right, left in Arabic) to reach it,
+        // OK switches syncing of that one setting, back or the other way returns to the row
+        var cur = zones.cur === bodyGroup ? bodyGroup.cur : null;
+        if (cur && cur._tg) {
+          var fwd = FA.I18n.rtl() ? 'left' : 'right', on = cur._tg.classList.contains('sel');
+          if (!on && k === fwd) { cur._tg.classList.add('sel'); return true; }
+          if (on) {
+            if (k === 'ok') { var key = cur._key; FA.Sync.setSynced(key, !FA.Sync.isSynced(key)); draw(); selTg(key); return true; }
+            cur._tg.classList.remove('sel');
+            if (k !== 'up' && k !== 'down') return true;
+          }
+        }
         if (k === 'back' && zones.cur === bodyGroup) { zones.focus(topicGroup); return true; }
         return zones.key(k);
       }

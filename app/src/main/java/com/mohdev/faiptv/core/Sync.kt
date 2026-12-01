@@ -84,6 +84,7 @@ object Sync {
         val fresh = Prefs.pristine && merged.accounts.isNotEmpty()
         Prefs.applySynced(merged.accounts, merged.profiles, merged.pdata, merged.tomb)
         if (merged.settings.isNotBlank() && merged.settingsAt > Prefs.data.settingsAt) Prefs.applySharedSettings(merged.settings, merged.settingsAt)
+        else Prefs.rememberRemoteSettings(merged.settings)
         if (fresh) {
             AppLog.i("sync", "restored from the cloud: ${merged.accounts.size} servers, ${merged.profiles.size} profiles")
             if (Prefs.profiles.size > 1) com.mohdev.faiptv.ui.Nav.pickProfile = true

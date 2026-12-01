@@ -442,6 +442,8 @@ canvas.qr { display: block; margin: 0 auto; border-radius: 12px; }
 .sync-code { font-size: 54px; font-weight: 700; letter-spacing: 4px; margin: 14px 0; font-family: 'Roboto Mono', 'Courier New', monospace; }
 .sync-note { font-weight: 600; margin-top: 10px; }
 /* settings: which ones are the same on all devices (☁) and which stay on this TV (▢) */
-.set-row .sync-mark { display: inline-block; min-width: 40px; margin: 0 14px 0 0; font-size: 32px; font-weight: 700; text-align: center; }
-[dir=rtl] .set-row .sync-mark { margin: 0 0 0 14px; }
+.set-row .ln { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.set-row .sync-ic { display: inline-block; width: 46px; height: 46px; padding: 7px; margin: 0 0 0 14px; border-radius: 23px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+[dir=rtl] .set-row .sync-ic { margin: 0 14px 0 0; }
+.set-row .sync-ic svg { width: 32px; height: 32px; display: block; }
 .set-legend { font-size: 22px; margin: 0 0 12px; padding: 0 26px; }

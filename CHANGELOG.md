@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.11.1
+- Choose what syncs: the cloud now sits right after each setting's name (left of it in Arabic). Blue = the same on all your devices; tap it (or press → on the remote, ← in Arabic, then OK) and it turns grey and struck through: that setting stays on this device only and keeps its own value, while the other devices keep theirs. Tap again to share it again (this device's value then goes to the others)
+- Settings that always stay on the device (language, layout, display / audio output, external player …) show the grey struck cloud
 ## 1.11.0
 - Silent update in the background: new versions are downloaded in the background (checksum checked) and installed without any question while nobody uses the app: at night or a few seconds after you leave the app, never while something plays or records. Next time you open it, it is already the new version ("Updated to version …")
 - Android 12 and newer (phones, Google TV, Android TV 12+): fully silent after allowing "Install unknown apps" for FA IPTV once (Settings → Updates shows a button when it is missing). Android 11 and older / Fire OS: Android always asks; the update is downloaded in advance, so "Update now" installs at once

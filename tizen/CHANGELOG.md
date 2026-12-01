@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.7.1
+- Choose what syncs: the cloud sits right after each setting's name (left of it in Arabic). Blue = shared with your other devices; press → (← in Arabic) to reach it and OK: it turns grey and struck through and that setting stays on this TV only. OK again shares it again
+
 ## 1.7.0
 - Silent update in the background: every 12 hours the TV looks for a newer version, downloads it in the background and uses it the next time the app opens, without reinstalling anything (all settings and data stay). When the TV sits on the screen saver for a while the app switches to the new version by itself
 - Safe: an update that fails to start three times is set aside and the installed version opens again; a version that needs a new package (new permissions) is not taken

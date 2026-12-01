@@ -151,6 +151,8 @@
     // sync with the Android app through a private GitHub repository (this TV only, never shared)
     syncPass: '',
     syncCloud: true,
+    /** shared settings this TV keeps for itself (the ☁ next to a setting, tapped off) */
+    syncOff: [],
     ghRepo: '',
     ghToken: '',
   };
