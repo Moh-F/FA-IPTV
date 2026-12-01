@@ -4,7 +4,8 @@
  *  1. js/version.js follows config.xml (single source of truth for the version)
  *  2. js/strings.js is up to date with the Android strings + strings-extra.json
  *  3. every script parses as ES5 (Tizen 3.0 = Chromium 47) and the CSS uses no custom properties
- *  4. dist/FA-IPTV-tizen-v<version>.wgt (unsigned; sign with Tizen Studio, see tizen/README.md)
+ *  4. dist/FA-IPTV-tizen-v<version>.wgt (unsigned; sign with Tizen Studio, see tizen/README.md), all scripts
+ *     joined into js/fa.js (tools/stage.js) for a quicker start on the TV
  * Usage: node tizen/tools/build.js [--check] [--build N]
  */
 'use strict';
@@ -84,5 +85,8 @@ var dist = path.join(dir, '..', 'dist');
 if (!fs.existsSync(dist)) fs.mkdirSync(dist);
 var out = path.join(dist, 'FA-IPTV-tizen-v' + version + '.wgt');
 if (fs.existsSync(out)) fs.unlinkSync(out);
-cp.execFileSync('zip', ['-r', '-X', '-q', out, 'config.xml', 'index.html', 'icon.png', 'css', 'js'], { cwd: dir, stdio: 'inherit' });
+var stageDir = path.join(dist, 'tizen-stage');
+var st = require('./stage')(dir, stageDir);
+cp.execFileSync('zip', ['-r', '-X', '-q', out, '.'], { cwd: stageDir, stdio: 'inherit' });
+console.log('scripts: ' + st.scripts + ' files joined into js/fa.js (' + Math.round(st.bytes / 1024) + ' KB)');
 console.log('package: ' + path.relative(process.cwd(), out) + ' (unsigned, ' + Math.round(fs.statSync(out).size / 1024) + ' KB)');

@@ -89,8 +89,9 @@
     var i = 0;
     function next() {
       if (i >= steps.length) {
-        var left = 450 - (U.now() - started);
-        setTimeout(done, Math.max(0, left));
+        // no artificial wait: the app opens as soon as the saved lists are read
+        FA.Log.i('init', 'splash ' + (U.now() - started) + ' ms');
+        done();
         return;
       }
       var s = steps[i];
@@ -102,10 +103,10 @@
         var p = Math.round(i / steps.length * 100);
         bar.style.width = p + '%';
         pct.textContent = p + '%';
-        setTimeout(next, 60);
+        next();
       });
     }
-    setTimeout(next, 80);
+    next();
   }
 
   App.start = function () {

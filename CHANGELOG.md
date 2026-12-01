@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.4
+- Faster channel zapping: the first picture of a live channel appears up to a few seconds sooner (recovery-point I-frames of TV streams are accepted as start points; follows the "Fast channel start" setting), the last picture stays on screen until the next channel shows (no black flash), and the pause before a new channel opens is 250 ms instead of 400 ms (also changed once for everyone still on the old default)
+- Faster start: no fixed wait on the start screen any more, the small data files are read in parallel, timers and statistics start off the main thread, the network stack warms up in the background
+- App code is compiled ahead of time when the app is installed or updated (baseline profile): quicker start, scrolling and player opening, especially on TV sticks
+
 ## 1.9.3
 - Dark / night mode, real fix: text and icons without their own colour were drawn in Compose's default content colour (black) on the dark backgrounds. The whole app now gets the palette's text colour from the theme, so every screen, list, card and field is white-on-dark with full contrast
 - Dark mode text one weight heavier (light text on dark looks thinner and blooms on TV panels), never thinner than regular
