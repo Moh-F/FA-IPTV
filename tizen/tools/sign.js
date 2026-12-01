@@ -44,11 +44,7 @@ if (!dist1.privateKey || !dist1.certChain.length) { console.error('ERROR distrib
 var version = /<widget[^>]*\sversion="([\d.]+)"/.exec(fs.readFileSync(path.join(dir, 'config.xml'), 'utf8'))[1];
 var outDir = path.join(dir, '..', 'dist');
 var stage = path.join(outDir, 'tizen-signed');
-fs.rmSync(stage, { recursive: true, force: true });
-fs.mkdirSync(stage, { recursive: true });
-['config.xml', 'index.html', 'icon.png', 'css', 'js'].forEach(function (f) {
-  fs.cpSync(path.join(dir, f), path.join(stage, f), { recursive: true });
-});
+require('./stage')(dir, stage); // all scripts joined into js/fa.js (quicker start on the TV)
 
 var signer = new PackageSigner();
 signer.profileInfo.author = author;

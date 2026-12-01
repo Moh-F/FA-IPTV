@@ -238,7 +238,7 @@ fun SettingsScreen() {
             item { Toggle(stringResource(R.string.set_fast_start), s.fastStart) { v -> set { it.copy(fastStart = v) } } }
             item { Toggle(stringResource(R.string.set_deinterlace), s.deinterlace) { v -> set { it.copy(deinterlace = v) } } }
             if (UiEnv.isTv) item { Toggle(stringResource(R.string.set_tunneling), s.tunneling) { v -> set { it.copy(tunneling = v) } } }
-            item { Row_(stringResource(R.string.set_zap_delay), "${s.zapDelayMs} ms") { num(ctx.getString(R.string.set_zap_delay), s.zapDelayMs, 0, 3000, 50, "ms", presets = listOf(0, 200, 400, 700, 1000)) { v -> set { it.copy(zapDelayMs = v) } } } }
+            item { Row_(stringResource(R.string.set_zap_delay), "${s.zapDelayMs} ms") { num(ctx.getString(R.string.set_zap_delay), s.zapDelayMs, 0, 3000, 50, "ms", presets = listOf(0, 150, 250, 400, 700, 1000)) { v -> set { it.copy(zapDelayMs = v) } } } }
 
         }
         if (sec == R.string.set_infobar) {

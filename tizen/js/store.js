@@ -97,7 +97,7 @@
     overlayOpacity: 70,
     showClock: true,
     clock24: true,
-    zapDelayMs: 400,
+    zapDelayMs: 250,
     lastProfile: '',
     askProfile: true,
     langFilter: {},
@@ -204,6 +204,13 @@
     var last = Store.s.lastProfile;
     var p = Store.data.profiles.filter(function (x) { return x.id === last; })[0] || Store.data.profiles[0];
     Store.profileId = p.id;
+    // 1.3.2: quicker zapping (old default 400 ms → 250 ms), once, so a value chosen later is kept
+    try {
+      if (!g.localStorage.getItem('fa.mig.zap250')) {
+        if (Store.s.zapDelayMs === 400) Store.update({ zapDelayMs: 250 });
+        g.localStorage.setItem('fa.mig.zap250', '1');
+      }
+    } catch (e) { /* no storage */ }
     persistSoon();
   };
 

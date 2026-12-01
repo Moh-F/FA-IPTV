@@ -272,7 +272,7 @@
           choice('buffer', t('set_buffer'), [['small', t('buffer_small')], ['normal', t('buffer_normal')], ['large', t('buffer_large')]]),
           choice('aspect', t('player_aspect'), [['fit', t('aspect_fit')], ['fill', t('aspect_fill')], ['auto', t('aspect_auto')]]),
           toggle('reconnect', t('set_reconnect')),
-          num('zapDelayMs', t('set_zap_delay'), [150, 250, 400, 600, 900], 'ms'),
+          num('zapDelayMs', t('set_zap_delay'), [0, 150, 250, 400, 600, 900], 'ms'),
           toggle('autoNext', t('set_auto_next')),
           num('nextCountdown', t('set_countdown'), [5, 10, 15, 20, 30], 's'),
           toggle('introSkip', t('set_intro')),

@@ -92,7 +92,7 @@ data class AppSettings(
     val infoTop: Boolean = false,
     val infoTech: Boolean = true,
     val overlayOpacity: Int = 70,
-    val zapDelayMs: Int = 400,
+    val zapDelayMs: Int = 250,
     /** channels that only play well with VLC (engine "auto" remembers them) */
     val vlcKeys: List<String> = emptyList(),
     // profiles
@@ -268,6 +268,12 @@ object Prefs {
             .onFailure { AppLog.e("prefs", "user data unreadable", it) }
         if (s.deviceId.isBlank()) update { it.copy(deviceId = UUID.randomUUID().toString().take(8)) }
         migrate()
+        // v1.9.4: quicker zapping (old default 400 ms → 250 ms), once, so a value chosen later is kept
+        val mig = ctx.getSharedPreferences("fa_migrations", Context.MODE_PRIVATE)
+        if (!mig.getBoolean("zap250", false)) {
+            if (s.zapDelayMs == 400) update { it.copy(zapDelayMs = 250) }
+            mig.edit().putBoolean("zap250", true).apply()
+        }
         profileId = data.profiles.firstOrNull { it.id == s.lastProfile }?.id ?: data.profiles.first().id
     }
 

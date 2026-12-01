@@ -7,6 +7,9 @@
 - Welcome screen: "I already use FA IPTV on another device" shows a short code; enter it on the other device (Settings → Sync → Link a new device) and everything comes over
 - Settings: ☁ before every setting that is shared with your other devices, ▢ before those of this TV only
 - Settings → Sync: show the sync code (with QR), link a new device, join another code (both are merged), cloud sync on/off; GitHub stays as an advanced option
+## 1.3.2
+- Faster channel zapping: live channels start after 2 s of picture instead of 4 (1 s with the small buffer, 5 s with the large one; films unchanged), and the pause before a new channel opens is 250 ms instead of 400 ms (also changed once for everyone still on the old default)
+- Faster start: all scripts are packed into one file in the .wgt (one read and parse instead of ~35), and the start screen no longer waits a fixed time; about a third quicker to the home page in tests
 
 ## 1.3.1
 - Dark / night mode readability: secondary text (channel numbers, programme now, hints, times, counts, statistics) was faded with opacity on top of an already softer colour; it now uses its own full-strength colour (WCAG AAA, at least 7:1 on every background of every palette) and takes the focus colour inside a focused row

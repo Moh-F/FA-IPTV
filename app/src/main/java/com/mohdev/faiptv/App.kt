@@ -13,15 +13,24 @@ class App : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
+        // Fast start: the small data files are read in parallel on other cores while the settings load here.
+        val side = listOf(
+            Runnable { com.mohdev.faiptv.data.Quality.init(this) },
+            Runnable { com.mohdev.faiptv.data.Usage.init(this) },
+            Runnable { com.mohdev.faiptv.data.SeriesMemory.init(this) },
+            Runnable { com.mohdev.faiptv.data.Broken.init(this) },
+        ).map { r -> Thread({ runCatching { r.run() }.onFailure { AppLog.e("init", "startup file", it) } }, "fa-init").apply { start() } }
         Prefs.init(this)
         Repo.init(this)
-        com.mohdev.faiptv.data.Quality.init(this)
-        com.mohdev.faiptv.data.Usage.init(this)
-        com.mohdev.faiptv.data.SeriesMemory.init(this)
-        com.mohdev.faiptv.data.Broken.init(this)
-        com.mohdev.faiptv.record.Nightly.schedule(this)
-        com.mohdev.faiptv.core.Telemetry.start(this)
         com.mohdev.faiptv.core.Sync.init(this)
+        side.forEach { it.join() }
+        // not needed for the first screen: off the main thread
+        Thread({
+            runCatching { com.mohdev.faiptv.record.Nightly.schedule(this) }
+            runCatching { com.mohdev.faiptv.core.Telemetry.start(this) }
+            // warm up the network stack (TLS, DNS over HTTPS client) so the first list / channel opens sooner
+            runCatching { Net.client.connectionPool }
+        }, "fa-warm").start()
     }
 
     /**

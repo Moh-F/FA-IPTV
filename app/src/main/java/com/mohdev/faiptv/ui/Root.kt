@@ -143,8 +143,8 @@ fun Splash(onDone: () -> Unit) {
             runCatching { s.run() }.onFailure { AppLog.e("init", "splash step failed", it) }
             progress = (i + 1f) / steps.size
         }
-        val left = 350 - (System.currentTimeMillis() - started)
-        if (left > 0) delay(left)
+        // no artificial wait: the app opens as soon as the saved lists are read
+        AppLog.i("init", "splash ${System.currentTimeMillis() - started} ms")
         onDone()
     }
     Box(

@@ -1,0 +1,16 @@
+# Startup / scrolling / zapping speed: the code listed here is compiled ahead of time when the app is
+# installed or updated (androidx.profileinstaller), instead of being interpreted and JIT-compiled at every
+# start. Compose, Media3 and other AndroidX libraries bring their own profiles; these rules add the app
+# itself and the libraries without one.
+HSPLcom/mohdev/faiptv/**->**(**)**
+Lcom/mohdev/faiptv/**;
+HSPLokhttp3/**->**(**)**
+Lokhttp3/**;
+HSPLokio/**->**(**)**
+Lokio/**;
+HSPLkotlinx/serialization/**->**(**)**
+Lkotlinx/serialization/**;
+HSPLkotlinx/coroutines/**->**(**)**
+Lkotlinx/coroutines/**;
+HSPLcoil/**->**(**)**
+Lcoil/**;
