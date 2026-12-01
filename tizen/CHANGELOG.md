@@ -1,5 +1,12 @@
 # Changelog (Samsung Tizen)
 
+## 1.1.0
+- Programme guide as a grid (channels × time) like the Android app: groups, earlier / now / later, ◀▶ through programmes, ▲▼ through channels, ⏪⏩ two hours; Guide or green key on the live page
+- Programme actions: watch, catch-up, remind N minutes before, open the channel at the start; reminders list in Settings → Data
+- Screen saver after N idle minutes: clock, date + Hijri date, weather, prayer times (mosque page on mawaqit.net or calculated) with the next prayer
+- Theme "by sun" (light by day, dark after sunset) and the place for it (from the time zone or lat, lon)
+- Info bar options: size, top or bottom, technical chips, stream speed, clock with seconds, date format, progress line for films
+
 ## 1.0.1
 - Fixed: black screen at start on Tizen 3.0 TVs (2017 models); the error log stopped the start-up there
 - Install script: sends the install permission (device profile) first and opens the app with the command Tizen 3.0 understands

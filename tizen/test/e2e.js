@@ -19,6 +19,9 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   var errors = [];
   // never ping the real developer dashboard from tests
   await page.route(/\/v1\//, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: '{}' }); });
+  // screen saver data: fixed answers instead of the real services
+  await page.route(/open-meteo\.com/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ current: { temperature_2m: 7.4, weather_code: 3 }, daily: { weather_code: [3, 61], temperature_2m_max: [9.1, 8], temperature_2m_min: [2.2, 3] } }) }); });
+  await page.route(/aladhan\.com/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ data: { timings: { Fajr: '06:01', Sunrise: '07:52', Dhuhr: '12:10', Asr: '14:10', Maghrib: '16:22', Isha: '18:05' } } }) }); });
   page.on('pageerror', function (e) { errors.push(e.message); console.error('PAGE ERROR', e.message); });
   page.on('console', function (m) { if (m.type() === 'error' && !/webapis|Failed to load resource/.test(m.text())) { errors.push(m.text()); console.error('CONSOLE', m.text()); } });
   async function key(k, times, wait) {
@@ -84,6 +87,18 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('Escape');
   await page.waitForTimeout(800);
   await shot('12-back-to-live');
+  // programme guide grid (Guide / green key), move through time and channels, programme actions
+  await page.evaluate(function () { FA.UI.key('guide'); });
+  await page.waitForTimeout(1500);
+  await shot('12b-guide-grid');
+  await key('ArrowDown', 2); await key('ArrowRight', 2);
+  await page.waitForTimeout(600);
+  await shot('12c-guide-moved');
+  await page.evaluate(function () { FA.UI.key('longok'); });
+  await shot('12d-programme-actions');
+  await key('Escape');
+  await key('Escape');
+  await page.waitForTimeout(600);
 
   // movies
   await key('Escape'); await key('Escape');
@@ -133,6 +148,13 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(400);
   await shot('18b-settings-general');
 
+  // screen saver (any key closes it)
+  await page.evaluate(function () { FA.Saver.open(); });
+  await page.waitForTimeout(1200);
+  await shot('18c-screen-saver');
+  await key('ArrowDown');
+  if (await page.evaluate(function () { return FA.Saver.isOpen(); })) throw new Error('screen saver did not close');
+
   // Arabic + light theme
   await page.evaluate(function () {
     FA.Store.update({ lang: 'ar' }); FA.I18n.set('ar'); FA.Theme.apply(); FA.Screens.current.reload();
@@ -146,6 +168,16 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.evaluate(function () { FA.Screens.current.go('home', true); });
   await page.waitForTimeout(800);
   await shot('21-home-ar-light');
+  // info bar at the bottom, large, with seconds and the long date
+  await page.evaluate(function () {
+    FA.Store.update({ infoTop: false, infoSize: 'l', clockSeconds: true, dateFormat: 'long', theme: 'dark', palette: 'navy' });
+    var ch = FA.Repo.lib.raw.live[0];
+    FA.Screens.playLive(ch, FA.Repo.lib.raw.live.slice(0, 5), '');
+  });
+  await page.waitForTimeout(1500);
+  await page.evaluate(function () { FA.UI.key('ok'); });
+  await page.waitForTimeout(900);
+  await shot('22-player-infobar-bottom-ar');
 
   await browser.close();
   if (errors.length) { console.error(errors.length + ' JavaScript errors'); process.exit(1); }

@@ -176,6 +176,29 @@
     return U.pad(d.getDate()) + '.' + U.pad(d.getMonth() + 1) + '.' + d.getFullYear();
   };
 
+  var MONTHS = { ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+    en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] };
+  var DAYS = { ar: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+    en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'] };
+  /** Date as in the Android settings: short dd.MM.yyyy | day "Mon, 30.11." | long "Monday, 30. November 2026". */
+  U.fmtDate = function (ms, fmt) {
+    var d = new Date(ms);
+    var l = FA.I18n && MONTHS[FA.I18n.lang] ? FA.I18n.lang : 'en';
+    var T = FA.I18n ? FA.I18n.t : function (k) { return k; };
+    if (fmt === 'day') return T('weekday_' + d.getDay()) + ', ' + U.pad(d.getDate()) + '.' + U.pad(d.getMonth() + 1) + '.';
+    if (fmt === 'long') return DAYS[l][d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[l][d.getMonth()] + ' ' + d.getFullYear();
+    return U.pad(d.getDate()) + '.' + U.pad(d.getMonth() + 1) + '.' + d.getFullYear();
+  };
+  /** Clock with optional seconds. */
+  U.clock = function (ms, h24, secs) {
+    var s = U.hhmm(ms, h24);
+    if (!secs) return s;
+    var sec = ':' + U.pad(new Date(ms).getSeconds());
+    return / (AM|PM)$/.test(s) ? s.replace(/ (AM|PM)$/, sec + ' $1') : s + sec;
+  };
+
   U.bytes = function (n) {
     if (n < 1024) return n + ' B';
     if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';

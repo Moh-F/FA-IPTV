@@ -106,10 +106,28 @@
     stats: true,
     statsId: '',
     seenMessage: '',
-    reconnect: true
+    reconnect: true,
+    // screen saver (0 = off), weather, prayer times, mosque page on mawaqit.net
+    saverMin: 10,
+    saverWeather: true,
+    saverPrayer: true,
+    mawaqitUrl: '',
+    // place for the sun theme and the screen saver (999 = from the time zone)
+    sunLat: 999,
+    sunLon: 999,
+    remindMin: 5,
+    // info bar in the player (Android: infoTop false = at the bottom; the TV keeps it at the top by default)
+    infoSize: 'm',
+    infoTop: true,
+    infoTech: true,
+    showDate: true,
+    clockSeconds: false,
+    dateFormat: 'short',
+    showSpeeds: true,
+    vodMiniBar: true,
   };
 
-  function emptyUserData() { return { accounts: [], profiles: [], pdata: {}, tomb: {}, settingsAt: 0 }; }
+  function emptyUserData() { return { accounts: [], profiles: [], pdata: {}, tomb: {}, settingsAt: 0, reminders: [] }; }
   function emptyPd() { return { favLists: [], recentLive: {}, resume: {}, locked: {}, custom: {}, allowed: {}, updated: 0 }; }
 
   var LS = g.localStorage;

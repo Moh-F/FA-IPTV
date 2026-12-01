@@ -91,13 +91,16 @@
     '.acc-card{background:#@surface;border:2px solid transparent}.acc-card.focus{border-color:#@primary;background:#@container}.acc-card.sel .t{color:#@primary}',
     '.who{background:radial-gradient(circle at 50% 30%,#@high,#@bg 70%)}.who-p.focus{background:#@high;box-shadow:0 0 0 4px #@primary}',
     '.badge-refresh{background:#@primary;color:#@onPrimary}',
-    '.pl-top{background:linear-gradient(rgba(0,0,0,@op),transparent)}.pl-bottom{background:linear-gradient(transparent,rgba(0,0,0,@op) 40%)}',
+    '.pl-top{background:linear-gradient(rgba(0,0,0,@op),transparent)}.pl-top.ib-bottom{background:linear-gradient(transparent,rgba(0,0,0,@op))}.pl-bottom{background:linear-gradient(transparent,rgba(0,0,0,@op) 40%)}',
     '.player,.player .muted{color:#fff}',
     '.infobar .pbar,.seek{background:rgba(255,255,255,.25)}.infobar .pbar>div,.seek .done{background:#@primary}.seek .buf{background:rgba(255,255,255,.3)}',
     '.seek .knob{background:#fff;box-shadow:0 0 0 5px #@primary}.seek .knob-t{background:#@primary;color:#@onPrimary}',
     '.osd-num,.next-ep{background:rgba(0,0,0,.75);color:#fff}',
     '.pl-list{background:rgba(@listbg,@lop);color:#fff}',
-    '.pl-center{color:#fff;text-shadow:0 2px 8px #000}'
+    '.pl-center{color:#fff;text-shadow:0 2px 8px #000}',
+    '.g-ch{background:#@surface}.g-row.cur .g-ch{background:@sel;color:#@primary}',
+    '.g-p{background:#@high}.g-p.past{background:#@container;opacity:.8}.g-p.now{box-shadow:inset 0 0 0 3px #@primary}.g-p.focus{background:#@primary;color:#@onPrimary;opacity:1}',
+    '.g-empty{background:#@container}.g-info{background:#@surface;border-radius:16px}'
   ].join('\n');
 
   var styleEl = null;
@@ -108,7 +111,8 @@
     colors: function () { return current; },
     apply: function () {
       var s = FA.Store.s;
-      var c = colors(s.palette, s.theme !== 'light');
+      var dark = s.theme === 'sun' && FA.Sun ? FA.Sun.isNight(Date.now(), FA.Sun.place()[0], FA.Sun.place()[1]) : s.theme !== 'light';
+      var c = colors(s.palette, dark);
       current = c;
       var css = TPL
         .replace(/@line/g, c.dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.07)')

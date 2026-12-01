@@ -77,11 +77,24 @@
       }
     }
     buildTop();
+    // info bar options (same as Android): size, top or bottom, clock / date / seconds, technical chips, speed
+    top.classList.add('is-' + (Store.s.infoSize || 'm'));
+    if (!Store.s.infoTop) top.classList.add('ib-bottom');
+    if (ib.clock && !Store.s.showClock) ib.clock.style.display = 'none';
+    if (ib.date && !Store.s.showDate) ib.date.style.display = 'none';
+    if (ib.tech && !Store.s.infoTech) ib.tech.style.display = 'none';
+    var speedChip = null;
 
     function tickClock() {
       var now = U.now();
-      if (ib.clock) ib.clock.textContent = U.hhmm(now, Store.s.clock24);
-      if (ib.date) { var dd = new Date(now); ib.date.textContent = t('weekday_' + dd.getDay()) + ' ' + U.pad(dd.getDate()) + '.' + U.pad(dd.getMonth() + 1) + '.' + dd.getFullYear(); }
+      if (ib.clock) ib.clock.textContent = U.clock(now, Store.s.clock24, Store.s.clockSeconds);
+      if (ib.date) ib.date.textContent = U.fmtDate(now, Store.s.dateFormat || 'day');
+      if (speedChip) { var bw = P.bandwidth(); speedChip.textContent = bw > 0 ? (bw / 1e6).toFixed(1) + ' Mbit/s' : '—'; }
+    }
+    function placeTop() {
+      if (Store.s.infoTop) return;
+      top.style.top = 'auto';
+      top.style.bottom = (bottom.classList.contains('pl-hide') ? 0 : Math.max(0, bottom.offsetHeight - 30)) + 'px';
     }
 
     var epgNow = null, epgToken = 0;
@@ -123,6 +136,8 @@
       if (isLive && FA.Repo.lib && queue[qi] && queue[qi].archiveDays > 0) ib.tech.appendChild(h('span.chip.acc', { text: t('epg_catchup') }));
       if (isLive) ib.tech.appendChild(h('span.chip.live', { text: t('player_live') }));
       P.tech().forEach(function (x) { ib.tech.appendChild(h('span.chip', { text: x })); });
+      speedChip = null;
+      if (Store.s.showSpeeds && P.bandwidth() >= 0) { speedChip = h('span.chip.iso', { dir: 'ltr' }); ib.tech.appendChild(speedChip); tickClock(); }
     }
 
     // ------------------------------------------------------------ controls (bottom)
@@ -173,6 +188,7 @@
       bottom.classList.toggle('pl-hide', isLive && !withButtons);
       minibar.style.display = 'none';
       drawInfo();
+      placeTop();
       if (withButtons) ctrlGroup.focus(null, ctrlGroup.cur || (playBtn || ctrls.firstChild));
       armHide();
     }
@@ -187,7 +203,7 @@
       top.classList.add('pl-hide');
       bottom.classList.add('pl-hide');
       ctrlGroup.blur();
-      minibar.style.display = 'block';
+      minibar.style.display = Store.s.vodMiniBar === false ? 'none' : 'block';
     }
     top.classList.add('pl-hide');
     bottom.classList.add('pl-hide');
@@ -554,7 +570,7 @@
 
     var clockT = setInterval(function () { if (overlay) { tickClock(); if (!isLive && !seekPending) drawSeek(P.time(), P.duration()); } }, 1000);
     var screen = {
-      el: el,
+      el: el, isPlayer: true,
       show: function () {
         S.keepPlayback = false;
         document.body.classList.add('playing');

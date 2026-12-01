@@ -112,7 +112,8 @@
       onKey: function (k) {
         if (moving && moving.scope !== 'cats') return moveKey(k);
         if (/^\d$/.test(k)) { typeNumber(k); return true; }
-        if (k === 'guide' || k === 'info') { enterEpg(); return true; }
+        if (k === 'info') { enterEpg(); return true; }
+        if (k === 'guide' || k === 'green') { openGrid(); return true; }
         if (k === 'red' || k === 'yellow') { var c = chans[cList.index]; if (c) toggleFav(c); return true; }
         return false;
       }
@@ -245,7 +246,7 @@
           h('div.title.nowrap', { text: p.title || '—', dir: 'auto' }),
           isNow ? h('div.bar', h('div', { style: { width: Math.round((now - p.start) / (p.end - p.start) * 100) + '%' } })) : null);
         row._ok = function () {
-          if (isNow || p.start > now) play(ch);
+          if (isNow) play(ch);
           else if (arch) playCatchup(ch, p);
           else epgDetails(ch, p);
         };
@@ -264,16 +265,12 @@
     }
 
     function epgDetails(ch, p) {
-      var now = U.now();
-      var buttons = [];
-      if (p.start <= now && now < p.end) buttons.push({ label: t('action_play'), primary: true, ok: function () { play(ch); } });
-      else if (archived(ch, p, now)) buttons.push({ label: t('epg_catchup'), primary: true, ok: function () { playCatchup(ch, p); } });
-      buttons.push({ label: t('action_close') });
-      UI.dialog({
-        title: p.title || vis.liveName(ch),
-        msg: U.dayLabel(p.start) + '  ' + U.hhmm(p.start, Store.s.clock24) + ' – ' + U.hhmm(p.end, Store.s.clock24) + '  ·  ' + vis.liveName(ch) + '\n\n' + (p.desc || t('epg_no_desc')),
-        buttons: buttons, width: 1100
-      });
+      S.programmeActions(acc(), ch, p, function () { play(ch); });
+    }
+
+    function openGrid() {
+      stopPreview();
+      UI.push(S.guide(group));
     }
 
     function enterEpg() {
@@ -390,6 +387,7 @@
       }
       if (ch.archiveDays > 0) items.push({ label: t('epg_catchup'), icon: 'history', ok: function () { focusChannel(ch); enterEpg(); } });
       items.push({ label: t('guide'), icon: 'guide', ok: function () { focusChannel(ch); enterEpg(); } });
+      items.push({ label: t('guide_grid'), icon: 'guide', ok: function () { openGrid(); } });
       UI.menu({ title: vis.liveName(ch), items: items });
     }
 
