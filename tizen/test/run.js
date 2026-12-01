@@ -9,7 +9,7 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'sync'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -182,6 +182,64 @@ test('alternatives and quality score', function () {
   FA.Quality.started('live:q', 1000); FA.Quality.started('live:q', 1000);
   ok(FA.Quality.score('live:q') > 90, 'good score');
   FA.Quality.failed('live:x'); eq(FA.Quality.score('live:x'), 40, 'failed score');
+});
+
+// ---------------------------------------------------------------- sync (SyncTest.kt) + interop with the Android format
+test('sync merge like Android', function () {
+  var Y = FA.Sync;
+  function acc(id, name, t) { return { id: id, name: name, type: 'XTREAM', updated: t }; }
+  function res(k, pos, t) { return { key: k, accountId: 'a', kind: 'MOVIE', title: k, posMs: pos, durMs: 1000, updated: t }; }
+  var m = Y.merge({ accounts: [acc('1', 'old', 1), acc('2', 'keep', 1)], at: 10 }, { accounts: [acc('1', 'new', 5)], tomb: { 'acc:2': 3 }, at: 11 });
+  eq(m.accounts.map(function (a) { return a.name; }), ['new'], 'newer account wins, delete sticks');
+  var p = { id: 'p', name: 'Me', updated: 1 };
+  var x = { favLists: [{ id: 'l1', name: 'News', accountId: 'a', items: ['live:1'], updated: 5 }], resume: { m1: res('m1', 100, 5) }, updated: 5 };
+  var y = { favLists: [{ id: 'l1', name: 'News', accountId: 'a', items: ['live:1', 'live:2'], updated: 9 }, { id: 'l2', name: 'Kids', accountId: 'a', items: [], updated: 2 }],
+    resume: { m1: res('m1', 50, 2), m2: res('m2', 10, 3) }, updated: 3 };
+  var pd = Y.merge({ profiles: [p], pdata: { p: x } }, { profiles: [p], pdata: { p: y } }).pdata.p;
+  eq(pd.favLists.map(function (l) { return l.id; }), ['l1', 'l2'], 'lists by id');
+  eq(pd.favLists[0].items, ['live:1', 'live:2'], 'newer list');
+  eq(pd.resume.m1.posMs, 100, 'newer resume');
+  eq(Object.keys(pd.resume).sort(), ['m1', 'm2'], 'resume keys');
+  var del = Y.merge({ profiles: [{ id: 'p', name: 'Me' }], pdata: { p: { favLists: [{ id: 'l1', name: 'A', accountId: 'a', items: [], updated: 1 }] } } }, { profiles: [{ id: 'p', name: 'Me' }], tomb: { 'fav:l1': 2 } });
+  eq(del.pdata.p.favLists.length, 0, 'deleted list removed');
+  eq(Y.merge({ settings: 'A', settingsAt: 10 }, { settings: 'B', settingsAt: 20 }).settings, 'B', 'newer settings a,b');
+  eq(Y.merge({ settings: 'B', settingsAt: 20 }, { settings: 'A', settingsAt: 10 }).settings, 'B', 'newer settings b,a');
+  var old = Y.merge({ tomb: { 'acc:x': 1 }, at: 100 * 86400000 }, { at: 0 });
+  eq(old.tomb, {}, 'tombstones older than 90 days dropped');
+});
+test('sync shape, colours, settings, key, encryption', function () {
+  var Y = FA.Sync, C = require('crypto');
+  var e = Y.exportDoc({ accounts: [{ id: 'a', name: 'n', type: 'M3U', maxConnections: '2', expires: '17', extra: 1 }], profiles: [{ id: 'p', name: 'x', color: 1 }], pdata: { p: { resume: { k: { key: 'k', posMs: 1.7 } } } } });
+  eq([e.accounts[0].maxConnections, e.accounts[0].expires, e.accounts[0].server, e.accounts[0].extra], [2, 17, '', 1], 'account types');
+  eq(e.profiles[0].color, 0xFF38BDF8 | 0, 'colour index → ARGB int');
+  eq(Y.importProfile(e.profiles[0]).color, 1, 'ARGB int → colour index');
+  eq([e.pdata.p.resume.k.posMs, e.pdata.p.resume.k.title, e.pdata.p.favLists], [1, '', []], 'resume fields');
+  ok(Y.same({ at: 1, accounts: [{ id: 'a', type: 'XTREAM', tvOnly: 1 }] }, { at: 2, accounts: [{ id: 'a', type: 'XTREAM' }] }), 'extra TV fields do not count');
+  var raw = '{"theme":"system","palette":"gold","vlcKeys":["a"],"sunLat":999.0,"infoTop":false}';
+  var s = FA.U.extend({}, FA.Store.DEFAULTS, { palette: 'gold', theme: 'dark', infoTop: false });
+  var out = JSON.parse(Y.settingsJson(s, raw));
+  eq([out.vlcKeys, out.theme, out.syncPass, out.lang], [['a'], 'system', undefined, undefined], 'phone-only settings kept, device keys not sent');
+  eq(Y.settingsJson(FA.U.extend({}, s, Y.settingsPatch(out ? JSON.stringify(out) : raw)), JSON.stringify(out)), JSON.stringify(out), 'same values → same text (no ping-pong)');
+  eq(JSON.parse(Y.settingsJson(FA.U.extend({}, s, { subSize: 30 }), raw)).subSize, 30, 'changed value sent');
+  var patch = Y.settingsPatch('{"theme":"system","palette":"pink","infoSize":"l","subSize":28,"ghToken":"x","textSize":"huge"}', ['navy', 'gold']);
+  eq(patch, { theme: 'dark', subSize: 28, infoSize: 'l' }, 'patch: known keys and values only');
+  eq(Y.repoName('https://github.com/Moh-F/sync.git'), 'Moh-F/sync', 'repo name from link');
+  var key = Buffer.from('Moh-F/sync\ntok\npass phrase').toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+  eq(Y.parseKey(key), { repo: 'Moh-F/sync', token: 'tok', pass: 'pass phrase' }, 'restore key of the Android app');
+  eq(Y.parseKey(Y.restoreKeyOf('a/b', 't', 'pässwörd')).pass, 'pässwörd', 'restore key round trip');
+  eq(Y.parseKey('nonsense'), null, 'bad key');
+  eq(FA.Crypto.pbkdf2('password', 'salt', 1, 32).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''), '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b', 'pbkdf2 vector (SyncTest.kt)');
+  // a file written like the Android app (javax.crypto AES/GCM) opens here, and ours opens there
+  var doc = { v: 1, accounts: [{ id: '1', name: 'عربي', type: 'XTREAM', updated: 1 }], at: 1 };
+  var k = C.pbkdf2Sync('correct horse', 'fa-iptv-sync-v1', 60000, 32, 'sha256'), iv = C.randomBytes(12);
+  var ci = C.createCipheriv('aes-256-gcm', k, iv), ct = Buffer.concat([ci.update(JSON.stringify(doc)), ci.final()]);
+  var blob = Array.prototype.slice.call(Buffer.concat([Buffer.from([1]), iv, ct, ci.getAuthTag()]));
+  eq(Y.open(blob, 'correct horse').accounts[0].name, 'عربي', 'opens an Android file');
+  var mine = Buffer.from(Y.seal(doc, 'correct horse'));
+  var de = C.createDecipheriv('aes-256-gcm', k, mine.slice(1, 13)); de.setAuthTag(mine.slice(mine.length - 16));
+  eq(JSON.parse(Buffer.concat([de.update(mine.slice(13, mine.length - 16)), de.final()]).toString()).accounts[0].name, 'عربي', 'Android opens ours');
+  var wrong = false; try { Y.open(blob, 'wrong pass!'); } catch (x) { wrong = true; }
+  ok(wrong, 'wrong pass phrase fails');
 });
 
 test('strings complete', function () {

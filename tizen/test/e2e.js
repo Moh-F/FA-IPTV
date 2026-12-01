@@ -174,6 +174,41 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('ArrowDown');
   if (await page.evaluate(function () { return FA.Saver.isOpen(); })) throw new Error('screen saver did not close');
 
+  // sync with the phone app: a GitHub file written like Android (profile "Phone", newer settings) is merged in,
+  // and the upload opens with Node's AES-GCM (= javax.crypto on the phone)
+  var C = require('crypto');
+  var KEY = C.pbkdf2Sync('correct horse', 'fa-iptv-sync-v1', 60000, 32, 'sha256');
+  function sealDoc(doc) { var iv = C.randomBytes(12), ci = C.createCipheriv('aes-256-gcm', KEY, iv); var ct = Buffer.concat([ci.update(JSON.stringify(doc)), ci.final()]); return Buffer.concat([Buffer.from([1]), iv, ct, ci.getAuthTag()]).toString('base64'); }
+  function openDoc(b64) { var b = Buffer.from(b64, 'base64'), de = C.createDecipheriv('aes-256-gcm', KEY, b.slice(1, 13)); de.setAuthTag(b.slice(b.length - 16)); return JSON.parse(Buffer.concat([de.update(b.slice(13, b.length - 16)), de.final()]).toString()); }
+  var future = Date.now() + 3600000;
+  var phoneSettings = JSON.stringify({ theme: 'system', palette: 'navy', subSize: 34, vlcKeys: ['x'], sunLat: 999.0 });
+  var remote = { v: 1, accounts: [], profiles: [{ id: 'phone', name: 'Phone', color: 0xFFF472B6 | 0, kids: false, pinHash: '', updated: future }],
+    pdata: { phone: { favLists: [{ id: 'pl', name: 'Phone list', accountId: 'x', items: ['live:1'], updated: future }], recentLive: {}, resume: {}, locked: {}, custom: {}, allowed: {}, updated: future } },
+    tomb: {}, at: future, settings: phoneSettings, settingsAt: future };
+  var uploaded = null;
+  var GH = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept', 'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS' };
+  await page.route(/api\.github\.com\/repos\/o\/r/, function (route) {
+    var r = route.request();
+    if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: GH, body: '' });
+    if (r.method() === 'PUT') { uploaded = JSON.parse(r.postData()); return route.fulfill({ status: 200, contentType: 'application/json', headers: GH, body: '{"content":{"sha":"s2"}}' }); }
+    if (/\/commits/.test(r.url())) return route.fulfill({ status: 200, contentType: 'application/json', headers: GH, body: JSON.stringify([{ sha: 's1', commit: { committer: { date: '2026-11-30T20:00:00Z' } } }, { sha: 's0', commit: { committer: { date: '2026-11-28T08:00:00Z' } } }]) });
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: GH, body: JSON.stringify({ sha: 's1', content: sealDoc(remote) }) });
+  });
+  var synced = await page.evaluate(function () { FA.Store.update({ syncPass: 'correct horse', ghRepo: 'https://github.com/o/r', ghToken: 't' }); return FA.Sync.now(true).then(function (ok) { return { ok: ok, status: FA.Sync.status, profiles: FA.Store.profiles().map(function (p) { return p.name + ':' + p.color; }), subSize: FA.Store.s.subSize }; }); });
+  if (!synced.ok) throw new Error('sync failed: ' + synced.status);
+  if (synced.profiles.indexOf('Phone:2') < 0 || synced.subSize !== 34) throw new Error('remote data not merged: ' + JSON.stringify(synced));
+  if (!uploaded || uploaded.sha !== 's1') throw new Error('no upload after the merge');
+  var up = openDoc(uploaded.content);
+  if (up.accounts.length !== 1 || up.profiles.length !== 2 || JSON.parse(up.settings).vlcKeys[0] !== 'x' || up.pdata.phone.favLists[0].name !== 'Phone list') throw new Error('upload does not hold both devices: ' + JSON.stringify(up).substring(0, 300));
+  var backups = await page.evaluate(function () { return FA.Sync.backups().then(function (l) { return l.length; }); });
+  if (backups !== 2) throw new Error('backups: ' + backups);
+  await page.evaluate(function () { FA.Screens.current.go('settings', true); });
+  await page.waitForTimeout(400);
+  await key('ArrowDown', 7);
+  await page.waitForTimeout(300);
+  await shot('18e-settings-sync');
+  await page.evaluate(function () { FA.Store.update({ subSize: 24 }); });
+
   // Arabic + light theme
   await page.evaluate(function () {
     FA.Store.update({ lang: 'ar' }); FA.I18n.set('ar'); FA.Theme.apply(); FA.Screens.current.reload();

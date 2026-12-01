@@ -25,5 +25,12 @@
   "weekday_3": { "en": "Wed", "ar": "الأربعاء", "de": "Mi" },
   "weekday_4": { "en": "Thu", "ar": "الخميس", "de": "Do" },
   "weekday_5": { "en": "Fri", "ar": "الجمعة", "de": "Fr" },
-  "weekday_6": { "en": "Sat", "ar": "السبت", "de": "Sa" }
+  "weekday_6": { "en": "Sat", "ar": "السبت", "de": "Sa" },
+  "sync_tv_note": { "en": "On the TV the sync runs through GitHub (finding devices in the home network needs the Android app). Use the same repository, token and pass phrase as on the phone.", "ar": "على التلفاز تتم المزامنة عبر GitHub (اكتشاف الأجهزة في الشبكة المنزلية متاح في تطبيق Android فقط). استخدم نفس المستودع والرمز وعبارة المرور الموجودة على الهاتف.", "de": "Auf dem TV läuft die Synchronisierung über GitHub (Geräte im Heimnetz finden kann nur die Android-App). Dasselbe Repository, Token und Passwort wie am Handy verwenden." },
+  "sync_last": { "en": "Last sync: {1}", "ar": "آخر مزامنة: {1}", "de": "Zuletzt: {1}" },
+  "sync_working": { "en": "Syncing…", "ar": "جارٍ المزامنة…", "de": "Synchronisiere…" },
+  "sync_restored": { "en": "Restored: {1} servers, {2} profiles", "ar": "تمت الاستعادة: {1} خوادم، {2} ملفات شخصية", "de": "Wiederhergestellt: {1} Server, {2} Profile" },
+  "sync_empty": { "en": "The cloud copy has no servers yet. Sync the phone first (Settings → Sync).", "ar": "النسخة السحابية لا تحتوي خوادم بعد. قم بالمزامنة من الهاتف أولاً (الإعدادات ← المزامنة).", "de": "In der Cloud-Kopie sind noch keine Server. Zuerst am Handy synchronisieren (Einstellungen → Synchronisierung)." },
+  "restore_key_bad": { "en": "This restore key is not valid.", "ar": "مفتاح الاستعادة هذا غير صالح.", "de": "Dieser Wiederherstellungsschlüssel ist ungültig." },
+  "backup_none": { "en": "No saved states yet.", "ar": "لا توجد حالات محفوظة بعد.", "de": "Noch keine gespeicherten Stände." }
 }
