@@ -474,7 +474,6 @@
       key: function (k) {
         if (moving && (k === 'back' || k === 'ok')) return moveKey(k);
         if (k === 'back' && zones.cur === epgGroup) { zones.focus(cList); return true; }
-        if (k === 'back' && zones.cur === cList) { zones.focus(gList); return true; }
         return zones.key(k);
       },
       destroy: function () {
