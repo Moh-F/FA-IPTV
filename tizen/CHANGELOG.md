@@ -1,5 +1,13 @@
 # Changelog (Samsung Tizen)
 
+## 1.4.0
+- Your account on all devices: the TV gets a sync code by itself and keeps servers, profiles, favourites, watch history, resume points and the settings marked ☁ the same as the Android app and other TVs with that code, automatically, end-to-end encrypted through the app's server (no GitHub needed any more)
+- Nothing is lost: item-by-item merge, retry when two devices write at once, one saved state per day for 60 days (Earlier saved states)
+- Welcome screen: QR code "Set up from your phone": type the Xtream / M3U subscription (or the sync code) on the phone, the TV signs in by itself (any internet connection, encrypted on the phone)
+- Welcome screen: "I already use FA IPTV on another device" shows a short code; enter it on the other device (Settings → Sync → Link a new device) and everything comes over
+- Settings: ☁ before every setting that is shared with your other devices, ▢ before those of this TV only
+- Settings → Sync: show the sync code (with QR), link a new device, join another code (both are merged), cloud sync on/off; GitHub stays as an advanced option
+
 ## 1.3.1
 - Dark / night mode readability: secondary text (channel numbers, programme now, hints, times, counts, statistics) was faded with opacity on top of an already softer colour; it now uses its own full-strength colour (WCAG AAA, at least 7:1 on every background of every palette) and takes the focus colour inside a focused row
 - Text in dark mode a little heavier, sharper font smoothing; light font thickness is regular in dark mode

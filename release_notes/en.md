@@ -1,5 +1,6 @@
-## FA IPTV 1.9.3
-- Dark / night mode: real readability fix. Some text and icons were drawn in the default black on the dark background; every screen now takes the theme's white text colour with full contrast
-- Text in dark mode one weight heavier, easier to read from the sofa
-- "Red" palette: lighter focus colour with black text (much higher contrast)
-- Smallest labels slightly larger, the date under the clock is no longer faded
+## FA IPTV 1.10.0
+- Your account on all devices: a sync code keeps servers, favourites, watch history, resume points and settings the same on every phone and TV, automatically and end-to-end encrypted. No e-mail, no password, nothing to set up
+- New device: "I already use FA IPTV on another device" shows a short code, type it on the old device and everything comes over
+- Set up from the phone: scan the QR code on the welcome screen and type your subscription on the phone instead of with the remote
+- Nothing is lost: changes from all devices are merged, and one saved state per day is kept for 60 days
+- Settings show ☁ for what is synced to all your devices and ▢ for what stays on this device

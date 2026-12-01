@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.0
+- Your account on all devices, like YouTube but without e-mail or password: every installation gets a sync code (Settings → Sync between devices). Servers, profiles, favourites lists, order / names / hidden, watch history, resume points, locks and the settings marked ☁ are kept the same on every device with that code, automatically (a few seconds after a change, every 3 minutes, and when the app comes back to the front)
+- End-to-end encrypted (AES-256-GCM, key from the code with PBKDF2): the app's server only stores ciphertext and cannot read anything. No extra account, nothing to set up
+- Nothing is lost: changes of different devices are merged item by item, a device that writes at the same time merges again, and the cloud keeps one saved state per day for 60 days (Settings → Sync → Earlier saved states)
+- New TV or phone: "I already use FA IPTV on another device" on the welcome screen shows a short code; on the old device Settings → Sync → Link a new device, type it in, and everything comes over. The sync code can also be typed in directly
+- Set up from the phone: the welcome screen shows a QR code; scan it, type the Xtream / M3U subscription (or the sync code) on the phone, and the TV signs in by itself. Works over any internet connection, not only the same Wi-Fi, and is encrypted on the phone
+- Settings show ☁ in front of every setting that is the same on all your devices and ▢ in front of those that stay on this device (language, layout, display / audio output, external player …); the server editor says that the server is synced
+- Home-network sync and the own GitHub repository keep working as before (Settings → Sync → Advanced)
+
 ## 1.9.3
 - Dark / night mode, real fix: text and icons without their own colour were drawn in Compose's default content colour (black) on the dark backgrounds. The whole app now gets the palette's text colour from the theme, so every screen, list, card and field is white-on-dark with full contrast
 - Dark mode text one weight heavier (light text on dark looks thinner and blooms on TV panels), never thinner than regular
