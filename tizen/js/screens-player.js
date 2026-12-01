@@ -432,7 +432,7 @@
         retries = 0;
         start(FA.Repo.playLive(a, ch));
         if (!triedAlt[ch.id]) triedAlt = {};
-      }, Math.max(150, Store.s.zapDelayMs || 400));
+      }, Math.max(0, Store.s.zapDelayMs == null ? 250 : Store.s.zapDelayMs));
     }
     function zapTo(ch) {
       var i = -1;

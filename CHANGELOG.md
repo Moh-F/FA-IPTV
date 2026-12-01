@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.4
+- Faster channel zapping: the first picture of a live channel appears up to a few seconds sooner (recovery-point I-frames of TV streams are accepted as start points; follows the "Fast channel start" setting), the last picture stays on screen until the next channel shows (no black flash), and the pause before a new channel opens is 250 ms instead of 400 ms (also changed once for everyone still on the old default)
+- Faster start: no fixed wait on the start screen any more, the small data files are read in parallel, timers and statistics start off the main thread, the network stack warms up in the background
+- App code is compiled ahead of time when the app is installed or updated (baseline profile): quicker start, scrolling and player opening, especially on TV sticks
+
 ## 1.9.2
 - Dashboard: refresh button and automatic refresh every 5 minutes with a countdown (data only, no page reload: typing and unsaved control settings are never lost; waits while typing; can be switched off)
 - Dashboard: app errors with details (message, stack trace, the last log lines before the error, version, device, first/last time, count), grouped per distinct error, "copy for analysis" button, mark as solved / delete

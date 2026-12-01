@@ -133,12 +133,14 @@
       applyAspect();
       var ua = U.trim(req.userAgent) || U.trim(FA.Store.s.userAgent);
       if (ua) { try { av.setStreamingProperty('USER_AGENT', ua); } catch (e) { FA.Log.w('player', 'ua', e.message); } }
-      var buf = { small: 2, normal: 4, large: 8 }[FA.Store.s.buffer] || 4;
+      // Live: start after 1-2 s of picture instead of 4 (much quicker zapping); films keep the bigger start buffer.
+      var vod = req.kind !== 'LIVE' || req.isCatchup;
+      var buf = (vod ? { small: 2, normal: 4, large: 8 } : { small: 1, normal: 2, large: 5 })[FA.Store.s.buffer] || (vod ? 4 : 2);
       try {
         av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', buf);
         av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', buf + 2);
       } catch (e) { /* older firmware */ }
-      if (req.kind !== 'LIVE' || req.isCatchup) {
+      if (vod) {
         try { av.setTimeoutForBuffering(20); } catch (e) { /* optional */ }
       }
       av.prepareAsync(function () {

@@ -11,7 +11,7 @@ var fs = require('fs');
 var path = require('path');
 var url = require('url');
 
-var root = path.join(__dirname, '..');
+var root = process.env.APP_DIR ? path.resolve(process.env.APP_DIR) : path.join(__dirname, '..'); // APP_DIR=dist/tizen-stage tests the packaged app
 var VIDEO = process.argv[2] || process.env.VIDEO || '';
 var PORT = +(process.env.PORT || 8099);
 var now = Math.floor(Date.now() / 1000);

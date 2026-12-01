@@ -1,2 +1,3 @@
-## FA IPTV 1.9.2
-- Fehlerdetails gehen an den Entwickler (ohne Passwörter und Adressen), damit Probleme schneller behoben werden – nur bei eingeschalteter anonymer Statistik
+## FA IPTV 1.9.4
+- Schnelleres Umschalten: das Bild eines neuen Senders erscheint früher, das letzte Bild bleibt stehen bis der nächste Sender kommt (kein schwarzer Bildschirm), kürzere Pause vor dem Öffnen
+- Schnellerer Start der App und des Players, besonders auf TV-Sticks

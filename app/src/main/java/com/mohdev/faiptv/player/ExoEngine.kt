@@ -22,7 +22,11 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -139,9 +143,21 @@ class ExoEngine(private val ctx: Context, private val l: EngineListener, private
         lastReq = r; lastHls = forceHls
         val b = MediaItem.Builder().setUri(r.url).setSubtitleConfigurations(subs.toList())
         val lower = r.url.lowercase(Locale.US)
-        if (forceHls || lower.contains(".m3u8")) b.setMimeType(MimeTypes.APPLICATION_M3U8)
+        val hls = forceHls || lower.contains(".m3u8")
+        if (hls) b.setMimeType(MimeTypes.APPLICATION_M3U8)
         else if (lower.substringBefore('?').endsWith(".mpd")) b.setMimeType(MimeTypes.APPLICATION_MPD)
-        player.setMediaSource(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, ds)).createMediaSource(b.build()))
+        val upstream = DefaultDataSource.Factory(ctx, ds)
+        val item = b.build()
+        // Fast picture: broadcast TV in MPEG-TS often sends a full key frame (IDR) only every few seconds, and
+        // ExoPlayer waits for one before it shows anything. Recovery-point I-frames are accepted as key frames too,
+        // so the first picture of a channel appears up to a few seconds earlier while zapping.
+        val tsFlags = if (Prefs.s.fastStart) DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES else 0
+        val source = if (hls && subs.isEmpty()) HlsMediaSource.Factory(upstream)
+            .setExtractorFactory(DefaultHlsExtractorFactory(tsFlags, true))
+            .setAllowChunklessPreparation(true)
+            .createMediaSource(item)
+        else DefaultMediaSourceFactory(upstream, DefaultExtractorsFactory().setTsExtractorFlags(tsFlags)).createMediaSource(item)
+        player.setMediaSource(source)
         player.prepare()
         if (r.startAtMs > 0) player.seekTo(r.startAtMs)
         player.playWhenReady = true
@@ -284,6 +300,8 @@ class ExoEngine(private val ctx: Context, private val l: EngineListener, private
                     layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     useController = false
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                    // zapping: the last picture stays until the next channel's first frame (no black flash)
+                    setKeepContentOnPlayerReset(true)
                     keepScreenOn = true
                     isFocusable = false
                     resizeMode = resize
