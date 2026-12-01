@@ -22,6 +22,10 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   // screen saver data: fixed answers instead of the real services
   await page.route(/open-meteo\.com/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ current: { temperature_2m: 7.4, weather_code: 3 }, daily: { weather_code: [3, 61], temperature_2m_max: [9.1, 8], temperature_2m_min: [2.2, 3] } }) }); });
   await page.route(/aladhan\.com/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ data: { timings: { Fajr: '06:01', Sunrise: '07:52', Dhuhr: '12:10', Asr: '14:10', Maghrib: '16:22', Isha: '18:05' } } }) }); });
+  // OpenSubtitles: one hit, one download
+  await page.route(/api\.opensubtitles\.com\/api\/v1\/subtitles/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ data: [{ attributes: { language: 'ar', release: 'Test.Movie.2020.1080p', download_count: 1234, files: [{ file_id: 77, file_name: 'x.srt' }] } }] }) }); });
+  await page.route(/api\.opensubtitles\.com\/api\/v1\/download/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify({ link: 'https://dl.opensubtitles.test/77.srt', remaining: 19 }) }); });
+  await page.route(/dl\.opensubtitles\.test/, function (route) { route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: '1\n00:00:00,000 --> 01:00:00,000\nترجمة من الإنترنت\nSubtitle from the internet\n' }); });
   page.on('pageerror', function (e) { errors.push(e.message); console.error('PAGE ERROR', e.message); });
   page.on('console', function (m) { if (m.type() === 'error' && !/webapis|Failed to load resource/.test(m.text())) { errors.push(m.text()); console.error('CONSOLE', m.text()); } });
   async function key(k, times, wait) {
@@ -111,9 +115,20 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await shot('14-movie-detail');
   await key('Enter');
   await page.waitForTimeout(2500);
+  // subtitles from OpenSubtitles (blue key → "from the internet" → first hit)
+  await page.evaluate(function () { FA.Store.update({ osApiKey: 'test-key' }); FA.UI.key('blue'); });
+  await page.waitForTimeout(400);
+  await key('ArrowDown'); await key('Enter');
+  await page.waitForTimeout(900);
+  await shot('15b-subtitles-online');
+  await key('Enter');
+  await page.waitForTimeout(1200);
+  await shot('15c-subtitle-shown');
+  if (!(await page.evaluate(function () { return /الإنترنت/.test(document.querySelector('.subs').textContent); }))) throw new Error('downloaded subtitle not shown');
   await key('ArrowRight', 3, 60);
   await shot('15-player-vod', 300);
   await page.waitForTimeout(1200);
+
   await key('Escape'); await key('Escape');
   await page.waitForTimeout(500);
   await key('Escape');
@@ -148,6 +163,10 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(400);
   await shot('18b-settings-general');
 
+  // statistics (watch time of the plays above)
+  await page.evaluate(function () { FA.UI.push(FA.Screens.stats()); });
+  await shot('18d-statistics', 700);
+  await key('Escape');
   // screen saver (any key closes it)
   await page.evaluate(function () { FA.Saver.open(); });
   await page.waitForTimeout(1200);

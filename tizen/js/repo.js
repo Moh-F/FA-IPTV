@@ -89,11 +89,12 @@
     var p;
     if (a.type === 'XTREAM') {
       p = FA.Xtream.login(a).then(function (logged) {
+        if (FA.Usage) FA.Usage.login(a.id, true);
         var known = FA.Store.data.accounts.some(function (x) { return x.id === a.id; });
         if (known) FA.Store.saveAccount(logged);
         return logged;
       }, function (e) {
-        if (e && (e.reason === 'auth' || e.reason === 'status')) throw e;
+        if (e && (e.reason === 'auth' || e.reason === 'status')) { if (FA.Usage) FA.Usage.login(a.id, false); throw e; }
         return a; // panel without login answer: still try the lists
       }).then(function (acc) {
         setProgress(0.05);
@@ -109,6 +110,7 @@
       epgCache = {};
       Repo.emit('lib');
       FA.Cache.put('lib:' + a.id, l);
+      if (FA.Usage) FA.Usage.counts(l);
       FA.Log.i('repo', 'library ' + a.type + ': ' + l.live.length + ' live, ' + l.movies.length + ' movies, ' + l.series.length + ' series');
       Repo.startXmltv(a);
       return true;

@@ -234,6 +234,17 @@
         c._long = function () { UI.menu({ title: r.title, items: [{ label: t('action_delete'), icon: 'close', ok: function () { FA.Store.clearResume(r.key); draw(); group.refocus(); } }] }); };
         return c;
       }));
+      // what this profile usually watches around this hour
+      if (FA.Store.s.smartRow !== false) {
+        var smart = FA.Usage.forThisTime(FA.Store.profileId, a.id).map(function (w) {
+          var id = w.key.substring(w.key.indexOf(':') + 1), c;
+          if (w.key.indexOf('live:') === 0) { var ch = lib.liveById[id]; if (!ch || !vis.liveOk(ch)) return null; c = S.channelCard(ch); c._ok = function () { S.playLive(ch, [ch], ''); }; return c; }
+          if (w.key.indexOf('movie:') === 0) { var m = lib.movieById[id]; if (!m || !vis.movieOk(m)) return null; c = S.posterCard(m, 'movie'); c._ok = function () { S.openMovie(m); }; return c; }
+          if (w.key.indexOf('series:') === 0) { var se = lib.seriesById[id]; if (!se || !vis.seriesOk(se)) return null; c = S.posterCard(se, 'series'); c._ok = function () { S.openSeries(se); }; return c; }
+          return null;
+        }).filter(Boolean);
+        row(t('home_for_now'), smart);
+      }
       // favourite and recent channels
       var favIds = FA.Store.favKeys(a.id).filter(function (k) { return k.indexOf('live:') === 0; }).map(function (k) { return k.substring(5); });
       var favs = visibleLive(vis, favIds);

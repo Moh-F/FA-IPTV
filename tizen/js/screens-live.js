@@ -97,7 +97,7 @@
         var ch = chans[i];
         var a = acc();
         var now = FA.Repo.nowTitle(ch);
-        var row = h('div.ch-row' + (ch.id === playingId ? '.playing' : ''),
+        var row = h('div.ch-row' + (ch.id === playingId ? '.playing' : '') + (a && Store.s.brokenMode === 'mark' && FA.Broken.isBroken(a.id, ch.id) ? '.broken' : ''),
           h('div.num', { text: String(ch.num || i + 1) }),
           U.img(ch.logo, 'logo', ch.name),
           h('div.txt', U.mq(vis.liveName(ch), 'name'), now ? h('div.now.nowrap', { text: now, dir: 'auto' }) : null),

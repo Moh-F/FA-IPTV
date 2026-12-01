@@ -9,7 +9,7 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -160,6 +160,28 @@ test('sun, prayer page, hijri, dates', function () {
   eq(FA.U.fmtDate(new Date(2026, 10, 30, 12).getTime(), 'long'), 'Monday, 30. November 2026', 'long date');
   eq(FA.U.clock(new Date(2026, 10, 30, 9, 5, 7).getTime(), true, true), '09:05:07', 'clock secs');
   eq(FA.U.clock(new Date(2026, 10, 30, 21, 5, 7).getTime(), false, true), '9:05:07 PM', 'clock 12h secs');
+});
+
+test('subtitles: srt / vtt, cue at time, query', function () {
+  var srt = '\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>Hello</i>\r\nworld\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,250\r\nمرحبا &amp; أهلاً\r\n';
+  var c = FA.Subs.parse(srt);
+  eq(c.length, 2, 'cues'); eq(c[0], { s: 1500, e: 3000, text: 'Hello\nworld' }, 'cue 1'); eq(c[1].text, 'مرحبا & أهلاً', 'entities');
+  eq(FA.Subs.at(c, 2000), 'Hello\nworld', 'at'); eq(FA.Subs.at(c, 3500), '', 'gap'); eq(FA.Subs.at(c, 5000), 'مرحبا & أهلاً', 'at 2');
+  var v = FA.Subs.parse('WEBVTT\n\n01:02.5 --> 01:04.000 align:start\nHi');
+  eq(v, [{ s: 62500, e: 64000, text: 'Hi' }], 'vtt short');
+  eq(FA.Subs.query('EN | The Matrix (1999) [FHD]', ''), { q: 'The Matrix', year: '1999', season: null, episode: null }, 'film query');
+  eq(FA.Subs.query('Dark', 'S02 E05 · Episode'), { q: 'Dark', year: '', season: 2, episode: 5 }, 'episode query');
+});
+
+test('alternatives and quality score', function () {
+  eq(FA.Alternatives.base('AR | MBC 1 FHD'), 'mbc 1', 'base');
+  eq(FA.Alternatives.base('MBC 1 (Backup) HD'), 'mbc 1', 'base 2');
+  var all = [{ id: '1', name: 'AR | MBC 1 FHD' }, { id: '2', name: 'MBC 1 SD' }, { id: '3', name: 'MBC 1 HD' }, { id: '4', name: 'MBC 2 HD' }];
+  eq(FA.Alternatives.find(all, all[0]).map(function (x) { return x.id; }), ['3', '2'], 'find by rank');
+  eq(FA.Quality.score('live:none'), 50, 'unknown score');
+  FA.Quality.started('live:q', 1000); FA.Quality.started('live:q', 1000);
+  ok(FA.Quality.score('live:q') > 90, 'good score');
+  FA.Quality.failed('live:x'); eq(FA.Quality.score('live:x'), 40, 'failed score');
 });
 
 test('strings complete', function () {

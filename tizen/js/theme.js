@@ -100,6 +100,7 @@
     '.pl-center{color:#fff;text-shadow:0 2px 8px #000}',
     '.g-ch{background:#@surface}.g-row.cur .g-ch{background:@sel;color:#@primary}',
     '.g-p{background:#@high}.g-p.past{background:#@container;opacity:.8}.g-p.now{box-shadow:inset 0 0 0 3px #@primary}.g-p.focus{background:#@primary;color:#@onPrimary;opacity:1}',
+    '.st-tile,.st-card{background:#@surface}.st-tile .v,.st-sec{color:#@primary}.st-card.focus{box-shadow:0 0 0 4px #@primary}',
     '.g-empty{background:#@container}.g-info{background:#@surface;border-radius:16px}'
   ].join('\n');
 

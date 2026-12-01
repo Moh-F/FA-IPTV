@@ -116,6 +116,18 @@
     sunLat: 999,
     sunLon: 999,
     remindMin: 5,
+    smartRow: true,
+    // subtitles: size (sp like Android), distance from the bottom (%), background, languages, OpenSubtitles
+    subSize: 24,
+    subBottom: 8,
+    subBg: true,
+    subLangs: 'ar,de',
+    osApiKey: '',
+    osUser: '',
+    osPass: '',
+    // channels that do not answer: mark (struck through, skipped while zapping) | alt (other version) | off
+    brokenMode: 'mark',
+    altSource: true,
     // info bar in the player (Android: infoTop false = at the bottom; the TV keeps it at the top by default)
     infoSize: 'm',
     infoTop: true,
