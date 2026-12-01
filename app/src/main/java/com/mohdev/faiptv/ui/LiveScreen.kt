@@ -547,7 +547,7 @@ fun EpgPane(acc: Account, ch: Live, title: String, onPlayLive: () -> Unit) {
 @Composable
 private fun Badge(text: String, color: Color) {
     Text(
-        text, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+        text, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(color).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.3
+- Dark / night mode, real fix: text and icons without their own colour were drawn in Compose's default content colour (black) on the dark backgrounds. The whole app now gets the palette's text colour from the theme, so every screen, list, card and field is white-on-dark with full contrast
+- Dark mode text one weight heavier (light text on dark looks thinner and blooms on TV panels), never thinner than regular
+- "Red" palette: focus colour lighter with black text (was white on red, contrast 3.5:1, now 7.6:1)
+- Clock date no longer faded; the smallest labels (9–10 sp) raised to 11 sp
+
 ## 1.9.2
 - Dashboard: refresh button and automatic refresh every 5 minutes with a countdown (data only, no page reload: typing and unsaved control settings are never lost; waits while typing; can be switched off)
 - Dashboard: app errors with details (message, stack trace, the last log lines before the error, version, device, first/last time, count), grouped per distinct error, "copy for analysis" button, mark as solved / delete

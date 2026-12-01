@@ -9,7 +9,7 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'cloud', 'sync'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'cloud', 'sync', 'theme'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -313,6 +313,34 @@ test('strings complete', function () {
   Object.keys(used).forEach(function (k) { ok(S.en[k] != null, 'missing string "' + k + '" used in ' + used[k]); });
 });
 
+// ---------------------------------------------------------------- readability (same palettes as Android Theme.kt)
+function lum(h) {
+  return [0, 2, 4].map(function (i) { var x = parseInt(h.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); })
+    .reduce(function (s, x, i) { return s + x * [0.2126, 0.7152, 0.0722][i]; }, 0);
+}
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+test('every palette is readable (WCAG AAA text, AA accents)', function () {
+  FA.Theme.palettes.forEach(function (p) {
+    [true, false].forEach(function (dark) {
+      var c = FA.Theme.colorsOf(p, dark), m = p + (dark ? ' dark' : ' light');
+      ['bg', 'surface', 'container', 'high'].forEach(function (b) {
+        ok(contrast(c.on, c[b]) >= 7, m + ': text on ' + b + ' ' + contrast(c.on, c[b]).toFixed(1));
+        ok(contrast(c.onVar, c[b]) >= 7, m + ': secondary text on ' + b + ' ' + contrast(c.onVar, c[b]).toFixed(1));
+      });
+      ok(contrast(c.onPrimary, c.primary) >= 4.5, m + ': text on focus colour ' + contrast(c.onPrimary, c.primary).toFixed(1));
+      if (dark) ok(contrast(c.primary, c.high) >= 4.5, m + ': accent text ' + contrast(c.primary, c.high).toFixed(1));
+    });
+  });
+});
+test('secondary text is never faded with opacity', function () {
+  var css = fs.readFileSync(path.join(__dirname, '..', 'css', 'app.css'), 'utf8');
+  ['.muted', '.ch-row .now', '.set-row .hint', '.g-p .tm', '.st-tile .k'].forEach(function (sel) {
+    var rx = new RegExp(sel.replace(/\./g, '\\.') + '\\s*\\{[^}]*opacity', 'm');
+    ok(!rx.test(css), sel + ' has no opacity');
+  });
+});
+
+
 // ---------------------------------------------------------------- async: cloud sync against the fake server above
 function later(name, fn) { return fn().then(null, function (e) { failed++; console.error('FAIL ' + name + ': ' + (e && e.stack || e)); }); }
 var Y = FA.Sync, K = FA.Cloud, Store = FA.Store;
@@ -365,3 +393,4 @@ later('cloud sync flow', function () {
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 });
+
