@@ -38,7 +38,18 @@
     var top = h('div.pl-top');
     var bottom = h('div.pl-bottom');
     var center = h('div.pl-center');
-    var subs = h('div', { style: { position: 'absolute', left: '0', right: '0', bottom: (Store.s.subBottom || 8) * 8 + 'px', textAlign: 'center', fontSize: (Store.s.subSize || 24) * 1.6 + 'px', color: '#fff', textShadow: '0 0 6px #000,0 2px 4px #000', padding: '0 160px', whiteSpace: 'pre-line' } });
+    // subtitles drawn by the app: size, distance from the bottom (% of the height) and background from the settings
+    var subs = h('div.subs', { style: { bottom: Math.round((Store.s.subBottom == null ? 8 : Store.s.subBottom) * 10.8) + 'px', fontSize: Math.round((Store.s.subSize || 24) * 1.6) + 'px' } });
+    if (Store.s.subBg) subs.classList.add('bg');
+    var ext = null;      // subtitle from OpenSubtitles: { cues, lang }
+    var subText = '';
+    function setSub(text) {
+      text = String(text || '');
+      if (text === subText) return;
+      subText = text;
+      U.clear(subs);
+      text.split('\n').forEach(function (line) { if (U.trim(line)) { subs.appendChild(h('span', { text: line, dir: 'auto' })); subs.appendChild(h('br')); } });
+    }
     var osd = h('div.osd-num', { style: { display: 'none' } });
     var minibar = h('div.minibar', h('div'));
     el.appendChild(subs);
@@ -209,20 +220,24 @@
     bottom.classList.add('pl-hide');
 
     // ------------------------------------------------------------ playback + reconnect
-    var retries = 0, retryT = null, started = false, saveT = null;
+    var retries = 0, retryT = null, started = false, saveT = null, loadAt = 0, triedAlt = {};
     function setCenter(text) { center.textContent = text || ''; }
 
     function start(r) {
       req = r;
       started = false;
+      loadAt = U.now();
       setCenter('');
-      subs.textContent = '';
+      setSub('');
       P.play(r, { rect: null, aspect: Store.s.aspect });
       if (P.state === 'playing') started = true;
     }
 
     var onState = function (s) {
-      if (s === 'loading' || s === 'buffering') { if (!started || s === 'buffering') setCenter(retries ? t('player_reconnecting') : '…'); }
+      if (s === 'loading' || s === 'buffering') {
+        if (!started || s === 'buffering') setCenter(retries ? t('player_reconnecting') : '…');
+        if (started && s === 'buffering' && FA.Quality) FA.Quality.rebuffer(req.key);
+      }
       else if (s === 'playing') {
         setCenter('');
         if (!started) { started = true; onReady(); }
@@ -234,6 +249,20 @@
       } else if (s === 'ended') onEnded();
     };
     var onError = function (why) {
+      // live: after 3 failed tries the same channel from another source (FHD → HD → SD / backup feed)
+      if (isLive && Store.s.altSource && retries >= 3 && FA.Alternatives && vis) {
+        var cur = queue[qi];
+        triedAlt[cur ? cur.id : ''] = 1;
+        var alt = cur ? FA.Alternatives.find(vis.allLive(), cur).filter(function (x) { return !triedAlt[x.id]; })[0] : null;
+        if (alt) {
+          FA.Quality.failed(req.key);
+          triedAlt[alt.id] = 1;
+          UI.toast(t('player_alt_source', vis.liveName(alt)));
+          retries = 0;
+          zapTo(alt);
+          return;
+        }
+      }
       if ((isLive || req.isCatchup) && Store.s.reconnect && retries < 6) {
         retries++;
         setCenter(t('player_reconnecting') + ' (' + retries + ')');
@@ -242,12 +271,15 @@
         return;
       }
       setCenter(t('player_error', why || ''));
+      if (a) FA.Usage.failed(a.id);
+      if (FA.Quality) FA.Quality.failed(req.key);
       UI.dialog({
         title: req.title, msg: t('player_error', why || ''),
         buttons: [{ label: t('retry'), primary: true, ok: function () { retries = 0; start(req); } }, { label: t('action_close'), ok: close }]
       });
     };
     var onTime = function (ms) {
+      if (ext) setSub(FA.Subs.at(ext.cues, ms));
       if (isLive) return;
       var d = P.duration();
       if (d > 0) {
@@ -258,10 +290,13 @@
         introCheck(ms);
       }
     };
-    var onSub = function (text) { if (!P.subsOff) subs.textContent = String(text || '').replace(/<[^>]+>/g, ''); };
+    var onSub = function (text) { if (!P.subsOff && !ext) setSub(String(text || '').replace(/<[^>]+>/g, '')); };
 
     function onReady() {
       drawTech();
+      if (FA.Quality) FA.Quality.started(req.key, U.now() - loadAt);
+      if (FA.Broken && a && req.liveId) FA.Broken.ok(a.id, req.liveId);
+      if (a) { FA.Usage.started(a.id, U.now() - loadAt); FA.Usage.watch(Store.profileId, a.id, req, 0, true); }
       if (opts.series) {
         var m = sm()[opts.series.id] || {};
         if (m.audio) { var at = P.tracks('AUDIO').filter(function (x) { return x.lang === m.audio; })[0]; if (at && !at.selected) P.selectTrack('AUDIO', at.index); }
@@ -377,7 +412,11 @@
     function zap(delta) {
       if (!queue.length) return;
       var n = queue.length, j = qi;
-      for (var k = 0; k < n; k++) { j = (j + delta + n) % n; break; }
+      // channels marked as not working are skipped while zapping
+      for (var k = 0; k < n; k++) {
+        j = (j + delta + n) % n;
+        if (Store.s.brokenMode !== 'mark' || !FA.Broken || !FA.Broken.isBroken(a.id, queue[j].id)) break;
+      }
       zapIndex(j);
     }
     function zapIndex(j) {
@@ -392,6 +431,7 @@
         Store.pushRecent(a.id, ch.id);
         retries = 0;
         start(FA.Repo.playLive(a, ch));
+        if (!triedAlt[ch.id]) triedAlt = {};
       }, Math.max(150, Store.s.zapDelayMs || 400));
     }
     function zapTo(ch) {
@@ -479,15 +519,48 @@
       var tr = P.tracks(type);
       var items = tr.map(function (x) {
         return {
-          label: x.label, checked: type === 'TEXT' ? (!P.subsOff && x.selected) : x.selected, ok: function () {
+          label: x.label, checked: type === 'TEXT' ? (!ext && !P.subsOff && x.selected) : x.selected, ok: function () {
+            if (type === 'TEXT') { ext = null; setSub(''); }
             P.selectTrack(type, x.index);
             if (opts.series) smSet(opts.series.id, type === 'AUDIO' ? { audio: x.lang } : { text: x.lang });
           }
         };
       });
-      if (type === 'TEXT') items.unshift({ label: t('player_off'), checked: !!P.subsOff || !tr.some(function (x) { return x.selected; }), ok: function () { P.selectTrack('TEXT', -1); subs.textContent = ''; if (opts.series) smSet(opts.series.id, { text: '' }); } });
+      if (type === 'TEXT') {
+        items.unshift({ label: t('player_off'), checked: !ext && (!!P.subsOff || !tr.some(function (x) { return x.selected; })), ok: function () { ext = null; P.selectTrack('TEXT', -1); setSub(''); if (opts.series) smSet(opts.series.id, { text: '' }); } });
+        if (ext) items.push({ label: '⬇ ' + ext.lang.toUpperCase() + ' · OpenSubtitles', checked: true });
+        if (!isLive) items.push({ label: t('subs_online') + ' …', icon: 'search', ok: onlineSubs });
+      }
       if (!items.length) items.push({ label: t('tracks_none'), disabled: true });
       UI.menu({ title: type === 'AUDIO' ? t('player_audio') : t('player_subtitles'), items: items, side: 'end' });
+    }
+    /** Subtitles from OpenSubtitles for this film / episode. */
+    function onlineSubs() {
+      if (!FA.Subs.ready()) { UI.alert(t('subs_online'), t('subs_need_key')); return; }
+      var wait = UI.dialog({ title: t('subs_online'), content: UI.spinner(req.title + (req.subtitle ? ' · ' + req.subtitle : '')), buttons: [{ label: t('action_close') }] });
+      FA.Subs.search(req.title, req.subtitle).then(function (hits) {
+        UI.closeLayer(wait);
+        if (!hits.length) { UI.alert(t('subs_online'), t('subs_none')); return; }
+        UI.menu({
+          title: t('subs_online'), width: 1300, side: 'end',
+          items: hits.slice(0, 40).map(function (x) {
+            return {
+              label: x.release, value: x.lang.toUpperCase() + (x.hearing ? ' · HI' : '') + ' · ⬇' + x.downloads,
+              ok: function () {
+                UI.toast('…');
+                FA.Subs.download(x).then(function (txt) {
+                  var cues = FA.Subs.parse(txt);
+                  if (!cues.length) { UI.alert(t('subs_online'), t('subs_none')); return; }
+                  ext = { cues: cues, lang: x.lang };
+                  try { P.selectTrack('TEXT', -1); } catch (e) { /* none */ }
+                  setSub(FA.Subs.at(cues, P.time()));
+                  UI.toast('✓ ' + x.lang.toUpperCase());
+                }, function (e) { UI.alert(t('subs_online'), e.message); });
+              }
+            };
+          })
+        });
+      }, function (e) { UI.closeLayer(wait); UI.alert(t('subs_online'), e.message); });
     }
     function aspectMenu() {
       UI.choose(t('player_aspect'), [['fit', t('aspect_fit')], ['fill', t('aspect_fill')], ['auto', t('aspect_auto')]], P.aspect, function (v) { P.setAspect(v); Store.update({ aspect: v }); });
@@ -568,6 +641,8 @@
       return false;
     }
 
+    // watch time for the statistics and the home row "for this time of day"
+    var watchT = setInterval(function () { if (a && started && P.state === 'playing') FA.Usage.watch(Store.profileId, a.id, req, 30000, false); }, 30000);
     var clockT = setInterval(function () { if (overlay) { tickClock(); if (!isLive && !seekPending) drawSeek(P.time(), P.duration()); } }, 1000);
     var screen = {
       el: el, isPlayer: true,
@@ -575,6 +650,11 @@
         S.keepPlayback = false;
         document.body.classList.add('playing');
         P.on('state', onState); P.on('error', onError); P.on('time', onTime); P.on('subtitle', onSub); P.on('ready', drawTech);
+        // a channel marked as not working: another version of it instead (setting "alternative")
+        if (isLive && a && vis && Store.s.brokenMode === 'alt' && FA.Broken.isBroken(a.id, req.liveId) && queue[qi]) {
+          var alt = FA.Alternatives.find(vis.allLive(), queue[qi]).filter(function (x) { return !FA.Broken.isBroken(a.id, x.id); })[0];
+          if (alt) { var i2 = queue.indexOf(alt); if (i2 < 0) { queue = queue.concat([alt]); i2 = queue.length - 1; } qi = i2; req = FA.Repo.playLive(a, alt); }
+        }
         start(req);
         showOverlay(false);
         saveT = setInterval(saveResume, 15000);
@@ -585,7 +665,7 @@
         clearInterval(saveT);
         saveResume();
       },
-      destroy: function () { clearInterval(clockT); clearInterval(saveT); clearTimeout(hideT); },
+      destroy: function () { clearInterval(watchT); clearInterval(clockT); clearInterval(saveT); clearTimeout(hideT); },
       refocus: function () { if (ctrlGroup.active) ctrlGroup.focus(); },
       key: key
     };

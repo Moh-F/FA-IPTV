@@ -53,6 +53,7 @@
 
   App.exit = function () {
     FA.Store.flush();
+    FA.Usage.flush();
     try { FA.Player.stop(); } catch (e) { /* ignore */ }
     try { tizen.application.getCurrentApplication().exit(); } catch (e) { g.close(); }
   };
@@ -130,6 +131,9 @@
     // reminders / automatic channel start, screen saver after N idle minutes, theme that follows the sun
     setInterval(function () { if (FA.Reminders) FA.Reminders.check(); }, 10000);
     setInterval(function () { if (FA.Saver) FA.Saver.check(); }, 15000);
+    setInterval(function () { FA.Usage.sample(); }, 30000);
+    // channels that do not answer: once a day while the app sits on a menu
+    setInterval(function () { if (FA.Broken) FA.Broken.maybeRun(); }, 5 * 60000);
     var wasNight = null;
     setInterval(function () {
       if (FA.Store.s.theme !== 'sun') return;
@@ -145,6 +149,7 @@
     fit();
     g.addEventListener('resize', fit);
     FA.Store.init();
+    FA.Usage.appStart();
     FA.I18n.set(FA.Store.s.lang);
     FA.Theme.apply();
     FA.F.registerKeys();
@@ -157,7 +162,7 @@
       if (keys.indexOf('showRibbon') >= 0) FA.UI.ribbon();
     });
     g.addEventListener('beforeunload', function () { FA.Store.flush(); });
-    document.addEventListener('visibilitychange', function () { if (document.hidden) FA.Store.flush(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { FA.Store.flush(); FA.Usage.flush(); } });
     FA.Log.i('app', 'start v' + FA.VERSION + ' ' + FA.Player.engine() + ' ' + (g.innerWidth + 'x' + g.innerHeight) + ' ' + (navigator.userAgent || '').substring(0, 120));
     splash(function () { App.start(); timers(); });
   };

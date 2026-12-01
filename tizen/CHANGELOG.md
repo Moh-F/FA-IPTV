@@ -1,5 +1,13 @@
 # Changelog (Samsung Tizen)
 
+## 1.2.0
+- Subtitles from the internet (OpenSubtitles.com, your free API key): search for the film or episode, preferred languages first, shown over the video
+- Subtitle size, distance from the bottom and dark background (Settings → More player options)
+- Channels that do not answer: checked once a day while the app sits on a menu (stops when you start watching), struck through and skipped while zapping, or replaced by another version; check now / clear in Settings → Data
+- Another source of the same channel (FHD / HD / SD / backup) when a live channel fails three times
+- Statistics screen (Settings → About): watch time per server, profile and channel, logins, list sizes, success rate and start time per server
+- Home row "for this time of day": what this profile usually watches around now
+
 ## 1.1.0
 - Programme guide as a grid (channels × time) like the Android app: groups, earlier / now / later, ◀▶ through programmes, ▲▼ through channels, ⏪⏩ two hours; Guide or green key on the live page
 - Programme actions: watch, catch-up, remind N minutes before, open the channel at the start; reminders list in Settings → Data

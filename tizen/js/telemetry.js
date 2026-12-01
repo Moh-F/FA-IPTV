@@ -53,5 +53,6 @@
   };
   T.flag = function (name) { return T.flags[name] !== false; };
 
+  T.model = model;
   FA.Telemetry = T;
 })(typeof window !== 'undefined' ? window : global);

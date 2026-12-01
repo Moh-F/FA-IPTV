@@ -214,11 +214,18 @@
       return choice(key, label, values.map(function (v) { return [v, v + (unit ? ' ' + unit : '')]; }));
     }
     function action(label, fn, value, hint) { return { label: label, ok: fn, value: value, hint: hint }; }
+    /** Text setting; secret ones never show their value (only that one is set). */
+    function text(key, label, secret, clean) {
+      return action(label, function () {
+        UI.prompt({ title: label, value: secret ? '' : Store.s[key], ltr: true, password: secret && key !== 'osApiKey', onOk: function (v) { var o = {}; v = U.trim(v); o[key] = clean ? clean(v) : v; Store.update(o); draw(); } });
+      }, function () { var v = Store.s[key]; return !v ? '—' : secret ? '••••' : v; });
+    }
 
     var TOPICS = [
       { id: 'general', icon: 'settings', title: 'set_general', hint: 'cat_general_hint' },
       { id: 'profiles', icon: 'people', title: 'set_profiles', hint: 'cat_profiles_hint' },
       { id: 'player', icon: 'play', title: 'set_player', hint: 'cat_player_hint' },
+      { id: 'more', icon: 'subs', title: 'set_player_more', hint: 'cat_player_more_hint' },
       { id: 'infobar', icon: 'info', title: 'set_infobar', hint: 'cat_infobar_hint' },
       { id: 'parental', icon: 'lock', title: 'set_parental', hint: 'cat_parental_hint' },
       { id: 'data', icon: 'refresh', title: 'set_data', hint: 'cat_data_hint' },
@@ -263,6 +270,16 @@
           toggle('introSkip', t('set_intro')),
           action(t('set_user_agent'), function () { UI.prompt({ title: t('set_user_agent'), value: Store.s.userAgent, ltr: true, onOk: function (v) { Store.update({ userAgent: U.trim(v) }); draw(); } }); }, function () { return Store.s.userAgent || t('player_auto'); }, t('ua_hint'))
         ];
+        case 'more': return [
+          num('subSize', t('set_sub_size'), [18, 22, 24, 28, 34, 40], 'sp'),
+          num('subBottom', t('set_sub_bottom'), [2, 5, 8, 12, 20], '%'),
+          toggle('subBg', t('set_sub_bg')),
+          text('subLangs', t('set_sub_langs'), false, function (v) { return v.toLowerCase().replace(/\s/g, ''); }),
+          text('osApiKey', t('set_os_key'), true),
+          text('osUser', t('set_os_user'), false),
+          text('osPass', t('set_os_pass'), true),
+          toggle('altSource', t('set_alt_source'))
+        ];
         case 'infobar': return [
           choice('infoSize', t('set_info_size'), [['s', t('size_s')], ['m', t('size_m')], ['l', t('size_l')]]),
           toggle('infoTop', t('set_info_top')),
@@ -290,6 +307,18 @@
           num('refreshHours', t('set_refresh_hours'), [3, 6, 12, 24, 48], 'h'),
           a ? action(t('action_refresh'), function () { FA.App.useAccount(a, true).then(function () { UI.toast(t('refresh_done')); }, function (e) { UI.alert(a.name, S.loginError(e)); }); }, function () { return FA.Repo.lib ? U.dateShort(FA.Repo.lib.raw.loadedAt) + ' ' + U.hhmm(FA.Repo.lib.raw.loadedAt, true) : ''; }) : null,
           a ? action(t('set_lang_filter'), function () { langFilter(a); }, function () { var l = (Store.s.langFilter || {})[a.id] || []; return l.length ? l.join(', ') : t('lang_all'); }, t('lang_filter_hint')) : null,
+          choice('brokenMode', t('set_broken'), [['mark', t('broken_mark')], ['alt', t('broken_alt')], ['off', t('afr_none')]]),
+          Store.s.brokenMode !== 'off' ? action(t('broken_now'), function () {
+            if (FA.Broken.running) return;
+            FA.Broken.run(true).then(function () { draw(); UI.toast(t('broken_result', FA.Broken.checked(), a ? FA.Broken.count(a.id) : 0)); });
+            draw();
+          }, function () {
+            if (FA.Broken.running) return '…';
+            var lr = FA.Broken.lastRun();
+            return lr ? U.dayLabel(lr) + ' ' + U.hhmm(lr, Store.s.clock24) + ' · ' + t('broken_result', FA.Broken.checked(), a ? FA.Broken.count(a.id) : 0) : '—';
+          }) : null,
+          Store.s.brokenMode !== 'off' ? action(t('broken_clear'), function () { FA.Broken.clear(); UI.toast('✓'); draw(); }) : null,
+          toggle('smartRow', t('set_smart_row')),
           num('remindMin', t('set_remind_min'), [1, 2, 5, 10, 15, 30], 'min'),
           action(t('rem_title'), function () { FA.Reminders.manage(); }, function () { return String(FA.Reminders.list().length); }),
           num('epgShiftMin', t('set_epg_shift'), [-180, -120, -60, -30, 0, 30, 60, 120, 180], 'min'),
@@ -299,6 +328,7 @@
         case 'about': return [
           action('FA IPTV', function () { UI.alert('FA IPTV', t('about_text') + '\n\n' + t('privacy_text')); }, function () { return 'v' + FA.VERSION; }),
           action(t('stats_engine'), function () { }, function () { return FA.Player.engine() + (g.tizen ? ' · Tizen' : ' · Browser'); }),
+          action(t('stats_title'), function () { UI.push(S.stats()); }),
           toggle('stats', t('set_stats')),
           action(t('set_log'), function () { showLog(); }, function () { return String(FA.Log.lines().length); }),
           action(t('app_exit'), function () { FA.App.askExit(); })
