@@ -435,7 +435,7 @@ fun ClockView(color: Color, size: Float = 18f, modifier: Modifier = Modifier, ce
     val (d, t) = clockText(now)
     Column(modifier, horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.End) {
         if (Prefs.s.showClock) Text(t, color = color, fontSize = size.sp, fontWeight = FontWeight.Medium, style = tabular)
-        if (Prefs.s.showDate) Text(d, color = color.copy(alpha = 0.8f), fontSize = (size * 0.62f).sp, style = tabular)
+        if (Prefs.s.showDate) Text(d, color = color, fontSize = (size * 0.66f).sp, style = tabular)
     }
 }
 
