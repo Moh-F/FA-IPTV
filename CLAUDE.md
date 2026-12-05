@@ -21,13 +21,13 @@
   `app/src/main/java/com/mohdev/faiptv/{core,data,player,record,ui}` + `buildSrc/`. الإصدار في `gradle.properties` (`VERSION_NAME`).
 - **Samsung TV:** `tizen/` HTML/JS (ES5، Chromium 47) + مشغّل AVPlay. `tizen/js/*`، loader في `tizen/shell/boot.js`، أدوات `tizen/tools/{build,sign,stage,install-tv.ps1}`، اختبارات `node tizen/test/run.js` (~770 اختبار) و `tizen/test/e2e.js`. الإصدار في `tizen/config.xml`.
 - **Dashboard مشترك لكل التطبيقات:** `dashboard/` — Cloudflare Worker + D1 (`apps-dashboard`)، العنوان في `DASH_URL` بـ `gradle.properties`.
-  `POST /v1/ping` (إحصاء مجهول + feature flags + رسالة/تحديث إجباري/حظر)، `POST /v1/report` (تقارير أخطاء منقّحة)، `sync.js` (خزنة المزامنة المشفّرة + relay لإعداد الجوال بـ QR)، cron كل ساعة (GitHub releases/CI + تنبيهات ntfy).
+  `POST /v1/ping` (إحصاء مجهول + feature flags + رسالة/تحديث إجباري/حظر)، `POST /v1/report` (تقارير أخطاء منقّحة)، `sync.js` (خزنة المزامنة المشفّرة + relay لإعداد الجوال بـ QR)، `weather.js` (`GET /v1/weather` وكيل OpenWeatherMap لـ Mawaqit-byty، اختبارات `npm test` في `dashboard/test/`)، cron كل ساعة (GitHub releases/CI + تنبيهات ntfy).
 - **Workflows:** `ci.yml` (tests + lint + debug/release R8)، `release.yml`، `tizen.yml`، `tizen-release.yml`، `dashboard.yml` (نشر الـ Worker عند تغيير `dashboard/`). Dependabot: PR واحد مجمّع شهرياً، minor/patch فقط.
 
 ## البناء والإصدار (تلقائي بالكامل)
 - Android: كل دمج في `main` يرفع `VERSION_NAME` (+ `CHANGELOG.md` + `release_notes/{ar,en,de}.md`) → يُبنى ويوقّع ويُنشر `vX.Y.Z` خلال 6–8 د، والتطبيق يحدّث نفسه. دمج بدون رقم جديد لا يصدر شيئاً.
 - Tizen: دمج يرفع `version` في `tizen/config.xml` (+ `tizen/CHANGELOG.md`) → `tizen-vX.Y.Z` (+ `tizen-ota.json` للتحديث الصامت). لا يُعلَّم latest.
-- الأسرار موجودة: Android (`KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`)، Tizen (شهادات Samsung)، Dashboard (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DASHBOARD_PASSWORD`، اختياري `NTFY_TOPIC`, `DASH_GITHUB_TOKEN`).
+- الأسرار موجودة: Android (`KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`)، Tizen (شهادات Samsung)، Dashboard (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DASHBOARD_PASSWORD`، اختياري `NTFY_TOPIC`, `DASH_GITHUB_TOKEN`, `OWM_API_KEY`).
 - قاعدة Ruleset «Protect release tags» فيها bypass لـ GitHub Actions حتى يُنشئ الوسوم.
 
 ## ما تم إنجازه (مختصر زمني)
@@ -38,6 +38,7 @@
   1.9.3–1.9.4 (وضوح الداكن، سرعة البدء والتقليب)؛ **1.10.0 / Tizen 1.4.0** حساب على كل الأجهزة (sync code + تشفير E2E عبر الـ Worker + إعداد من الجوال بـ QR)؛
   **1.11.0 / Tizen 1.7.0** تحديث صامت بالخلفية؛ Tizen 1.6.0 سرعة وتنقّل مثل Android؛ **1.11.1 / Tizen 1.7.1** اختيار ما يُزامَن لكل إعداد (☁ أزرق/رمادي مشطوب).
 - **12-04:** Dependabot للـ actions (#43).
+- **12-05:** Dashboard: `GET /v1/weather` (وكيل OpenWeatherMap لـ Mawaqit-byty، المفتاح سرّ في الـ Worker) + اختبارات الـ Worker تعمل في كل PR (بدون نشر).
 
 ## قرارات متفق عليها
 - الواجهة العربية دائماً بأرقام غربية (0-9).
@@ -48,9 +49,10 @@
 - أخطاء التطبيق تُنقّح على الجهاز (بدون كلمات مرور/بريد/IP) وتُرسل فقط إذا كانت الإحصاءات المجهولة مفعّلة.
 - Tizen: لا `scale()` عند التركيز (Chromium 47 يكسر الزوايا)، Back في أي صفحة → الرئيسية، Back في الرئيسية → سؤال خروج. ترتيب الشريط الجانبي: Home, Search, Live, Movies, Series, Servers, Settings.
 - Dependabot: مجمّع شهرياً، بدون قفزات major (AGP/Kotlin).
+- مفاتيح APIs الخارجية للصفحات الثابتة لا توضع في كود العميل أبداً: تمر عبر الـ Worker وتُحفظ كسرّ (مثال `OWM_API_KEY`)، مع cache وقائمة origins مسموحة (`WEATHER_ORIGINS`، الافتراضي `https://moh-f.github.io`).
 
 ## مفتوح / معروف
-- لا PRs مفتوحة حالياً.
+- `OWM_API_KEY` يضعه Moh بنفسه (سرّ في المستودع أو `wrangler secret put`)؛ بدونه `/v1/weather` يرد 503.
 - مستودع `Moh-F/FA-IPTV-sync` (خاص) ما زال يُستخدم كناقل مزامنة اختياري (Advanced).
 - ما لا يمكن على Tizen: التسجيل، PiP، VLC/مشغّل خارجي، خادم ويب LAN، اكتشاف الأجهزة بالشبكة.
 

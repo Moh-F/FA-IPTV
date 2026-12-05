@@ -5,11 +5,13 @@ on:
   push:
     branches: [main]
     paths: ['dashboard/**', '.github/workflows/dashboard.yml']
+  pull_request:
+    paths: ['dashboard/**', '.github/workflows/dashboard.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: dashboard
+  group: dashboard-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -24,11 +26,15 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: '20' }
 
+      - name: Tests (no secrets needed)
+        run: node --test test/*.test.js
+
       - name: Check secrets
         id: sec
         env:
           PW: ${{ secrets.DASHBOARD_PASSWORD }}
         run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then echo "Pull request: tests only, no deploy"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           missing=""
           [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
           [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
@@ -62,15 +68,18 @@ jobs:
         run: printf '%s' "$PW" | npx wrangler secret put ADMIN_PASSWORD
 
       # Optional: NTFY_TOPIC = push alerts to the phone (ntfy app), DASH_GITHUB_TOKEN = read-only token for
-      # releases / CI status (higher GitHub rate limit). Missing = feature off, nothing fails.
+      # releases / CI status (higher GitHub rate limit), OWM_API_KEY = OpenWeatherMap key for /v1/weather.
+      # Missing = feature off, nothing fails.
       - if: steps.sec.outputs.ok == 'true'
         name: Optional secrets
         env:
           NTFY: ${{ secrets.NTFY_TOPIC }}
           GHT: ${{ secrets.DASH_GITHUB_TOKEN }}
+          OWM: ${{ secrets.OWM_API_KEY }}
         run: |
           if [ -n "$NTFY" ]; then printf '%s' "$NTFY" | npx wrangler secret put NTFY_TOPIC; else echo "NTFY_TOPIC not set: no phone push"; fi
           if [ -n "$GHT" ]; then printf '%s' "$GHT" | npx wrangler secret put GITHUB_TOKEN; else echo "DASH_GITHUB_TOKEN not set: GitHub without token"; fi
+          if [ -n "$OWM" ]; then printf '%s' "$OWM" | npx wrangler secret put OWM_API_KEY; else echo "OWM_API_KEY not set here: keeping the Worker secret as it is"; fi
 
       - if: steps.sec.outputs.ok == 'true'
         name: Address
