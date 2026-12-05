@@ -6,6 +6,7 @@
 //         POST /v1/report {app, id, ver, build, kind, model, android, reports: [{t, l, tag, m, st, ctx}]}
 //         → error details (already redacted on the device), grouped per distinct error
 //         /v1/vault/:id, /v1/relay/:id, /p   FA IPTV cloud sync and phone set-up (sync.js, end-to-end encrypted)
+//         GET  /v1/weather?type=current|forecast&q=&lang=   OpenWeatherMap proxy for Mawaqit-byty (weather.js)
 // Admin:  GET  /          dashboard (password, cookie for 30 days)
 //         GET  /api/overview · /api/apps · /api/stats?app= · /api/devices?app=&q= · /api/device?app=&id= · /api/audit
 //         GET|POST /api/config?app= · POST /api/block · POST /api/note
@@ -15,10 +16,12 @@
 //
 // No personal data: the id is random per installation, the IP address is never stored
 // (Cloudflare only tells the country; failed logins are counted per keyed hash of the address).
-// Optional secrets: NTFY_TOPIC (push to phone), GITHUB_TOKEN (read-only, higher GitHub rate limit).
+// Optional secrets: NTFY_TOPIC (push to phone), GITHUB_TOKEN (read-only, higher GitHub rate limit),
+// OWM_API_KEY (weather proxy; missing = /v1/weather answers 503).
 
 import { PAGE } from "./page.js";
 import { syncRoute, syncCleanup, CORS } from "./sync.js";
+import { weatherRoute } from "./weather.js";
 
 const APP_RX = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const ID_RX = /^[A-Za-z0-9_-]{8,64}$/;
@@ -446,6 +449,8 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
+    // Weather proxy for static pages (key stays here, own origin allowlist, see weather.js)
+    if (p === "/v1/weather") return weatherRoute(req, env, url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: p.startsWith("/v1/") ? CORS : {} });
 
     // FA IPTV cloud sync + phone set-up (end-to-end encrypted, see sync.js)

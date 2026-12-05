@@ -80,7 +80,9 @@ Releases ← Draft a new release، أو Actions ← Release ← Run workflow ل�
 مركز التحكم: «نظرة عامة» ببطاقة لكل تطبيق (نشطون، أخطاء، آخر إصدار وتنزيلاته، نسبة الأجهزة على آخر نسخة، حالة CI، طلبات الدمج،
 حالة التحكم) + التنبيهات، رسوم يومية (نشطون، أجهزة جديدة، تقارير أخطاء، أجهزة بلا أخطاء)، تفاصيل كل جهاز، وتبويب «النظام»
 (صحة النظام، الإشعارات، خروج من كل الأجهزة، سجل التعديلات). كل ساعة: تحديث بيانات GitHub وفحص التنبيهات وإرسال الجديد منها للجوال.
-أسرار اختيارية: `NTFY_TOPIC` (إشعارات عبر تطبيق ntfy) و`DASH_GITHUB_TOKEN` (توكن قراءة فقط لرفع حد GitHub).
+أسرار اختيارية: `NTFY_TOPIC` (إشعارات عبر تطبيق ntfy) و`DASH_GITHUB_TOKEN` (توكن قراءة فقط لرفع حد GitHub)
+و`OWM_API_KEY` (مفتاح OpenWeatherMap لـ `GET /v1/weather?type=current|forecast&q=&lang=`، وكيل الطقس لصفحة Mawaqit-byty؛
+cache 10 دقائق، ويقبل فقط الصفحات من `WEATHER_ORIGINS`، الافتراضي `https://moh-f.github.io`). اختبارات الـ Worker: `cd dashboard; npm test`.
 
 ### 4) التثبيت على Fire TV
 ```powershell
