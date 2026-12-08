@@ -183,6 +183,21 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('Enter');
   if (await page.evaluate(function () { return (FA.Store.s.syncOff || []).length; })) throw new Error('cloud button did not sync again');
   await key('ArrowLeft');
+  // up / down must leave a row with a cloud (focus used to stay stuck on it: row._key held the setting's name)
+  var rowIdx = function () { return page.evaluate(function () { var r = [].slice.call(document.querySelectorAll('.set-body .f')); return r.indexOf(document.querySelector('.set-body .f.focus')); }); };
+  var before = await rowIdx();
+  await key('ArrowDown');
+  var after = await rowIdx();
+  if (before < 0 || after <= before) throw new Error('down did not leave the synced row: ' + before + ' -> ' + after);
+  await key('ArrowUp');
+  if (await rowIdx() !== before) throw new Error('up did not come back to the synced row');
+  await key('ArrowRight');
+  await key('ArrowDown');
+  if (await rowIdx() <= before) throw new Error('down did not leave the synced row with its cloud selected');
+  await key('ArrowUp');
+  // settings that can never sync show a device with a lock, not the struck cloud of a setting switched off by hand
+  var marks = await page.evaluate(function () { return { never: document.querySelectorAll('.set-body .sync-ic.never').length, paused: document.querySelectorAll('.set-body .sync-ic.paused').length }; });
+  if (!marks.never || marks.paused) throw new Error('device-only marks wrong: ' + JSON.stringify(marks));
 
   // statistics (watch time of the plays above)
   await page.evaluate(function () { FA.UI.push(FA.Screens.stats()); });

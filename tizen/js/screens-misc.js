@@ -204,7 +204,8 @@
     function onOff(v) { return v ? t('on') : t('player_off'); }
     /**
      * The cloud after a setting: blue = the same on all devices of this sync code (press it to keep this one for
-     * this TV only), struck through = this TV only. Settings that never sync (screen, network) show a fixed struck cloud.
+     * this TV only), struck through = this TV only. Settings that can never sync (screen, network) show a
+     * device with a lock instead, so they are not mistaken for ones switched off by hand.
      */
     function mark(key) { return FA.Sync && FA.Sync.SHARED[key] ? (FA.Sync.isSynced(key) ? 'on' : 'paused') : 'off'; }
     function toggle(key, label, hint, after) { return { label: label, hint: hint, key: key, sync: mark(key), sw: function () { return !!Store.s[key]; }, ok: function () { var o = {}; o[key] = !Store.s[key]; Store.update(o); if (after) after(); } }; }
@@ -510,12 +511,17 @@
       if (marks) bodyEl.appendChild(h('div.set-legend', { text: t('sync_legend') }));
       rows.forEach(function (r) {
         var val = r.value ? r.value() : null;
-        var sm = marks && r.sync ? h('span.sync-ic.' + (r.sync === 'on' ? 'on' : r.sync === 'paused' ? 'paused' : 'local'),
-          { title: t(r.sync === 'on' ? 'sync_mark_on' : 'sync_mark_off') }, FA.Theme.icon(r.sync === 'on' ? 'cloud' : 'cloudOff')) : null;
+        // on = blue cloud, paused = grey struck cloud (this TV only, by choice: press it to sync again),
+        // off = a device with a lock: this setting belongs to this TV and can never be synced
+        var sm = marks && r.sync ? h('span.sync-ic.' + (r.sync === 'on' ? 'on' : r.sync === 'paused' ? 'paused' : 'never'),
+          { title: t(r.sync === 'on' ? 'sync_mark_on' : r.sync === 'paused' ? 'sync_mark_off' : 'sync_mark_never') },
+          FA.Theme.icon(r.sync === 'on' ? 'cloud' : r.sync === 'paused' ? 'cloudOff' : 'deviceLock')) : null;
         var row = h('div.set-row.f', h('div.lbl', h('div.ln', h('span', { text: r.label, dir: 'auto' }), sm), r.hint ? h('div.hint', { text: r.hint }) : null),
           r.sw ? h('div.switch' + (r.sw() ? '.on' : '')) : (val != null ? h('div.val.nowrap', { text: val, dir: 'auto' }) : null));
         row._ok = function () { r.ok(); if (r.sw) draw(); };
-        if (sm && r.sync !== 'off') { row._tg = sm; row._key = r.key; }
+        // the setting's name must not go into row._key: the focus group calls row._key(k) as a key handler,
+        // a string there threw on every arrow key and focus got stuck on that row
+        if (sm && r.sync !== 'off') { row._tg = sm; row._skey = r.key; }
         bodyEl.appendChild(row);
       });
       if (zones.cur === bodyGroup) {
@@ -527,7 +533,7 @@
 
     function selTg(key) {
       var row = bodyGroup.cur;
-      if (row && row._key === key && row._tg) row._tg.classList.add('sel');
+      if (row && row._skey === key && row._tg) row._tg.classList.add('sel');
     }
 
     return {
@@ -543,7 +549,7 @@
           var fwd = FA.I18n.rtl() ? 'left' : 'right', on = cur._tg.classList.contains('sel');
           if (!on && k === fwd) { cur._tg.classList.add('sel'); return true; }
           if (on) {
-            if (k === 'ok') { var key = cur._key; FA.Sync.setSynced(key, !FA.Sync.isSynced(key)); draw(); selTg(key); return true; }
+            if (k === 'ok') { var key = cur._skey; FA.Sync.setSynced(key, !FA.Sync.isSynced(key)); draw(); selTg(key); return true; }
             cur._tg.classList.remove('sel');
             if (k !== 'up' && k !== 'down') return true;
           }
