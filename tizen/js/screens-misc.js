@@ -347,6 +347,7 @@
           action('FA IPTV', function () { UI.alert('FA IPTV', t('about_text') + '\n\n' + t('privacy_text')); }, function () { return 'v' + FA.VERSION; }),
           action(t('stats_engine'), function () { }, function () { return FA.Player.engine() + (g.tizen ? ' · Tizen' : ' · Browser'); }),
           action(t('stats_title'), function () { UI.push(S.stats()); }),
+          action(t('net_title'), function () { UI.push(S.netCheck()); }, null, t('net_hint')),
           toggle('stats', t('set_stats')),
           toggle('silentUpdate', t('set_silent_update'), t('silent_update_hint'), draw),
           FA.Ota && FA.Ota.enabled() ? action(t('set_check_now'), function () {
