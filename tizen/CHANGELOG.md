@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.7.2
+- App icon no longer stretched: the TV launcher shows the icon in a square tile, so the icon is now square (512×512) instead of 512×423, with the logo inset so a rounded tile never cuts it, and without the old version sash (it still said v1.0.0 and was unreadable at tile size). The new icon appears after installing 1.7.2 once with install-tv.ps1 (a silent update changes the app, not the icon)
+
 ## 1.7.1
 - Choose what syncs: the cloud sits right after each setting's name (left of it in Arabic). Blue = shared with your other devices; press → (← in Arabic) to reach it and OK: it turns grey and struck through and that setting stays on this TV only. OK again shares it again
 
