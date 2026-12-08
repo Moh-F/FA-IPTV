@@ -200,6 +200,8 @@ private fun PlayerContent(req: PlayRequest) {
     var pos by remember { mutableLongStateOf(0L) }
     var dur by remember { mutableLongStateOf(0L) }
     var error by remember { mutableStateOf<String?>(null) }
+    /** likely cause from the connection check (no network, no internet, server down …), shown with the error */
+    var netCause by remember { mutableStateOf("") }
     var retries by remember { mutableIntStateOf(0) }
     var triedHls by remember { mutableStateOf(false) }
     var resizeIdx by remember { mutableIntStateOf(0) }
@@ -362,6 +364,8 @@ private fun PlayerContent(req: PlayRequest) {
                 cur.liveId?.let { com.mohdev.faiptv.data.Broken.ok(a.id, it) }
             }
             acc?.let { com.mohdev.faiptv.data.Usage.watch(Prefs.profileId, it.id, cur, 0, true) }
+            // it plays: an old "server does not answer" is out of date
+            acc?.let { a -> if (com.mohdev.faiptv.core.NetCheck.servers[a.id]?.level == "down") com.mohdev.faiptv.core.NetCheck.quickAsync() }
         }
         fx.apply(engine.audioSession(), Prefs.s.nightMode, Prefs.s.leveling)
         engine.subtitleStyle(Prefs.s.subSize, Prefs.s.subBottom, Prefs.s.subBg)
@@ -389,13 +393,22 @@ private fun PlayerContent(req: PlayRequest) {
             }
             isLive && retries < 5 -> {
                 retries++
+                // second failed try: check the connection so the user sees at once why it does not play
+                if (retries == 2) scope.launch {
+                    val c = com.mohdev.faiptv.core.NetCheck.quick()
+                    if (c.isNotEmpty() && error == null) showHint(com.mohdev.faiptv.core.NetCheck.causeText(ctx, c))
+                }
                 scope.launch {
                     hint = ctx.getString(R.string.player_reconnecting)
                     delay(1200L * retries)
                     engine.load(cur, forceHls = triedHls)
                 }
             }
-            else -> { Quality.failed(r.key); acc?.let { com.mohdev.faiptv.data.Usage.failed(it.id) }; error = code }
+            else -> {
+                Quality.failed(r.key); acc?.let { com.mohdev.faiptv.data.Usage.failed(it.id) }; error = code
+                netCause = ""
+                scope.launch { netCause = com.mohdev.faiptv.core.NetCheck.causeText(ctx, com.mohdev.faiptv.core.NetCheck.quick()) }
+            }
         }
     }
 
@@ -676,6 +689,7 @@ private fun PlayerContent(req: PlayRequest) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(stringResource(R.string.player_error, err), color = Color.White)
+                if (netCause.isNotEmpty()) Text(stringResource(R.string.net_cause, netCause), color = Color(0xFFFBBF24), modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { error = null; retries = 0; engine.load(cur, triedHls) }) {

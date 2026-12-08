@@ -1,8 +1,13 @@
 # Changelog (Samsung Tizen)
 
-## 1.7.3
+## 1.8.1
 - Fix: in Settings the remote got stuck on a row with a blue cloud: up / down did nothing there. Up / down now always move to the next setting, also while the cloud is selected
 - Settings that can never sync (language …) show a device with a lock instead of the grey struck cloud, so they are not mistaken for settings you switched off by hand
+
+## 1.8.0
+- Connection check (Settings → About → Connection check): the TV's network (Wi-Fi / cable, local IP), ping to the internet and to every server with the Xtream login state and the connections in use, internet speed test and server speed test, with what the speed is enough for (SD / HD / Full HD / 4K). The same check as in the Android app 1.12.0
+- Immediate notice at the top when the TV loses its network, the internet does not answer, or the active server does not answer / refuses the login; "Connection restored" when it is back
+- When a channel or film does not play, a message says the likely cause (no network, no internet, server down, slow internet …)
 
 ## 1.7.2
 - App icon no longer stretched: the TV launcher shows the icon in a square tile, so the icon is now square (512×512) instead of 512×423, with the logo inset so a rounded tile never cuts it, and without the old version sash (it still said v1.0.0 and was unreadable at tile size). The new icon appears after installing 1.7.2 once with install-tv.ps1 (a silent update changes the app, not the icon)

@@ -448,3 +448,19 @@ canvas.qr { display: block; margin: 0 auto; border-radius: 12px; }
 .set-row .sync-ic svg { width: 32px; height: 32px; display: block; }
 .set-row .sync-ic.never { opacity: .75; }
 .set-legend { font-size: 22px; margin: 0 0 12px; padding: 0 26px; }
+
+/* ---------------------------------------------------------------- connection check */
+.nc-t { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.nc-dot { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 20px; height: 20px; border-radius: 10px; margin: 0 16px 0 0; background: #94A3B8; }
+[dir=rtl] .nc-dot { margin: 0 0 0 16px; }
+.nc-name { -webkit-flex: 1 1 auto; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nc-state { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 24px; padding: 0 0 0 20px; }
+[dir=rtl] .nc-state { padding: 0 20px 0 0; }
+.nc-dot.ok { background: #22C55E; } .nc-dot.slow { background: #F59E0B; } .nc-dot.bad, .nc-dot.down { background: #EF4444; }
+.nc-state.ok, .st-line .v.ok { color: #22C55E; } .nc-state.slow, .st-line .v.slow { color: #F59E0B; } .nc-state.bad, .nc-state.down, .st-line .v.bad { color: #F87171; }
+.nc-note { font-size: 20px; opacity: .75; padding: 3px 0; }
+.nc-hint { font-size: 20px; margin: -6px 0 10px; }
+.netcheck .btn { margin-top: 6px; }
+.net-banner { position: absolute; top: 24px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); max-width: 1500px; padding: 16px 40px; border-radius: 36px; font-size: 27px; font-weight: 700; color: #fff; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.net-banner.bad { background: rgba(185, 28, 28, .95); }
+.net-banner.good { background: rgba(21, 128, 61, .95); }

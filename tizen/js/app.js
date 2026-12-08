@@ -162,6 +162,8 @@
       if (wasNight !== null && n !== wasNight) FA.Theme.apply();
       wasNight = n;
     }, 60000);
+    // connection: network of the TV watched all the time, short check of internet + server every 5 minutes
+    if (FA.NetCheck) FA.NetCheck.start();
     // sync with the phone app (GitHub)
     if (FA.Sync.enabled()) FA.Sync.start();
     // anonymous statistics (opt-out in settings), same dashboard as the Android app

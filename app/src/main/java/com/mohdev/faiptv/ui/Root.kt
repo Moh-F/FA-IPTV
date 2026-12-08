@@ -202,6 +202,14 @@ fun Main() {
         if (System.currentTimeMillis() - com.mohdev.faiptv.data.Broken.lastRun > 20 * 3_600_000L) com.mohdev.faiptv.record.Nightly.runNow(ctx.applicationContext)
         else com.mohdev.faiptv.record.Nightly.warnSubscriptions(ctx.applicationContext)
     }
+    // connection: short check of the internet and the active server at start, on a server change and every 5 minutes
+    LaunchedEffect(activeId) {
+        delay(if (activeId == null) 8_000L else 3_000L)
+        while (true) {
+            if (UiEnv.foreground && Nav.top !is Route.Player && Nav.top !is Route.Multi) com.mohdev.faiptv.core.NetCheck.quickAsync()
+            delay(5 * 60_000L)
+        }
+    }
     // statistics: data volume every 30 s
     LaunchedEffect(Unit) { while (true) { delay(30_000L); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.mohdev.faiptv.data.Usage.sample(Prefs.active?.id) } } }
     // periodic refresh while the app is open
@@ -283,6 +291,7 @@ fun Main() {
         if (ch != null && a != null) { Nav.pickProfile = false; Nav.liveQueue = emptyList(); Nav.play(ctx, Repo.playLive(a, ch), forceInternal = true) }
     }
     if (Nav.showLog) LogDialog()
+    NetBanner()
 
     // screen saver after N idle minutes — never while a film / channel plays full screen
     LaunchedEffect(Unit) {
@@ -341,6 +350,7 @@ private fun Shell(top: Route?) {
                 is Route.KidsAllowed -> KidsAllowedScreen(top.profileId)
                 is Route.Guide -> GuideScreen(top.group, wide)
                 is Route.Stats -> StatsScreen()
+                is Route.NetTest -> NetScreen()
                 is Route.Sub -> TabContent(top.tab, wide)
                 else -> TabContent(Nav.tab, wide)
             }

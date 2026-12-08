@@ -1,8 +1,13 @@
 # Changelog
 
-## 1.11.2
+## 1.12.1
 - Settings that can never sync (language, layout, display / audio output, external player …) now show a device with a lock instead of the grey struck cloud, so they are no longer mistaken for settings you switched off by hand. The legend above the settings explains all three marks
 
+## 1.12.0
+- Connection check (Settings → Connection check): state of this device's network (Wi-Fi / cable / mobile, local IP), ping to the internet (average, jitter, loss, first connection) and to every server, with the Xtream login state and the connections in use (for example 1 / 2)
+- Speed tests: internet speed, and speed from your own server (a film of the subscription, or a live channel when there is none), with what the speed is enough for (SD / HD / Full HD / 4K)
+- Immediate notice at the top when the device loses its network, the internet does not answer, or the active server does not answer / refuses the login; "Connection restored" when it is back. Tap the notice to open the connection check
+- When a channel or film does not play, the player now says the likely cause (no network, no internet, server down, slow internet …)
 ## 1.11.1
 - Choose what syncs: the cloud now sits right after each setting's name (left of it in Arabic). Blue = the same on all your devices; tap it (or press → on the remote, ← in Arabic, then OK) and it turns grey and struck through: that setting stays on this device only and keeps its own value, while the other devices keep theirs. Tap again to share it again (this device's value then goes to the others)
 - Settings that always stay on the device (language, layout, display / audio output, external player …) show the grey struck cloud

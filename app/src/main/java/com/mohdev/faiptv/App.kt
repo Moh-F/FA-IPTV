@@ -23,6 +23,7 @@ class App : Application(), ImageLoaderFactory {
         Prefs.init(this)
         Repo.init(this)
         com.mohdev.faiptv.core.Sync.init(this)
+        runCatching { com.mohdev.faiptv.core.NetCheck.start(this) }
         side.forEach { it.join() }
         // not needed for the first screen: off the main thread
         Thread({

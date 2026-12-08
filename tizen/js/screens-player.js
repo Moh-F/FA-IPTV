@@ -268,6 +268,11 @@
         showOverlay(true);
       } else if (s === 'ended') onEnded();
     };
+    /** Checks the connection and tells at once why it does not play (no network, no internet, server down …). */
+    function netCause() {
+      if (!FA.NetCheck) return;
+      FA.NetCheck.quick().then(function (c) { if (c) UI.toast(t('net_cause', FA.NetCheck.causeText(c)), 7000); });
+    }
     var onError = function (why) {
       if (!(isLive && Store.s.reconnect)) hideCover();
       // live: after 3 failed tries the same channel from another source (FHD → HD → SD / backup feed)
@@ -286,12 +291,14 @@
       }
       if ((isLive || req.isCatchup) && Store.s.reconnect && retries < 6) {
         retries++;
+        if (retries === 2) netCause();
         setCenter(t('player_reconnecting') + ' (' + retries + ')');
         clearTimeout(retryT);
         retryT = setTimeout(function () { start(req); }, 1200 * retries);
         return;
       }
       setCenter(t('player_error', why || ''));
+      netCause();
       if (a) FA.Usage.failed(a.id);
       if (FA.Quality) FA.Quality.failed(req.key);
       UI.dialog({

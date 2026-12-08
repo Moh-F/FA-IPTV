@@ -9,7 +9,7 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'subs', 'crypto', 'cloud', 'sync', 'theme', 'ota'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'netcheck', 'subs', 'crypto', 'cloud', 'sync', 'theme', 'ota'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -21,6 +21,38 @@ function eq(a, b, msg) {
 }
 function ok(v, msg) { eq(!!v, true, msg); }
 function test(name, fn) { try { fn(); } catch (e) { failed++; console.error('FAIL ' + name + ': ' + (e && e.stack || e)); } }
+
+// ---------------------------------------------------------------- connection check (NetMathTest.kt)
+test('net check', function () {
+  var M = FA.NetCheck.M;
+  var s = M.stats([20, null, 40, 30]);
+  eq([s.sent, s.ok, s.minMs, s.avgMs, s.jitterMs, s.lossPct], [4, 3, 20, 30, 15, 25], 'stats');
+  var none = M.stats([null, null]);
+  eq([none.ok, none.lossPct], [0, 100], 'stats none');
+  eq(M.stats([55]).jitterMs, 0, 'jitter one');
+  eq(M.level(M.stats([20, 25, 22])), 'ok', 'level ok');
+  eq(M.level(M.stats([20, null, 22, 21, 20])), 'slow', 'level loss');
+  eq(M.level(M.stats([320, 330])), 'slow', 'level avg');
+  eq(M.level(M.stats([20, 300, 20])), 'slow', 'level jitter');
+  eq(M.level(M.stats([20, null])), 'bad', 'level half lost');
+  eq(M.level(M.stats([900, 950])), 'bad', 'level very slow');
+  eq(M.level(M.stats([null, null, null])), 'down', 'level down');
+  eq(M.mbps(10000000, 10000), 8, 'mbps');
+  eq(M.mbps(5, 0), 0, 'mbps 0');
+  eq([M.verdict(25), M.verdict(12), M.verdict(5), M.verdict(3), M.verdict(1)], ['4k', 'fhd', 'hd', 'sd', 'low'], 'verdict');
+  eq([M.fmt(8), M.fmt(12.34), M.fmt(152.6)], ['8.0', '12.3', '153'], 'fmt');
+  eq(M.cause(false, 'ok', 'ok'), 'offline', 'cause offline');
+  eq(M.cause(true, 'down', ''), 'no_internet', 'cause no internet');
+  eq(M.cause(true, 'ok', 'down'), 'server_down', 'cause server');
+  eq(M.cause(true, '', 'down'), 'server_down', 'cause server unknown internet');
+  eq(M.cause(true, 'ok', 'ok', 'auth'), 'server_login', 'cause login');
+  eq(M.cause(true, 'slow', 'slow'), 'internet_slow', 'cause internet slow');
+  eq(M.cause(true, 'ok', 'bad'), 'server_slow', 'cause server slow');
+  eq([M.cause(true, 'ok', 'ok'), M.cause(true, '', '')], ['', ''], 'cause none');
+  eq(M.origin('http://h.tv:8080/get.php?username=a'), 'http://h.tv:8080/', 'origin');
+  eq(M.origin(' https://x.org'), 'https://x.org/', 'origin trim');
+  eq(M.origin('file:list.m3u'), '', 'origin file');
+});
 
 // ---------------------------------------------------------------- catch-up / Xtream (CatchUpXtreamTest.kt)
 var start = 1705348800000, end = start + 3600000, now = start + 7200000;

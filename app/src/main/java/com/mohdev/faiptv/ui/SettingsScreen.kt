@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -509,7 +510,7 @@ fun SettingsScreen() {
         }
         if (wide) Row(Modifier.fillMaxSize()) {
             SettingsCats(cats, sec, wide = true, modifier = Modifier.weight(0.34f).fillMaxHeight(), onFocus = { sec = it }) { id ->
-                if (id == -1) Nav.push(Route.Stats) else { sec = id; rowFocus.focusLater(sec) }
+                if (id == -1) Nav.push(Route.Stats) else if (id == -2) Nav.push(Route.NetTest) else { sec = id; rowFocus.focusLater(sec) }
             }
             // own list per topic; entering it lands on the first setting, later on the last one used in this topic
             key(sec) {
@@ -529,7 +530,7 @@ fun SettingsScreen() {
                 }
             }
         } else if (sec == 0) {
-            SettingsCats(cats, sec, wide = false, modifier = Modifier.fillMaxSize(), onFocus = {}) { id -> if (id == -1) Nav.push(Route.Stats) else sec = id }
+            SettingsCats(cats, sec, wide = false, modifier = Modifier.fillMaxSize(), onFocus = {}) { id -> if (id == -1) Nav.push(Route.Stats) else if (id == -2) Nav.push(Route.NetTest) else sec = id }
         } else {
             androidx.activity.compose.BackHandler { sec = 0 }
             androidx.compose.runtime.CompositionLocalProvider(LocalRowFocus provides rowFocus.forSection(sec)) {
@@ -747,6 +748,7 @@ private fun settingsCats(): List<Triple<Int, androidx.compose.ui.graphics.vector
     Triple(R.string.set_advanced, Icons.Default.Build, stringResource(R.string.cat_advanced_hint)),
     Triple(R.string.set_about, Icons.Default.Info, "FA IPTV v${BuildConfig.VERSION_NAME}"),
     Triple(-1, Icons.Default.BarChart, stringResource(R.string.stats_hint)),
+    Triple(-2, Icons.Default.NetworkCheck, stringResource(R.string.net_hint)),
 )
 
 @Composable
@@ -762,7 +764,7 @@ private fun SettingsCats(
         items(cats, key = { it.first }) { (id, icon, hint) ->
             val on = wide && id == sec
             FocusCard(
-                onClick = { onOpen(id) }, onFocus = { if (id != -1) onFocus(id) },
+                onClick = { onOpen(id) }, onFocus = { if (id > 0) onFocus(id) },
                 modifier = Modifier.fillMaxWidth(), selected = on, zoom = 1.02f, focusRequester = itemFocus.req(id),
                 color = if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer,
             ) {
@@ -770,10 +772,10 @@ private fun SettingsCats(
                     Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(if (id == -1) R.string.stats_title else id), fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(stringResource(when (id) { -1 -> R.string.stats_title; -2 -> R.string.net_title; else -> id }), fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(hint, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (!wide || id == -1) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!wide || id < 0) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
