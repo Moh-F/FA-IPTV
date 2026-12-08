@@ -1,5 +1,10 @@
 # Changelog (Samsung Tizen)
 
+## 1.8.0
+- Connection check (Settings → About → Connection check): the TV's network (Wi-Fi / cable, local IP), ping to the internet and to every server with the Xtream login state and the connections in use, internet speed test and server speed test, with what the speed is enough for (SD / HD / Full HD / 4K). The same check as in the Android app 1.12.0
+- Immediate notice at the top when the TV loses its network, the internet does not answer, or the active server does not answer / refuses the login; "Connection restored" when it is back
+- When a channel or film does not play, a message says the likely cause (no network, no internet, server down, slow internet …)
+
 ## 1.7.1
 - Choose what syncs: the cloud sits right after each setting's name (left of it in Arabic). Blue = shared with your other devices; press → (← in Arabic) to reach it and OK: it turns grey and struck through and that setting stays on this TV only. OK again shares it again
 

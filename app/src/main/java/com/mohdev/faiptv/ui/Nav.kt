@@ -31,6 +31,7 @@ sealed interface Route {
     data class Guide(val group: String) : Route
     data class Multi(val liveIds: List<String>) : Route
     data object Stats : Route
+    data object NetTest : Route
 }
 
 /** App-wide UI state: tab, back stack, dialogs. */

@@ -41,6 +41,9 @@ object Xtream {
         "${a.server}/player_api.php?username=${enc(a.username)}&password=${enc(a.password)}" +
             (if (action.isNotEmpty()) "&action=$action" else "") + extra
 
+    /** Login url (connection check). */
+    fun loginUrl(a: Account) = api(a)
+
     suspend fun login(a: Account): Account = runCatching { login0(a) }
         .onSuccess { Usage.login(a.id, true) }.onFailure { if (it is LoginError) Usage.login(a.id, false) }.getOrThrow()
 

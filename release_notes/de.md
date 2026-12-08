@@ -1,3 +1,5 @@
-## FA IPTV 1.11.1
-- Selbst wählen, was synchronisiert wird: die Wolke steht jetzt direkt hinter jeder Einstellung. Blau = auf allen Geräten gleich; antippen (oder → auf der Fernbedienung, dann OK) und sie wird grau und durchgestrichen: diese Einstellung bleibt nur auf diesem Gerät. Nochmal antippen, um sie wieder zu synchronisieren
-- Einstellungen, die immer auf dem Gerät bleiben (Sprache, Anzeige, Audioausgang …), zeigen eine graue, durchgestrichene Wolke
+## FA IPTV 1.12.0
+- Verbindungstest (Einstellungen → Verbindungstest): Netzwerk des Geräts, Ping zum Internet und zu jedem Server, Anmeldestatus und belegte Verbindungen
+- Internet- und Server-Geschwindigkeitstest, mit dem, wofür die Geschwindigkeit reicht (SD / HD / Full HD / 4K)
+- Sofortiger Hinweis oben, wenn Netzwerk oder Internet abbrechen oder der Server nicht antwortet; „Verbindung wiederhergestellt“, sobald sie zurück ist
+- Wenn ein Sender nicht startet, wird die wahrscheinliche Ursache angezeigt (kein Netzwerk, kein Internet, Server aus, langsames Internet …)

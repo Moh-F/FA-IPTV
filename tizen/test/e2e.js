@@ -186,6 +186,28 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.evaluate(function () { FA.UI.push(FA.Screens.stats()); });
   await shot('18d-statistics', 700);
   await key('Escape');
+  // connection check: ping to the internet and the server, login state, speed tests, notice when the network drops
+  await page.route(/generate_204/, function (route) { route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
+  await page.route(/speed\.cloudflare\.com/, function (route) { route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*' }, body: Buffer.alloc(3000000, 7) }); });
+  await page.evaluate(function () { FA.UI.push(FA.Screens.netCheck()); });
+  await page.waitForFunction(function () { var a = FA.Store.active(); return !FA.NetCheck.checking && FA.NetCheck.internet && FA.NetCheck.servers[a.id]; }, null, { timeout: 30000 });
+  var nc = await page.evaluate(function () { var a = FA.Store.active(), s = FA.NetCheck.servers[a.id]; return { internet: FA.NetCheck.internet, level: s.level, login: s.login, max: s.max, active: s.active }; });
+  if (nc.internet !== 'ok' || nc.level === 'down' || nc.login || nc.max !== 2 || nc.active !== 0) throw new Error('connection check: ' + JSON.stringify(nc));
+  await page.evaluate(function () { FA.NetCheck.speedInternet(); FA.NetCheck.speedServer(FA.Store.active()); });
+  await page.waitForFunction(function () { var a = FA.Store.active(), sp = FA.NetCheck.speeds; return sp.internet && !sp.internet.running && sp[a.id] && !sp[a.id].running; }, null, { timeout: 40000 });
+  var sp = await page.evaluate(function () { var a = FA.Store.active(); return [FA.NetCheck.speeds.internet, FA.NetCheck.speeds[a.id]]; });
+  if (!(sp[0].mbps > 0) || sp[0].error || !(sp[1].mbps > 0) || sp[1].error) throw new Error('speed test: ' + JSON.stringify(sp));
+  await key('ArrowDown', 2);
+  await shot('18g-connection-check', 500);
+  await key('Escape');
+  await page.context().setOffline(true);
+  await page.waitForTimeout(4600);
+  var banner = await page.evaluate(function () { var b = document.querySelector('.net-banner'); return b && b.style.display !== 'none' ? b.textContent : ''; });
+  if (banner.indexOf(await page.evaluate(function () { return FA.t('net_offline'); })) < 0) throw new Error('no notice when the network drops: ' + banner);
+  await shot('18h-network-lost', 300);
+  await page.context().setOffline(false);
+  await page.waitForTimeout(4600);
+  if (await page.evaluate(function () { return FA.NetCheck.link.connected; }) !== true) throw new Error('network back not seen');
   // screen saver (any key closes it)
   await page.evaluate(function () { FA.Saver.open(); });
   await page.waitForTimeout(1200);
