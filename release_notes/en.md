@@ -1,3 +1,2 @@
-## FA IPTV 1.11.1
-- Choose what syncs: the cloud now sits right after each setting's name. Blue = the same on all your devices; tap it (or → on the remote, then OK) and it turns grey and struck through: that setting stays on this device only. Tap again to sync it again
-- Settings that always stay on the device (language, display, audio output …) show a grey struck cloud
+## FA IPTV 1.11.2
+- Settings that can never sync (language, layout, display / audio output, external player …) now show a device with a lock instead of the grey struck cloud, so they are not mistaken for settings you switched off by hand. The legend above the settings explains all three marks

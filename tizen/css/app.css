@@ -446,4 +446,5 @@ canvas.qr { display: block; margin: 0 auto; border-radius: 12px; }
 .set-row .sync-ic { display: inline-block; width: 46px; height: 46px; padding: 7px; margin: 0 0 0 14px; border-radius: 23px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
 [dir=rtl] .set-row .sync-ic { margin: 0 14px 0 0; }
 .set-row .sync-ic svg { width: 32px; height: 32px; display: block; }
+.set-row .sync-ic.never { opacity: .75; }
 .set-legend { font-size: 22px; margin: 0 0 12px; padding: 0 26px; }

@@ -1,3 +1,2 @@
-## FA IPTV 1.11.1
-- Selbst wählen, was synchronisiert wird: die Wolke steht jetzt direkt hinter jeder Einstellung. Blau = auf allen Geräten gleich; antippen (oder → auf der Fernbedienung, dann OK) und sie wird grau und durchgestrichen: diese Einstellung bleibt nur auf diesem Gerät. Nochmal antippen, um sie wieder zu synchronisieren
-- Einstellungen, die immer auf dem Gerät bleiben (Sprache, Anzeige, Audioausgang …), zeigen eine graue, durchgestrichene Wolke
+## FA IPTV 1.11.2
+- Einstellungen, die nie synchronisiert werden können (Sprache, Layout, Bild- / Tonausgabe, externer Player …), zeigen jetzt ein Gerät mit Schloss statt der grauen, durchgestrichenen Wolke, damit man sie nicht mit Einstellungen verwechselt, die man selbst ausgeschaltet hat. Die Erklärung über den Einstellungen beschreibt alle drei Zeichen

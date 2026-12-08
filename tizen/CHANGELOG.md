@@ -1,5 +1,9 @@
 # Changelog (Samsung Tizen)
 
+## 1.7.2
+- Fix: in Settings the remote got stuck on a row with a blue cloud: up / down did nothing there. Up / down now always move to the next setting, also while the cloud is selected
+- Settings that can never sync (language …) show a device with a lock instead of the grey struck cloud, so they are not mistaken for settings you switched off by hand
+
 ## 1.7.1
 - Choose what syncs: the cloud sits right after each setting's name (left of it in Arabic). Blue = shared with your other devices; press → (← in Arabic) to reach it and OK: it turns grey and struck through and that setting stays on this TV only. OK again shares it again
 

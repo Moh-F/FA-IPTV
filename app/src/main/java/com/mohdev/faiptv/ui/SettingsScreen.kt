@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.PhonelinkLock
 import com.mohdev.faiptv.core.Cloud
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Lock
@@ -72,6 +73,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -670,7 +672,7 @@ private fun Modifier.syncKeys(tg: SyncTg?): Modifier {
         }
 }
 
-/** Blue cloud after a synced setting, grey struck cloud after one kept on this device (fixed for device-only settings). */
+/** Blue cloud after a synced setting, grey struck cloud after one kept on this device by choice, device with a lock for device-only settings. */
 @Composable
 private fun SyncMark(tg: SyncTg?) {
     tg ?: return
@@ -685,10 +687,12 @@ private fun SyncMark(tg: SyncTg?) {
     if (tg.sel) m = m.background(MaterialTheme.colorScheme.primary)
     if (tg.keys.isNotEmpty()) m = m.pointerInput(tg) { detectTapGestures { tg.toggle() } }
     androidx.compose.foundation.layout.Box(m, contentAlignment = Alignment.Center) {
+        // device-only settings (no keys) get a device with a lock, not the struck cloud of a setting switched off by hand
+        val never = tg.keys.isEmpty()
         Icon(
-            if (on) Icons.Default.Cloud else Icons.Default.CloudOff,
-            stringResource(if (on) R.string.sync_mark_on else R.string.sync_mark_off),
-            tint = tint, modifier = Modifier.size(22.dp),
+            when { on -> Icons.Default.Cloud; never -> Icons.Default.PhonelinkLock; else -> Icons.Default.CloudOff },
+            stringResource(when { on -> R.string.sync_mark_on; never -> R.string.sync_mark_never; else -> R.string.sync_mark_off }),
+            tint = tint, modifier = Modifier.size(22.dp).then(if (never) Modifier.alpha(0.75f) else Modifier),
         )
     }
 }
