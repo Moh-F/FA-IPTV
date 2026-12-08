@@ -112,7 +112,7 @@ node tizen\tools\sign.js           # توقيع بشهادات Samsung (متغي
 - الإصدار في ‎`config.xml`‎ فقط؛ ‎`build.js`‎ يكتب ‎`js/version.js`‎.
 - النصوص تأتي من ‎`app/src/main/res/values*/strings.xml`‎ (نفس نصوص Android) و ‎`tools/strings-extra.json`‎ للنصوص الخاصة بالتلفاز.
 - الكود ES5 فقط (Tizen 3.0 = Chromium 47): لا ‎`let/const`‎ ولا دوال سهمية ولا CSS variables ولا grid. ‎`build.js`‎ يرفض غير ذلك.
-- أيقونة التطبيق: ‎`node tizen\tools\icon.js`‎ يرسمها من نفس الشعار مع رقم الإصدار.
+- أيقونة التطبيق: ‎`node tizen\tools\icon.js`‎ يرسمها من نفس الشعار، مربعة 512×512 (شريط التطبيقات يعرضها في مربع ويمطّ أي مقاس آخر؛ 512×423 لصفحة المتجر فقط).
 
 ---
 
