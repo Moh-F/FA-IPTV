@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.8.2
+- App icon wide (16:9, 490×276): the 2017 TV stretches the one app icon to a wide tile in the home bar, so the logo now looks right there (in the apps list it looks a little narrow). Appears after installing 1.8.2 once with install-tv.ps1
+
 ## 1.8.1
 - Fix: in Settings the remote got stuck on a row with a blue cloud: up / down did nothing there. Up / down now always move to the next setting, also while the cloud is selected
 - Settings that can never sync (language …) show a device with a lock instead of the grey struck cloud, so they are not mistaken for settings you switched off by hand
