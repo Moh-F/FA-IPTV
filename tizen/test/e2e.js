@@ -26,6 +26,8 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.route(/api\.opensubtitles\.com\/api\/v1\/subtitles/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ data: [{ attributes: { language: 'ar', release: 'Test.Movie.2020.1080p', download_count: 1234, files: [{ file_id: 77, file_name: 'x.srt' }] } }] }) }); });
   await page.route(/api\.opensubtitles\.com\/api\/v1\/download/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify({ link: 'https://dl.opensubtitles.test/77.srt', remaining: 19 }) }); });
   await page.route(/dl\.opensubtitles\.test/, function (route) { route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: '1\n00:00:00,000 --> 01:00:00,000\nترجمة من الإنترنت\nSubtitle from the internet\n' }); });
+  // connection check: the app pings the internet from the start; never the real services from tests
+  await page.route(/generate_204/, function (route) { route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
   page.on('pageerror', function (e) { errors.push(e.message); console.error('PAGE ERROR', e.message); });
   page.on('console', function (m) { if (m.type() === 'error' && !/webapis|Failed to load resource/.test(m.text())) { errors.push(m.text()); console.error('CONSOLE', m.text()); } });
   async function key(k, times, wait) {
@@ -187,7 +189,6 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await shot('18d-statistics', 700);
   await key('Escape');
   // connection check: ping to the internet and the server, login state, speed tests, notice when the network drops
-  await page.route(/generate_204/, function (route) { route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
   await page.route(/speed\.cloudflare\.com/, function (route) { route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*' }, body: Buffer.alloc(3000000, 7) }); });
   await page.evaluate(function () { FA.UI.push(FA.Screens.netCheck()); });
   await page.waitForFunction(function () { var a = FA.Store.active(); return !FA.NetCheck.checking && FA.NetCheck.internet && FA.NetCheck.servers[a.id]; }, null, { timeout: 30000 });
