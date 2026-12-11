@@ -67,6 +67,14 @@ jobs:
           PW: ${{ secrets.DASHBOARD_PASSWORD }}
         run: printf '%s' "$PW" | npx wrangler secret put ADMIN_PASSWORD
 
+      # Login key (auth.js): keyed hashes, CSRF tokens, the encrypted 2FA secret. Made once here, nobody sees it.
+      - if: steps.sec.outputs.ok == 'true'
+        name: Login key (once)
+        run: |
+          if npx wrangler secret list | grep -q '"AUTH_SECRET"'; then echo "Login key already set"; exit 0; fi
+          node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))' | npx wrangler secret put AUTH_SECRET
+          echo "Login key AUTH_SECRET created" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Licence signing key (license.js): made once here, so nobody ever sees the private key. It goes straight
       # into the Worker; only the public key is printed (the apps carry it to check licences, GET /v1/lic/pub).
       - if: steps.sec.outputs.ok == 'true'

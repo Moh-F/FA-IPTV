@@ -47,9 +47,19 @@ CREATE INDEX IF NOT EXISTS audit_t ON audit (t);
 CREATE TABLE IF NOT EXISTS meta (
   k TEXT PRIMARY KEY, v TEXT, t INTEGER NOT NULL
 );
--- Failed logins per hashed address and 15-minute window (the address itself is never stored)
+-- Failed tries per hashed address and 15-minute window for /m and licences (the address itself is never stored)
 CREATE TABLE IF NOT EXISTS throttle (
   k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL
+);
+-- Admin sessions (see auth.js): id = SHA-256 of the random cookie token (the token itself is never stored).
+-- country / ua = what the panel shows in "signed-in devices" (no IP address).
+CREATE TABLE IF NOT EXISTS sess (
+  id TEXT PRIMARY KEY, created INTEGER NOT NULL, seen INTEGER NOT NULL, country TEXT, ua TEXT, mfa INTEGER NOT NULL DEFAULT 0
+);
+-- Failed admin logins per keyed hash of the address (k = "ip:…") with growing lock times (lv),
+-- plus one row per hour for all addresses together (k = "all:<hour>", alert on many failures)
+CREATE TABLE IF NOT EXISTS login_guard (
+  k TEXT PRIMARY KEY, n INTEGER NOT NULL, lv INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL, last INTEGER NOT NULL
 );
 -- FA IPTV cloud sync: one encrypted document per sync code (the id is derived from the code on the device,
 -- the server never sees the code or the content). rev = optimistic concurrency.
