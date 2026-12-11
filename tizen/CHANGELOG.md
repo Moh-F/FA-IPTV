@@ -1,5 +1,12 @@
 # Changelog (Samsung Tizen)
 
+## 1.9.0
+- Long text scrolls while focused, so all of it can be read: channel names, the programme now on, programme titles in the guide, group names, settings names, hints and values, and menu items. Arabic moves to the right and Latin to the left, whatever the language of the menus; unfocused it ends in "…"
+- Each text lines up with the menus (right in Arabic, left in English / German) and keeps its own reading direction; the channel name above the guide and menu titles now line up the same way
+- Lower rows: channels 96 → 76 px, groups 84 → 64 px, settings 88 → 72 px, settings topics and menus a little lower, so more fits on the screen
+- The channel number is a small badge on the logo's corner instead of its own column
+- Wider third column (live picture + programme guide): 36% → 42% of the screen, with a bigger picture and a longer guide
+
 ## 1.8.2
 - App icon wide (16:9, 490×276): the 2017 TV stretches the one app icon to a wide tile in the home bar, so the logo now looks right there (in the apps list it looks a little narrow). Appears after installing 1.8.2 once with install-tv.ps1
 

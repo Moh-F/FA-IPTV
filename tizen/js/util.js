@@ -287,8 +287,12 @@
     if (!inner) return;
     if (!on) { inner.style.transition = 'none'; inner.style.transform = ''; return; }
     var over = inner.scrollWidth - el.clientWidth;
-    if (over <= 4) return;
-    var rtl = U.isRtlText(inner.textContent);
+    if (over <= 4 || !el.clientWidth) return;
+    // the direction the browser chose for dir="auto" (first strong letter), so the text always moves the way it
+    // is read: Arabic towards the right, Latin towards the left, whatever the language of the menus
+    var dir = '';
+    try { dir = g.getComputedStyle ? g.getComputedStyle(el).direction : ''; } catch (e) { dir = ''; }
+    var rtl = dir ? dir === 'rtl' : U.isRtlText(inner.textContent);
     var secs = Math.max(3, over / 45);
     var step = function (out) {
       inner.style.transition = out ? 'transform ' + secs + 's linear' : 'none';
