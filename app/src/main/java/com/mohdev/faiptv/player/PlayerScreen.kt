@@ -255,15 +255,23 @@ private fun PlayerContent(req: PlayRequest) {
     }
     DisposableEffect(engine) { onDispose { engine.release() } }
 
+    // Watch position: saved every 10 s, on pause, on every episode switch, on Back and when the app goes to the
+    // background. [resumeGuard] holds the request the engine really plays and the saved point it must reach first:
+    // until it is reached (the seek at the start can be slow or ignored) nothing is written, so a resume point is
+    // never overwritten with "a few seconds in" or with the position of the episode played just before.
+    val resumeGuard = remember { ResumeGuard() }
     fun saveResume() {
         val r = cur
         if (r.kind == Kind.LIVE || acc == null) return
+        if (resumeGuard.key != r.key || !resumeGuard.ok) return
         val d = engine.duration()
         if (d <= 0) return
+        val p = engine.position()
+        if (p < 5_000) return
         Prefs.saveResume(
             Resume(
                 key = r.key, accountId = acc.id, kind = r.kind.name, title = r.title, poster = r.poster,
-                posMs = engine.position(), durMs = d, updated = System.currentTimeMillis(),
+                posMs = p, durMs = d, updated = System.currentTimeMillis(),
                 seriesId = r.seriesId ?: "", episodeId = r.episodeId ?: "",
                 itemId = if (r.kind == Kind.MOVIE) r.key.removePrefix("movie:") else "",
             )
@@ -313,7 +321,8 @@ private fun PlayerContent(req: PlayRequest) {
         if (i < 0 || i + 1 >= q.size) return false
         saveResume()
         val (s, e) = q[i + 1]
-        Nav.replaceTop(Route.Player(Repo.playEpisode(a, s, e).copy(startAtMs = 0)))
+        // both ways (next and previous) continue where that episode was left; a finished one starts again
+        Nav.replaceTop(Route.Player(Repo.playEpisode(a, s, e)))
         return true
     }
 
@@ -327,7 +336,7 @@ private fun PlayerContent(req: PlayRequest) {
     val introEnd = cur.seriesId?.let { com.mohdev.faiptv.data.SeriesMemory.introEnd(it) } ?: 0L
     val introOn = Prefs.s.introSkip && cur.kind == Kind.SERIES && !introDone && dur > 10 * 60_000 && pos in 3_000..120_000 && pos < introEnd - 3_000
     val countdownOn = Prefs.s.nextCountdown > 0 && hasNextEp && Prefs.s.autoNext && !nextCancelState && dur > 60_000 && dur - pos in 1..(Prefs.s.nextCountdown * 1000L + 400)
-    fun skipIntro() { introDone = true; cur.seriesId?.let { engine.seekTo(com.mohdev.faiptv.data.SeriesMemory.introEnd(it)) } }
+    fun skipIntro() { introDone = true; resumeGuard.ok = true; cur.seriesId?.let { engine.seekTo(com.mohdev.faiptv.data.SeriesMemory.introEnd(it)) } }
     LaunchedEffect(countdownOn, pos / 1000) { if (countdownOn && dur - pos <= 600) nextEpisode() }
 
     /** Seeking by hand early in an episode teaches where the intro of this series ends. */
@@ -336,6 +345,7 @@ private fun PlayerContent(req: PlayRequest) {
         val from = engine.position()
         val sid = cur.seriesId
         if (sid != null && from < 180_000 && to > from && to in 20_000..300_000) com.mohdev.faiptv.data.SeriesMemory.setIntro(sid, to)
+        resumeGuard.ok = true // the user chose the position
         engine.seekTo(to)
     }
 
@@ -417,6 +427,7 @@ private fun PlayerContent(req: PlayRequest) {
         error = null; retries = 0; triedHls = false; epgNow = null; epgNext = null; sessionBytes = 0
         loadStart[0] = System.currentTimeMillis(); loadStart[1] = 0L; pausedAt = 0L; behindMs = 0L
         engine.setResize(resizeIdx)
+        resumeGuard.arm(req)
         runCatching { engine.load(req) }.onFailure { error = it.message }
         showInfo()
         runCatching { rootFocus.requestFocus() }
@@ -474,6 +485,7 @@ private fun PlayerContent(req: PlayRequest) {
             pos = engine.position()
             dur = engine.duration()
             val now = System.currentTimeMillis()
+            resumeGuard.check(pos, engine.isPlaying(), now)?.let { AppLog.i("player", "resume seek again → ${it / 1000} s"); engine.seekTo(it) }
             if (tick % 2 == 0) {
                 val st = engine.stats()
                 val dt = (now - lastT).coerceAtLeast(1)
@@ -495,6 +507,8 @@ private fun PlayerContent(req: PlayRequest) {
                 if (engine.isPlaying() && dt < 10_000) acc?.let { com.mohdev.faiptv.data.Usage.watch(Prefs.profileId, it.id, cur, dt, false) }
                 stats = st
             }
+            // paused by the user: the position at once
+            if (isVod && !engine.isPlaying() && !engine.playWhenReady() && pos != resumeGuard.savedPausedAt) { resumeGuard.savedPausedAt = pos; saveResume() }
             if (++tick % 20 == 0) { saveResume(); if (isLive && rateKbps > 0) Quality.rate(cur.key, rateKbps) }
             if (pausedAt > 0) behindMs = System.currentTimeMillis() - pausedAt + behindMsBase[0]
             val idle = now - lastInput
@@ -569,8 +583,8 @@ private fun PlayerContent(req: PlayRequest) {
                     }
                     e.key == Key.ChannelUp || e.key == Key.PageUp -> { zap(-1); true }
                     e.key == Key.ChannelDown || e.key == Key.PageDown -> { zap(1); true }
-                    e.key == Key.MediaFastForward -> { engine.seekTo(engine.position() + 30_000); true }
-                    e.key == Key.MediaRewind -> { engine.seekTo((engine.position() - 30_000).coerceAtLeast(0)); true }
+                    e.key == Key.MediaFastForward -> { resumeGuard.ok = true; engine.seekTo(engine.position() + 30_000); true }
+                    e.key == Key.MediaRewind -> { resumeGuard.ok = true; engine.seekTo((engine.position() - 30_000).coerceAtLeast(0)); true }
                     e.key == Key.MediaNext -> { if (cur.kind == Kind.SERIES) nextEpisode() else zap(1); true }
                     e.key == Key.MediaPrevious -> { zap(-1); true }
                     e.key == Key.Info || e.key == Key.Guide -> { if (System.currentTimeMillis() < infoUntil) infoUntil = 0 else showInfo(); true }
@@ -612,6 +626,7 @@ private fun PlayerContent(req: PlayRequest) {
                     onDoubleTap = { o ->
                         if (!isLive) {
                             val fwd = o.x > size.width / 2
+                            resumeGuard.ok = true
                             engine.seekTo((engine.position() + if (fwd) 10_000 else -10_000).coerceAtLeast(0))
                             showHint(if (fwd) "+10s" else "-10s")
                         }
@@ -1380,4 +1395,37 @@ private fun SubtitleSearchDialog(req: PlayRequest, onDismiss: () -> Unit, onPick
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
+}
+
+/**
+ * Which request the engine plays and whether its saved point was reached. [check] seeks again (up to 3 times)
+ * when the start seek did not land; a stream that cannot seek counts from where it really is.
+ */
+internal class ResumeGuard {
+    var key: String = ""
+    var ok: Boolean = true
+    var savedPausedAt: Long = -1
+    private var want = 0L
+    private var tries = 0
+    private var since = 0L
+
+    fun arm(r: PlayRequest, now: Long = System.currentTimeMillis()) {
+        key = r.key
+        want = if (r.kind != Kind.LIVE && r.startAtMs > 5_000) r.startAtMs else 0L
+        ok = want == 0L
+        tries = 0
+        since = now
+        savedPausedAt = -1
+    }
+
+    /** Returns a position to seek to, or null. */
+    fun check(pos: Long, playing: Boolean, now: Long): Long? {
+        if (ok) return null
+        if (pos >= want - 20_000) { ok = true; return null }
+        if (!playing || now - since < 2_500) return null
+        if (tries >= 3) { ok = true; return null }
+        tries++
+        since = now
+        return want
+    }
 }
