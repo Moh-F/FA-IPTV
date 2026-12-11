@@ -155,6 +155,41 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('Enter');
   await page.waitForTimeout(1200);
   await shot('16-series-detail');
+  // watch position between episodes: ◀ previous episode keeps where this one was, and both continue where they were left
+  await page.evaluate(function () {
+    var a = FA.Store.active(), s = FA.Repo.lib.raw.series[0];
+    return FA.Repo.seriesInfo(a, s).then(function (si) {
+      var all = [];
+      Object.keys(si.seasons).sort(function (x, y) { return x - y; }).forEach(function (k) { all = all.concat(si.seasons[k]); });
+      window.__eps = all.map(function (e) { return 'ep:' + e.id; });
+      FA.Screens.playEpisode(a, s, all, all[1]);
+    });
+  });
+  var pl = function () { return page.evaluate(function () { return { key: FA.Player.req && FA.Player.req.key, t: FA.Player.time(), eps: window.__eps, r0: FA.Store.resume(window.__eps[0]), r1: FA.Store.resume(window.__eps[1]) }; }); };
+  await page.waitForTimeout(2500);
+  await page.evaluate(function () { FA.Player.seek(20000); });
+  await page.waitForTimeout(1500);
+  await page.evaluate(function () { FA.UI.key('prevtrack'); });
+  await page.waitForTimeout(2500);
+  var w = await pl();
+  if (w.key !== w.eps[0]) throw new Error('previous episode not playing: ' + w.key);
+  if (!w.r1 || w.r1.posMs < 19000) throw new Error('position of the episode left not saved: ' + JSON.stringify(w.r1));
+  await page.evaluate(function () { FA.Player.seek(12000); });
+  await page.waitForTimeout(1500);
+  await page.evaluate(function () { FA.UI.key('nexttrack'); });
+  await page.waitForTimeout(3000);
+  w = await pl();
+  if (w.key !== w.eps[1] || w.t < 19000) throw new Error('back to the episode: did not continue at its position: ' + JSON.stringify([w.key, w.t]));
+  if (!w.r0 || w.r0.posMs < 11000) throw new Error('position of the previous episode not saved: ' + JSON.stringify(w.r0));
+  await page.evaluate(function () { FA.UI.key('prevtrack'); });
+  await page.waitForTimeout(3000);
+  w = await pl();
+  if (w.key !== w.eps[0] || w.t < 11000) throw new Error('previous episode started from the beginning: ' + JSON.stringify([w.key, w.t]));
+  await shot('16b-episode-resume');
+  await page.evaluate(function () { FA.UI.key('stop'); });
+  await page.waitForTimeout(500);
+  w = await pl();
+  if (!w.r0 || w.r0.posMs < 11000) throw new Error('position not kept on Stop: ' + JSON.stringify(w.r0));
   await key('Escape');
   await page.waitForTimeout(300);
 
