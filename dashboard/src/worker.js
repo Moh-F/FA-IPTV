@@ -7,11 +7,13 @@
 //         → error details (already redacted on the device), grouped per distinct error
 //         /v1/vault/:id, /v1/relay/:id, /p   FA IPTV cloud sync and phone set-up (sync.js, end-to-end encrypted)
 //         GET  /v1/weather?type=current|forecast&q=&lang=   OpenWeatherMap proxy for Mawaqit-byty (weather.js)
+//         POST /v1/lic/check|redeem|transfer|request   per-device app licences (license.js)
 // Admin:  GET  /          dashboard (password, cookie for 30 days)
 //         GET  /api/overview · /api/apps · /api/stats?app= · /api/devices?app=&q= · /api/device?app=&id= · /api/audit
 //         GET|POST /api/config?app= · POST /api/block · POST /api/note
 //         GET  /api/issues?app=&resolved=0|1 · POST /api/issues/resolve {app, hash, resolved} · POST /api/issues/delete {app, hash}
 //         POST /api/github/refresh · /api/notify/test · /api/logout-all
+//         /api/lic/*   licences: overview, config, devices, trial, grant, revoke, block, answer, codes (license.js)
 // Hourly: GitHub releases + CI status are cached, alerts are computed, new ones are pushed (ntfy, optional).
 //
 // No personal data: the id is random per installation, the IP address is never stored
@@ -24,6 +26,7 @@ import { syncRoute, syncCleanup, CORS } from "./sync.js";
 import { weatherRoute } from "./weather.js";
 import { manageRoute } from "./manage.js";
 import { managePage } from "./manage-page.js";
+import { licRoute, licAdmin } from "./license.js";
 
 const APP_RX = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const ID_RX = /^[A-Za-z0-9_-]{8,64}$/;
@@ -465,6 +468,9 @@ export default {
     if (p === "/m" || p === "/m/") return managePage();
     if (p.startsWith("/v1/mgr/") || p.startsWith("/v1/share/")) return manageRoute(req, env, url);
 
+    // Per-device app licences: trial, signed licence, activation codes (see license.js)
+    if (p.startsWith("/v1/lic/")) return licRoute(req, env, url);
+
     if (p === "/v1/ping" && req.method === "POST") return ping(req, env);
     if (p === "/v1/report" && req.method === "POST") return report(req, env);
     if (p === "/v1/health") return json({ ok: true });
@@ -510,6 +516,7 @@ export default {
       if (app && !APP_RX.test(app)) return json({ error: "app" }, 400);
       const body = async () => (req.method === "POST" ? await req.json().catch(() => null) : null);
 
+      if (p.startsWith("/api/lic/")) return licAdmin(req, env, url, (a, ap, d) => audit(env, a, ap, d));
       if (p === "/api/overview") {
         // GitHub data older than 2 hours (or never fetched): refresh in the background
         const g = await getMeta(env, "github");

@@ -67,6 +67,22 @@ jobs:
           PW: ${{ secrets.DASHBOARD_PASSWORD }}
         run: printf '%s' "$PW" | npx wrangler secret put ADMIN_PASSWORD
 
+      # Licence signing key (license.js): made once here, so nobody ever sees the private key. It goes straight
+      # into the Worker; only the public key is printed (the apps carry it to check licences, GET /v1/lic/pub).
+      - if: steps.sec.outputs.ok == 'true'
+        name: Licence signing key (once)
+        run: |
+          if npx wrangler secret list | grep -q '"LIC_PRIVATE_KEY"'; then echo "Licence key already set"; exit 0; fi
+          node -e '
+            const { generateKeyPairSync } = require("node:crypto");
+            const k = generateKeyPairSync("ed25519");
+            require("fs").writeFileSync("/tmp/lic.key", k.privateKey.export({ type: "pkcs8", format: "der" }).toString("base64"), { mode: 0o600 });
+            require("fs").writeFileSync("/tmp/lic.pub", k.publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64"));'
+          npx wrangler secret put LIC_PRIVATE_KEY < /tmp/lic.key
+          npx wrangler secret put LIC_PUBLIC_KEY < /tmp/lic.pub
+          rm -f /tmp/lic.key
+          echo "Licence public key (raw Ed25519, base64): $(cat /tmp/lic.pub)" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Optional: NTFY_TOPIC = push alerts to the phone (ntfy app), DASH_GITHUB_TOKEN = read-only token for
       # releases / CI status (higher GitHub rate limit), OWM_API_KEY = OpenWeatherMap key for /v1/weather.
       # Missing = feature off, nothing fails.
