@@ -576,4 +576,20 @@
     <string name="lic_err_wait">محاولات كثيرة. حاول بعد 15 دقيقة.</string>
     <string name="lic_err_net">لا اتصال بخادم التراخيص</string>
     <string name="lic_err_sign">رد الخادم غير صالح</string>
+    <string name="device_id">رقم هذا الجهاز</string>
+    <string name="device_id_hint">رقم عام لهذا الجهاز (للدعم ولـ«أجهزتي»). اضغط للنسخ. لا يفتح شيئاً وحده.</string>
+    <string name="copied">✓ نُسخ</string>
+    <string name="action_copy">نسخ</string>
+    <string name="sync_upgrade">الترقية إلى رمز مزامنة آمن</string>
+    <string name="sync_upgrade_hint">هذا الجهاز ما زال يستخدم عبارة مزامنة قديمة. رمز المزامنة يولّده التطبيق، لا يمكن تخمينه، ولا تحتاج لكتابته.</string>
+    <string name="sync_upgrade_q">إنشاء رمز مزامنة آمن لهذا الجهاز؟ كل شيء يبقى على الجهاز ويُحفظ بالرمز الجديد. أجهزتك الأخرى تنضم إليه بعدها من «ربط جهاز جديد».</string>
+    <string name="sync_new_code">تغيير رمز المزامنة</string>
+    <string name="sync_new_code_q">إنشاء رمز مزامنة جديد؟ استخدم هذا فقط إذا كان شخص آخر قد يعرف الرمز (مثلاً بعد إلغاء رابط شخصي). أجهزتك الأخرى تنضم للرمز الجديد من «ربط جهاز جديد».</string>
+    <string name="sync_new_done">✓ رمز المزامنة الجديد: %1$s. اربط أجهزتك الأخرى به من «ربط جهاز جديد».</string>
+    <string name="manage_add">إضافة هذا الجهاز إلى «أجهزتي»</string>
+    <string name="manage_add_hint">يعرض رمزاً قصيراً لصفحة الإدارة</string>
+    <string name="manage_code_title">رمز إضافة هذا الجهاز</string>
+    <string name="manage_code_hint">في صفحة الإدارة: أجهزتي ← إضافة جهاز، اكتب هذا الرمز. يعمل مرة واحدة ولمدة 15 دقيقة.</string>
+    <string name="manage_code_fail">تعذر إنشاء الرمز. تحقق من الإنترنت وحاول مرة أخرى.</string>
+    <string name="manage_open">فتح الصفحة</string>
 </resources>

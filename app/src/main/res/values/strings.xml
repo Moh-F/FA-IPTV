@@ -577,4 +577,20 @@
     <string name="lic_err_wait">Too many tries. Try again in 15 minutes.</string>
     <string name="lic_err_net">No connection to the licence server</string>
     <string name="lic_err_sign">The server answer is not valid</string>
+    <string name="device_id">This device\'s number</string>
+    <string name="device_id_hint">Public number of this device (for support and “My devices”). Tap to copy. It opens nothing on its own.</string>
+    <string name="copied">✓ Copied</string>
+    <string name="action_copy">Copy</string>
+    <string name="sync_upgrade">Upgrade to a secure sync code</string>
+    <string name="sync_upgrade_hint">This device still uses an own pass phrase from an older version. A sync code is created by the app, cannot be guessed and does not need to be typed.</string>
+    <string name="sync_upgrade_q">Create a secure sync code for this device? Everything stays on this device and is saved with the new code. Your other devices then join it with “Link a new device”.</string>
+    <string name="sync_new_code">Change the sync code</string>
+    <string name="sync_new_code_q">Create a new sync code? Use this only if someone else may know the code (for example after revoking a personal link). Your other devices then join the new code with “Link a new device”.</string>
+    <string name="sync_new_done">✓ New sync code: %1$s. Link your other devices to it with “Link a new device”.</string>
+    <string name="manage_add">Add this device to “My devices”</string>
+    <string name="manage_add_hint">Shows a short code for the online page</string>
+    <string name="manage_code_title">Code to add this device</string>
+    <string name="manage_code_hint">On the online page: My devices → Add device, type this code. It works once and for 15 minutes.</string>
+    <string name="manage_code_fail">Could not create a code. Check the internet and try again.</string>
+    <string name="manage_open">Open the page</string>
 </resources>

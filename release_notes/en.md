@@ -1,5 +1,6 @@
-## FA IPTV 1.13.0
-- Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for a web page where this device's servers and M3U lists can be added, edited and deleted from anywhere, on a phone or PC. The device takes the change within about 3 minutes, or right away when the app opens
-- "My devices": a manager account with a password keeps the list of your devices (family, friends, in other countries); each person can get their own link with their own password that opens only their device, and you can revoke it at any time
-- Everything is encrypted in the page itself before it is sent: the server never sees a name, password or playlist link
-- Protect servers with the PIN (Settings → Parental control, also from the web page): adding, editing and deleting servers need the PIN
+## FA IPTV 1.14.0
+- This device's number (Settings → Sync): a short number like FA-3B9C-2D7E, shaped like a MAC address. Tap to copy. It appears in "My devices" on the online page and helps with support; it opens nothing by itself
+- "Add this device to My devices": shows an 8-character code for 15 minutes to type on the online page instead of the long sync code
+- "Manage subscriptions online" opens the page right away in the phone's browser (TV: QR code), also with an older sync pass phrase
+- Copy the sync code with one button
+- "Upgrade to a secure sync code" for devices with an older pass phrase, and "Change the sync code" when needed; nothing is lost

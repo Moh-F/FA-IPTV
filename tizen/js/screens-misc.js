@@ -390,6 +390,8 @@
       }
       var rows = [];
       if (Cloud && Cloud.available()) {
+        rows.push(local(action(t('device_id'), function () { UI.alert(t('device_id'), Cloud.publicId() + '\n\n' + t('device_id_hint')); },
+          function () { return Cloud.publicId(); })));
         rows.push(local(action('☁ ' + t('sync_code'), function () {
           UI.guarded(true, function () {
             var code = Store.s.syncPass;
@@ -397,14 +399,36 @@
             UI.dialog({ title: '☁ ' + t('sync_code'), msg: t('sync_code_hint'), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
           });
         }, function () { return Store.s.syncPass ? (Cloud.isSyncCode(Store.s.syncPass) ? Store.s.syncPass.slice(0, 4) + '-••••' : '••••••••') : t('sync_off'); })));
-        // the online page for this device's servers: QR with the sync code in the #fragment (never sent to the server)
-        if (Cloud.isSyncCode(Store.s.syncPass)) rows.push(local(action(t('manage_online'), function () {
+        // an own pass phrase from before the sync codes: one press to a generated code, nothing is lost
+        if (Store.s.syncPass && !Cloud.isSyncCode(Store.s.syncPass)) rows.push(local(action(t('sync_upgrade'), function () {
           UI.guarded(true, function () {
-            var url = Cloud.base() + '/m#c=' + Store.s.syncPass;
+            UI.confirm(t('sync_upgrade'), t('sync_upgrade_q'), t('action_ok'), function () {
+              UI.toast('…', 30000);
+              Sync.newCode().then(function (err) { UI.toast(err || t('sync_new_done', Store.s.syncPass)); draw(); });
+            });
+          });
+        }, null, t('sync_upgrade_hint'))));
+        // the online page for this device's servers: QR with the sync code in the #fragment (never sent to the server)
+        if (Store.s.syncPass) rows.push(local(action(t('manage_online'), function () {
+          UI.guarded(true, function () {
+            var url = Cloud.base() + '/m#c=' + encodeURIComponent(Store.s.syncPass); // also an older own pass phrase
             var box = h('div', { style: { textAlign: 'center' } }, h('div.sync-code', { text: Cloud.base().replace(/^https?:\/\//, '') + '/m', dir: 'ltr' }), Cloud.qr(url, 340));
             UI.dialog({ title: t('manage_online'), msg: t('manage_online_hint', ''), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
           });
         }, function () { return Cloud.base().replace(/^https?:\/\//, '') + '/m'; })));
+        if (Store.s.syncPass) rows.push(local(action(t('manage_add'), function () {
+          UI.guarded(true, function () {
+            UI.toast('…', 30000);
+            Sync.offerManage().then(function (code) {
+              UI.toast('', 1);
+              if (!code) { UI.alert(t('manage_code_title'), t('manage_code_fail')); return; }
+              var box = h('div', { style: { textAlign: 'center' } }, h('div.sync-code', { text: code, dir: 'ltr' }),
+                h('div', { text: Cloud.base().replace(/^https?:\/\//, '') + '/m', dir: 'ltr' }),
+                h('div', { text: t('device_id') + ': ' + Cloud.publicId() }));
+              UI.dialog({ title: t('manage_code_title'), msg: t('manage_code_hint'), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
+            });
+          });
+        }, null, t('manage_add_hint'))));
         rows.push(local(toggle('syncCloud', t('sync_cloud'), null, function () { if (Sync.cloudOn()) { Sync.start(); Sync.now(true).then(draw); } })));
         rows.push(local(action(t('link_new_device'), function () {
           UI.prompt({ title: t('link_new_device'), msg: t('link_new_device_hint'), value: '', ltr: true, placeholder: 'XXXX-XXXX', onOk: function (v) {
@@ -423,6 +447,14 @@
         draw();
       }, when));
       if (Sync.cloudOn() || Sync.configured()) rows.push(action(t('backup_title'), backups, function () { return t('backup_hint'); }));
+      if (Cloud && Cloud.available() && Cloud.isSyncCode(Store.s.syncPass)) rows.push(local(action(t('sync_new_code'), function () {
+        UI.guarded(true, function () {
+          UI.confirm(t('sync_new_code'), t('sync_new_code_q'), t('action_ok'), function () {
+            UI.toast('…', 30000);
+            Sync.newCode().then(function (err) { UI.toast(err || t('sync_new_done', Store.s.syncPass)); draw(); });
+          });
+        });
+      })));
       rows.push({ label: t('sync_advanced'), hint: t('sync_tv_note'), ok: function () { } });
       rows.push(local(action(t('sync_pass'), function () {
         UI.guarded(true, function () {

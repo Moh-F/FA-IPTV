@@ -106,6 +106,7 @@
     subWarnDays: 7,
     stats: true,
     statsId: '',
+    deviceId: '',   // this installation (8 hex characters, never synced): Cloud.deviceLabel shows it as FA-XXXX-XXXX
     seenMessage: '',
     licWarnDay: '',
     reconnect: true,

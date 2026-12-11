@@ -187,6 +187,35 @@ object Sync {
         runCatching { Cloud.relayPut(ids.id, Cloud.seal(msg, ids.key)) }.fold({ if (it in 200..299) null else "HTTP $it" }, { why(it) })
     }
 
+    /**
+     * "Add to online management": a short temporary code (8 characters, 15 minutes, read once) under which this
+     * device leaves its sync code for the online page /m, encrypted with a key from that code. Returns the code or null.
+     */
+    suspend fun offerManage(): String? = withContext(Dispatchers.IO) {
+        if (!enabled || !Cloud.available) return@withContext null
+        if (cloudOn) syncNow(manual = true)   // the page reads the newest state
+        repeat(3) {
+            val code = Cloud.newLinkCode()
+            val ids = Cloud.linkIds(code)
+            val msg = JSONObject().put("t", "manage").put("code", Prefs.s.syncPass).put("dev", Cloud.publicId)
+                .put("name", android.os.Build.MODEL.take(40)).toString()
+            val st = runCatching { Cloud.relayPut(ids.id, Cloud.seal(msg, ids.key)) }.getOrElse { AppLog.w("sync", "offer: ${why(it)}"); return@withContext null }
+            if (st in 200..299) return@withContext code
+        }
+        null
+    }
+
+    /**
+     * A new random sync code for this device (upgrade from an own pass phrase, or after the code got known). This
+     * device's data goes into the new place right away; the other devices join it with "Link a new device".
+     */
+    suspend fun newCode(): String? {
+        Prefs.update { it.copy(syncPass = Cloud.newCode(), syncCloud = true) }
+        val ok = syncNow(manual = true)
+        start()
+        return if (ok) null else status.ifBlank { "?" }
+    }
+
     fun restoreKey(): String = Base64.encodeToString("${Prefs.s.ghRepo}\n${Prefs.s.ghToken}\n${Prefs.s.syncPass}".toByteArray(), Base64.NO_WRAP or Base64.URL_SAFE)
 
     fun parseKey(key: String): Triple<String, String, String>? = runCatching {
