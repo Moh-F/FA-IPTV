@@ -170,6 +170,16 @@
     setTimeout(function () { if (FA.Telemetry) FA.Telemetry.start(); }, 15000);
     // silent update in the background (newer app code from GitHub, used from the next start)
     if (FA.Ota) FA.Ota.start();
+    // app licence: trial / licence of this TV, checked at start and once a day (js/license.js)
+    if (FA.Lic) {
+      FA.Lic.start();
+      FA.Lic.onChange = function (d) {
+        if (d.warn && d.canPlay && d.st !== 'unknown' && FA.Store.s.licWarnDay !== new Date().toDateString()) {
+          FA.Store.update({ licWarnDay: new Date().toDateString() });
+          FA.UI.toast(FA.t(d.st === 'grace' ? 'lic_warn_grace' : 'lic_warn_trial', d.days), 6000);
+        }
+      };
+    }
   }
 
   App.boot = function () {

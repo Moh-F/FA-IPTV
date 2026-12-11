@@ -276,6 +276,7 @@
       FA.NetCheck.quick().then(function (c) { if (c) UI.toast(t('net_cause', FA.NetCheck.causeText(c)), 7000); });
     }
     var onError = function (why) {
+      if (why === 'LICENSE') { hideCover(); setCenter(t('lic_play_blocked')); S.licDialog(true); return; }
       if (!(isLive && Store.s.reconnect)) hideCover();
       // live: after 3 failed tries the same channel from another source (FHD → HD → SD / backup feed)
       if (isLive && Store.s.altSource && retries >= 3 && FA.Alternatives && vis) {

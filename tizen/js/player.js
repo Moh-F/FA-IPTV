@@ -105,6 +105,8 @@
     if (P.isOpen(req.url)) { P.req = req; applyRect(); return; }
     P.stop(true);
     P.req = req;
+    // no licence (trial over, expired, blocked): nothing is opened, the player screen explains it (js/license.js)
+    if (FA.Lic && !FA.Lic.canPlay()) { setState('error'); P.emit('error', 'LICENSE'); return; }
     P.speed = 1;
     P.bufferPct = 0;
     lastTime = 0;

@@ -107,6 +107,7 @@
     stats: true,
     statsId: '',
     seenMessage: '',
+    licWarnDay: '',
     reconnect: true,
     // screen saver (0 = off), weather, prayer times, mosque page on mawaqit.net
     saverMin: 10,
