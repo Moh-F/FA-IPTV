@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Sync
@@ -93,6 +94,7 @@ import com.mohdev.faiptv.core.SilentUpdate
 import com.mohdev.faiptv.core.Sync
 import androidx.compose.foundation.layout.size
 import com.mohdev.faiptv.core.Prefs
+import com.mohdev.faiptv.core.License
 import com.mohdev.faiptv.core.Updater
 import com.mohdev.faiptv.data.Net
 import com.mohdev.faiptv.data.Repo
@@ -512,6 +514,23 @@ fun SettingsScreen() {
             item { Toggle(stringResource(R.string.set_ribbon), s.showRibbon) { v -> set { it.copy(showRibbon = v) } } }
 
         }
+        if (sec == R.string.set_license) {
+            // this device's app licence (core/License.kt); the dialogs live in LicenseUi.kt
+            item { Row_(stringResource(R.string.lic_device), License.pubId) { } }
+            item { Row_(stringResource(R.string.lic_state), licLabel(ctx)) { Nav.lic = 1 } }
+            item { Row_(stringResource(R.string.lic_redeem), "") { Nav.lic = 2 } }
+            License.payload?.key?.takeIf { License.state.st != "off" }?.let { k ->
+                item { Row_(stringResource(R.string.lic_key), License.fmtKey(k)) { Nav.toast = ctx.getString(R.string.lic_key_hint) } }
+            }
+            item { Row_(stringResource(R.string.lic_transfer), "") { Nav.lic = 3 } }
+            if (License.state.st == "trial" || License.state.st == "expired") item { Row_(stringResource(R.string.lic_request), "") { licRequest(ctx, scope, "trial") } }
+            item { Row_(stringResource(R.string.lic_request_move), "") { licRequest(ctx, scope, "transfer") } }
+            item {
+                Row_(stringResource(R.string.lic_check_now), "") {
+                    scope.launch { Nav.toast = runCatching { License.check(ctx) }.fold({ licLabel(ctx) }, { licError(ctx, it) }) }
+                }
+            }
+        }
         if (sec == R.string.set_about) {
             item { Toggle(stringResource(R.string.set_stats), s.stats) { v -> set { it.copy(stats = v) } } }
             item {
@@ -751,7 +770,7 @@ private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit)
 
 /** Main topics of the settings, with icon and a short hint of what is inside. -1 = statistics page. */
 @Composable
-private fun settingsCats(): List<Triple<Int, androidx.compose.ui.graphics.vector.ImageVector, String>> = listOf(
+private fun settingsCats(): List<Triple<Int, androidx.compose.ui.graphics.vector.ImageVector, String>> = listOfNotNull(
     Triple(R.string.set_general, Icons.Default.Palette, stringResource(R.string.cat_general_hint)),
     Triple(R.string.set_profiles, Icons.Default.People, stringResource(R.string.cat_profiles_hint)),
     Triple(R.string.set_player, Icons.Default.PlayCircle, stringResource(R.string.cat_player_hint)),
@@ -762,6 +781,7 @@ private fun settingsCats(): List<Triple<Int, androidx.compose.ui.graphics.vector
     Triple(R.string.set_sync, Icons.Default.Sync, stringResource(R.string.cat_sync_hint)),
     Triple(R.string.set_updates, Icons.Default.SystemUpdate, stringResource(R.string.cat_updates_hint)),
     Triple(R.string.set_advanced, Icons.Default.Build, stringResource(R.string.cat_advanced_hint)),
+    if (License.enabled) Triple(R.string.set_license, Icons.Default.VpnKey, stringResource(R.string.cat_license_hint)) else null,
     Triple(R.string.set_about, Icons.Default.Info, "FA IPTV v${BuildConfig.VERSION_NAME}"),
     Triple(-1, Icons.Default.BarChart, stringResource(R.string.stats_hint)),
     Triple(-2, Icons.Default.NetworkCheck, stringResource(R.string.net_hint)),

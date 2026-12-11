@@ -246,6 +246,7 @@ fun Main() {
 
     when {
         top is Route.Player -> PlayerScreen(top.req)
+        top is Route.Multi && !com.mohdev.faiptv.core.License.canPlay() -> LaunchedEffect(Unit) { Nav.pop(); Nav.lic = 1 }
         top is Route.Multi -> com.mohdev.faiptv.player.MultiViewScreen(top.liveIds)
         Nav.pickProfile -> {
             BackHandler { Nav.pickProfile = false }
@@ -268,6 +269,7 @@ fun Main() {
         }
     }
     Nav.update?.let { UpdateDialog(it) }
+    LicenseDialogs()
     // reminder fired while the app is open
     Nav.reminder?.let { r ->
         AlertDialog(

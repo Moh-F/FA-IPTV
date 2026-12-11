@@ -36,6 +36,7 @@ object External {
     }
 
     fun open(ctx: Context, req: PlayRequest) {
+        if (!com.mohdev.faiptv.core.License.canPlay()) { com.mohdev.faiptv.ui.Nav.lic = 1; return }
         val ua = Net.userAgent(req.userAgent)
         val i = Intent(Intent.ACTION_VIEW)
             .setDataAndType(Uri.parse(req.url), "video/*")
