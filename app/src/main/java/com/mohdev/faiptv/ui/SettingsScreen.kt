@@ -118,6 +118,8 @@ fun SettingsScreen() {
     var backupDialog by remember { mutableStateOf(false) }
     var codeDialog by remember { mutableStateOf(false) }
     var manageDialog by remember { mutableStateOf(false) }
+    var addCodeDialog by remember { mutableStateOf(false) }
+    val clip = androidx.compose.ui.platform.LocalClipboardManager.current
 
     @Suppress("UNCHECKED_CAST")
     fun <T> ask(title: String, options: List<Pair<T, String>>, selected: T?, pick: (T) -> Unit) {
@@ -412,13 +414,36 @@ fun SettingsScreen() {
         }
         if (sec == R.string.set_sync) {
             if (Cloud.available) {
+                // this device's public number (like a MAC address): copy on tap, opens nothing by itself
+                item {
+                    val label = Cloud.deviceLabel(s.deviceId)
+                    Row_(stringResource(R.string.device_id), label) { clip.setText(androidx.compose.ui.text.AnnotatedString(label)); Nav.toast = ctx.getString(R.string.copied) }
+                }
                 item {
                     Row_(stringResource(R.string.sync_code), if (s.syncPass.isBlank()) stringResource(R.string.sync_off) else if (Cloud.isSyncCode(s.syncPass)) s.syncPass.take(4) + "-••••" else "••••••••") {
                         Nav.guarded(Prefs.hasPin()) { codeDialog = true }
                     }
                 }
-                if (Cloud.isSyncCode(s.syncPass)) item {
-                    Row_(stringResource(R.string.manage_online), Cloud.base.substringAfter("://") + "/m") { Nav.guarded(Prefs.hasPin()) { manageDialog = true } }
+                // an own pass phrase from before the sync codes: one tap to a generated code, nothing is lost
+                if (s.syncPass.isNotBlank() && !Cloud.isSyncCode(s.syncPass)) item {
+                    Row_(stringResource(R.string.sync_upgrade), stringResource(R.string.sync_upgrade_hint)) {
+                        Nav.guarded(Prefs.hasPin()) {
+                            confirm = ctx.getString(R.string.sync_upgrade_q) to { scope.launch { Nav.toast = Sync.newCode() ?: ctx.getString(R.string.sync_new_done, Prefs.s.syncPass) } }
+                        }
+                    }
+                }
+                // phone: straight to the page in the browser; TV: QR code for the phone
+                if (s.syncPass.isNotBlank()) item {
+                    Row_(stringResource(R.string.manage_online), Cloud.base.substringAfter("://") + "/m") {
+                        Nav.guarded(Prefs.hasPin()) {
+                            val url = Cloud.base + "/m#c=" + android.net.Uri.encode(Prefs.s.syncPass)
+                            val opened = !UiEnv.isTv && runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+                            if (!opened) manageDialog = true
+                        }
+                    }
+                }
+                if (s.syncPass.isNotBlank()) item {
+                    Row_(stringResource(R.string.manage_add), stringResource(R.string.manage_add_hint)) { Nav.guarded(Prefs.hasPin()) { addCodeDialog = true } }
                 }
                 item { Toggle(stringResource(R.string.sync_cloud), s.syncCloud) { v -> set { it.copy(syncCloud = v) }; if (v) { Sync.start(); scope.launch { Sync.syncNow(manual = true) } } } }
                 item {
@@ -443,6 +468,13 @@ fun SettingsScreen() {
                 Row_(stringResource(R.string.sync_now), if (Sync.running) "…" else Sync.status.ifBlank { last }) { scope.launch { Sync.syncNow(manual = true) } }
             }
             if (Sync.cloudOn || (Sync.enabled && s.ghRepo.isNotBlank() && s.ghToken.isNotBlank())) item { Row_(stringResource(R.string.backup_title), stringResource(R.string.backup_hint)) { backupDialog = true } }
+            if (Cloud.available && Cloud.isSyncCode(s.syncPass)) item {
+                Row_(stringResource(R.string.sync_new_code), "") {
+                    Nav.guarded(Prefs.hasPin()) {
+                        confirm = ctx.getString(R.string.sync_new_code_q) to { scope.launch { Nav.toast = Sync.newCode() ?: ctx.getString(R.string.sync_new_done, Prefs.s.syncPass) } }
+                    }
+                }
+            }
             if (Sync.enabled) {
                 item { Toggle(stringResource(R.string.sync_lan), s.syncLan) { v -> set { it.copy(syncLan = v) } } }
                 if (s.syncLan) item {
@@ -576,6 +608,7 @@ fun SettingsScreen() {
     if (backupDialog) BackupDialog { backupDialog = false }
     if (codeDialog) SyncCodeDialog { codeDialog = false }
     if (manageDialog) ManageOnlineDialog { manageDialog = false }
+    if (addCodeDialog) AddCodeDialog { addCodeDialog = false }
     if (langDialog && acc != null) {
         val full = Repo.full
         val codes = remember(full) { full?.let { com.mohdev.faiptv.data.LangFilter.available(it) }.orEmpty() }
@@ -845,7 +878,10 @@ private fun Modifier.rowFocus(title: String): Modifier {
 @Composable
 private fun SyncCodeDialog(onDismiss: () -> Unit) {
     val code = Prefs.s.syncPass
+    val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+    val copied = stringResource(R.string.copied)
     FitDialog(onDismiss = onDismiss, title = "☁ " + stringResource(R.string.sync_code), maxWidth = 720.dp, buttons = {
+        if (code.isNotBlank()) TextButton(onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(code)); Nav.toast = copied }) { Text(stringResource(R.string.action_copy)) }
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
     }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -862,7 +898,8 @@ private fun SyncCodeDialog(onDismiss: () -> Unit) {
 /** The online page for this device's subscriptions (dashboard /m), as QR with the sync code in the #fragment (never sent to the server). */
 @Composable
 private fun ManageOnlineDialog(onDismiss: () -> Unit) {
-    val url = Cloud.base + "/m#c=" + Prefs.s.syncPass
+    // also an own pass phrase from before the sync codes (1.10.0): encoded, the page decodes it
+    val url = Cloud.base + "/m#c=" + android.net.Uri.encode(Prefs.s.syncPass)
     FitDialog(onDismiss = onDismiss, title = stringResource(R.string.manage_online), maxWidth = 720.dp, buttons = {
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
     }) {
@@ -874,6 +911,37 @@ private fun ManageOnlineDialog(onDismiss: () -> Unit) {
                 Text(stringResource(R.string.manage_online_hint, ""), fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
                 Text(stringResource(R.string.sync_code_hint), fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+/** Short temporary code (8 characters, 15 minutes) that adds this device to "My devices" on the online page. */
+@Composable
+private fun AddCodeDialog(onDismiss: () -> Unit) {
+    var code by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var left by remember { mutableStateOf(15 * 60) }
+    LaunchedEffect(Unit) {
+        val c = Sync.offerManage()
+        if (c == null) failed = true else code = c
+        while (code != null && left > 0) { kotlinx.coroutines.delay(1000); left-- }
+        if (left <= 0) onDismiss()
+    }
+    FitDialog(onDismiss = onDismiss, title = stringResource(R.string.manage_code_title), maxWidth = 720.dp, buttons = {
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when {
+                failed -> Text(stringResource(R.string.manage_code_fail), color = MaterialTheme.colorScheme.error)
+                code == null -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(28.dp))
+                else -> {
+                    Text(code!!, fontSize = 40.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, style = tabular)
+                    Text("%d:%02d".format(java.util.Locale.US, left / 60, left % 60), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = tabular)
+                }
+            }
+            Text(stringResource(R.string.manage_code_hint), fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(Cloud.base.substringAfter("://") + "/m", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.device_id) + ": " + Cloud.deviceLabel(Prefs.s.deviceId), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

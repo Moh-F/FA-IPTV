@@ -78,7 +78,7 @@ ar:{title:"FA IPTV · إدارة الاشتراكات",lang:"اللغة",
  enc_note:"🔒 تُشفَّر البيانات في هذه الصفحة قبل الإرسال (AES-256-GCM). الخادم لا يرى اسماً ولا كلمة مرور ولا رابط اشتراك.",
  leave_q:"عندك تغييرات غير محفوظة. الخروج بدونها؟",
  code_used:"هذا الجهاز موجود في قائمتك باسم «{1}».",
- protect:"حماية السيرفرات على الجهاز",protect_hint:"عند التفعيل يحتاج الجهاز الرمز السري (رمز قفل الأبوين) لإضافة السيرفرات أو تعديلها أو حذفها، فلا يعبث بها أحد على الجهاز نفسه.",protect_on:"حماية السيرفرات بالرمز السري",pin_state_on:"على الجهاز رمز سري.",pin_state_off:"لا يوجد رمز سري على الجهاز بعد: اكتب واحداً.",pin_new:"رمز سري جديد للجهاز (4 أرقام على الأقل، اختياري إذا كان موجوداً)",pin_bad:"الرمز السري: 4 إلى 8 أرقام.",pin_need:"اكتب رمزاً سرياً للجهاز أولاً.",protect_none:"تظهر الحماية بعد أن يزامن الجهاز إعداداته مرة واحدة.",apply:"تطبيق",chip_prot:"الحماية",ago_now:"الآن",ago_min:"قبل {1} د",ago_h:"قبل {1} س",ago_d:"قبل {1} يوم"},
+ protect:"حماية السيرفرات على الجهاز",protect_hint:"عند التفعيل يحتاج الجهاز الرمز السري (رمز قفل الأبوين) لإضافة السيرفرات أو تعديلها أو حذفها، فلا يعبث بها أحد على الجهاز نفسه.",protect_on:"حماية السيرفرات بالرمز السري",pin_state_on:"على الجهاز رمز سري.",pin_state_off:"لا يوجد رمز سري على الجهاز بعد: اكتب واحداً.",pin_new:"رمز سري جديد للجهاز (4 أرقام على الأقل، اختياري إذا كان موجوداً)",pin_bad:"الرمز السري: 4 إلى 8 أرقام.",pin_need:"اكتب رمزاً سرياً للجهاز أولاً.",protect_none:"تظهر الحماية بعد أن يزامن الجهاز إعداداته مرة واحدة.",apply:"تطبيق",chip_prot:"الحماية",addcode:"الرمز المؤقت من الجهاز أو رمز المزامنة",addcode_hint:"على الجهاز: الإعدادات ← المزامنة ← «إضافة هذا الجهاز إلى أجهزتي» يعرض رمزاً من 8 أحرف (صالح 15 دقيقة). أو اكتب رمز المزامنة الكامل.",code_gone:"الرمز المؤقت غير صالح أو انتهى. اعرض رمزاً جديداً على الجهاز.",devnum:"رقم الجهاز",ago_now:"الآن",ago_min:"قبل {1} د",ago_h:"قبل {1} س",ago_d:"قبل {1} يوم"},
 en:{title:"FA IPTV · Subscription manager",lang:"Language",
  start_hint:"Add and edit the subscriptions (Xtream and M3U) of any device with FA IPTV, from anywhere. Everything is encrypted in this page before it is sent; the server only ever sees ciphertext.",
  tab_mgr:"My devices (manager)",tab_code:"Device by sync code",
@@ -107,7 +107,7 @@ en:{title:"FA IPTV · Subscription manager",lang:"Language",
  enc_note:"🔒 Encrypted in this page before sending (AES-256-GCM). The server never sees a name, password or playlist link.",
  leave_q:"You have unsaved changes. Leave without them?",
  code_used:"This device is already in your list as “{1}”.",
- protect:"Server protection on the device",protect_hint:"When on, the device needs the PIN (the parental PIN) to add, edit or delete servers, so nobody changes them on the device itself.",protect_on:"Protect servers with the PIN",pin_state_on:"The device has a PIN.",pin_state_off:"The device has no PIN yet: type one.",pin_new:"New PIN for the device (min. 4 digits, optional if there is one)",pin_bad:"PIN: 4 to 8 digits.",pin_need:"Type a PIN for the device first.",protect_none:"Protection appears once the device has synced its settings.",apply:"Apply",chip_prot:"protection",ago_now:"just now",ago_min:"{1} min ago",ago_h:"{1} h ago",ago_d:"{1} days ago"},
+ protect:"Server protection on the device",protect_hint:"When on, the device needs the PIN (the parental PIN) to add, edit or delete servers, so nobody changes them on the device itself.",protect_on:"Protect servers with the PIN",pin_state_on:"The device has a PIN.",pin_state_off:"The device has no PIN yet: type one.",pin_new:"New PIN for the device (min. 4 digits, optional if there is one)",pin_bad:"PIN: 4 to 8 digits.",pin_need:"Type a PIN for the device first.",protect_none:"Protection appears once the device has synced its settings.",apply:"Apply",chip_prot:"protection",addcode:"Temporary code from the device, or the sync code",addcode_hint:"On the device: Settings → Sync → “Add this device to My devices” shows an 8-character code (15 minutes). Or type the full sync code.",code_gone:"This temporary code is not valid or has expired. Show a new one on the device.",devnum:"Device number",ago_now:"just now",ago_min:"{1} min ago",ago_h:"{1} h ago",ago_d:"{1} days ago"},
 de:{title:"FA IPTV · Abo-Verwaltung",lang:"Sprache",
  start_hint:"Abos (Xtream und M3U) jedes Geräts mit FA IPTV hinzufügen und ändern, von überall. Alles wird in dieser Seite verschlüsselt, bevor es gesendet wird; der Server sieht nur verschlüsselte Daten.",
  tab_mgr:"Meine Geräte (Verwalter)",tab_code:"Gerät per Sync-Code",
@@ -136,7 +136,7 @@ de:{title:"FA IPTV · Abo-Verwaltung",lang:"Sprache",
  enc_note:"🔒 Wird in dieser Seite vor dem Senden verschlüsselt (AES-256-GCM). Der Server sieht nie einen Namen, ein Passwort oder einen Playlist-Link.",
  leave_q:"Es gibt nicht gespeicherte Änderungen. Ohne sie verlassen?",
  code_used:"Dieses Gerät ist schon als „{1}“ in deiner Liste.",
- protect:"Server-Schutz auf dem Gerät",protect_hint:"Eingeschaltet braucht das Gerät die PIN (Jugendschutz-PIN), um Server hinzuzufügen, zu ändern oder zu löschen; so ändert sie niemand am Gerät selbst.",protect_on:"Server mit der PIN schützen",pin_state_on:"Das Gerät hat eine PIN.",pin_state_off:"Das Gerät hat noch keine PIN: bitte eine eingeben.",pin_new:"Neue PIN für das Gerät (mind. 4 Ziffern, optional wenn vorhanden)",pin_bad:"PIN: 4 bis 8 Ziffern.",pin_need:"Bitte zuerst eine PIN für das Gerät eingeben.",protect_none:"Der Schutz erscheint, sobald das Gerät seine Einstellungen einmal synchronisiert hat.",apply:"Übernehmen",chip_prot:"Schutz",ago_now:"gerade eben",ago_min:"vor {1} Min.",ago_h:"vor {1} Std.",ago_d:"vor {1} Tagen"}};
+ protect:"Server-Schutz auf dem Gerät",protect_hint:"Eingeschaltet braucht das Gerät die PIN (Jugendschutz-PIN), um Server hinzuzufügen, zu ändern oder zu löschen; so ändert sie niemand am Gerät selbst.",protect_on:"Server mit der PIN schützen",pin_state_on:"Das Gerät hat eine PIN.",pin_state_off:"Das Gerät hat noch keine PIN: bitte eine eingeben.",pin_new:"Neue PIN für das Gerät (mind. 4 Ziffern, optional wenn vorhanden)",pin_bad:"PIN: 4 bis 8 Ziffern.",pin_need:"Bitte zuerst eine PIN für das Gerät eingeben.",protect_none:"Der Schutz erscheint, sobald das Gerät seine Einstellungen einmal synchronisiert hat.",apply:"Übernehmen",chip_prot:"Schutz",addcode:"Kurzer Code vom Gerät oder Sync-Code",addcode_hint:"Auf dem Gerät: Einstellungen → Synchronisierung → „Dieses Gerät zu Meine Geräte hinzufügen“ zeigt einen Code mit 8 Zeichen (15 Minuten). Oder den ganzen Sync-Code eingeben.",code_gone:"Dieser kurze Code ist ungültig oder abgelaufen. Am Gerät einen neuen anzeigen.",devnum:"Gerätenummer",ago_now:"gerade eben",ago_min:"vor {1} Min.",ago_h:"vor {1} Std.",ago_d:"vor {1} Tagen"}};
 
 // ---------------------------------------------------------------- basics
 var lang=(function(){var n=(navigator.language||"en").slice(0,2);return T[n]?n:"en"})(),L=T[lang];
@@ -171,6 +171,13 @@ var ALPHA="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 function normCode(s){var c=String(s||"").toUpperCase().replace(/[\s._-]/g,"");if(c.length===16&&c.split("").every(function(x){return ALPHA.indexOf(x)>=0}))return c.match(/.{4}/g).join("-");return String(s||"").trim()}
 function syncKey(code){return pbkdf2(code,te.encode("fa-iptv-sync-v1"),60000,32)}
 function vaultIdOf(key){return S.digest("SHA-256",cat(key,te.encode("|fa-iptv-vault-v1"))).then(hex)}
+// temporary code "XXXX-XXXX" from a device (Cloud.linkIds of the apps): its relay message holds the sync code
+function isTemp(s){var c=String(s||"").toUpperCase().replace(/[\s._-]/g,"");return c.length===8&&c.split("").every(function(x){return ALPHA.indexOf(x)>=0})?c:""}
+function fromTemp(c){return Promise.all([S.digest("SHA-256",te.encode("fa-link-v1:"+c)),S.digest("SHA-256",te.encode("fa-link-key-v1:"+c))]).then(function(r){
+  return fetch("/v1/relay/"+hex(r[0])+"?_="+Date.now(),{cache:"no-store"}).then(function(x){if(x.status===204)throw new Error("gone");if(!x.ok)throw new Error(String(x.status));return x.json()})
+   .then(function(o){return openJson(o.data,new Uint8Array(r[1]))}).then(function(m){if(!m||m.t!=="manage"||!m.code)throw new Error("gone");return m})})}
+/** What was typed: a temporary code (→ {code, dev, name} from the device) or the sync code itself. */
+function resolveCode(typed){var tc=isTemp(typed);return tc?fromTemp(tc):Promise.resolve({code:normCode(typed)})}
 // manager / personal link: 64 bytes from the password, first half = key, second half = proof for the server
 var ITER=200000;
 function split(bits){return {key:bits.slice(0,32),proof:b64u(bits.slice(32,64))}}
@@ -206,9 +213,9 @@ function busy(btn,on){if(btn){btn.disabled=on}}
 function viewStart(){var w=h("div");w.appendChild(h("p",{text:t("start_hint")}));
  var tabs=h("div",{cls:"tabs"});[["mgr","tab_mgr"],["code","tab_code"]].forEach(function(x){tabs.appendChild(h("button",{cls:st.tab===x[0]?"on":"",text:t(x[1]),onclick:function(){st.tab=x[0];render()}}))});w.appendChild(tabs);
  var card=h("form",{cls:"card",autocomplete:"off",onsubmit:function(e){e.preventDefault()}}),m=msgEl();
- if(st.tab==="code"){var c=field(t("code"),{cls:"ltr code",autocapitalize:"characters",placeholder:"XXXX-XXXX-XXXX-XXXX"},t("code_hint"));
-  var go=h("button",{cls:"go wide",text:t("open"),onclick:function(){var code=normCode(c.input.value);if(code.length<8){say(m,t("bad_code"),"err");return}busy(go,true);say(m,t("working"));
-   openDevice(code,"code",null).catch(function(e){busy(go,false);say(m,e&&e.message==="novault"?t("no_vault"):e&&e.message==="format"?t("bad_code"):t("net"),"err")})}});
+ if(st.tab==="code"){var c=field(t("addcode"),{cls:"ltr code",autocapitalize:"characters",placeholder:"XXXX-XXXX"},t("addcode_hint"));
+  var go=h("button",{cls:"go wide",text:t("open"),onclick:function(){var typed=c.input.value;if(!isTemp(typed)&&normCode(typed).length<8){say(m,t("bad_code"),"err");return}busy(go,true);say(m,t("working"));
+   resolveCode(typed).then(function(r){return openDevice(r.code,"code",r.name?{name:r.name}:null)}).catch(function(e){busy(go,false);say(m,e&&e.message==="gone"?t("code_gone"):e&&e.message==="novault"?t("no_vault"):e&&e.message==="format"?t("bad_code"):t("net"),"err")})}});
   card.appendChild(c.el);card.appendChild(go);card.appendChild(m);w.appendChild(card);return w}
  var u=field(t("user"),{cls:"ltr",autocapitalize:"off",autocomplete:"username",spellcheck:"false"},st.signup?t("user_hint"):null),p=field(t("pass"),{type:"password",autocomplete:st.signup?"new-password":"current-password"}),p2=st.signup?field(t("pass2"),{type:"password",autocomplete:"new-password"}):null;
  var btn=h("button",{cls:"go wide",text:st.signup?t("signup"):t("login"),onclick:function(){var user=u.input.value.trim().toLowerCase(),pw=p.input.value;
@@ -243,7 +250,7 @@ function viewMgr(){var m=st.mgr,w=h("div"),msg=msgEl();
  return w}
 function deviceRow(d,msg){var s=d.share&&st.mgr.shares[d.share.id],row=h("div",{cls:"item"});
  var info=h("div",{cls:"grow"},h("div",{cls:"t",text:d.name||d.code}),d.note?h("div",{cls:"s",text:d.note}):null,
-  h("div",{cls:"s"},h("span",{cls:"code",text:d.code.slice(0,4)+"-••••"}),"  ·  ",s?t("link_on")+" · "+(s.used?t("link_used",ago(s.used)):t("link_never")):t("link_none")));
+  h("div",{cls:"s"},h("span",{cls:"code",text:d.dev||d.code.slice(0,4)+"-••••"}),"  ·  ",s?t("link_on")+" · "+(s.used?t("link_used",ago(s.used)):t("link_never")):t("link_none")));
  var btns=h("div",{cls:"row"},
   h("button",{cls:"go",text:t("servers"),onclick:function(e){var b=e.target;busy(b,true);say(msg,t("working"));openDevice(d.code,"mgr",d).catch(function(x){busy(b,false);say(msg,(d.name||"")+": "+(x&&x.message==="novault"?t("no_vault"):t("net")),"err")})}}),
   h("button",{cls:"sec",text:t("link"),onclick:function(){openForm=openForm==="link:"+d.id?null:"link:"+d.id;render()}}),
@@ -256,16 +263,17 @@ function deviceRow(d,msg){var s=d.share&&st.mgr.shares[d.share.id],row=h("div",{
  if(openForm==="link:"+d.id)wrap.appendChild(linkCard(d));
  return wrap}
 function deviceForm(d,msg){var f=h("form",{cls:"card",autocomplete:"off",onsubmit:function(e){e.preventDefault()}}),m=msgEl();
- var n=field(t("dev_name"),{value:d?d.name:""}),c=field(t("code"),{cls:"ltr code",autocapitalize:"characters",placeholder:"XXXX-XXXX-XXXX-XXXX",value:d?d.code:""},t("code_hint")),no=field(t("dev_note"),{value:d?d.note||"":""});
- var save=h("button",{cls:"go",text:t("save"),onclick:function(){var code=normCode(c.input.value),name=n.input.value.trim();
-  if(code.length<8){say(m,t("bad_code"),"err");return}
-  var dup=st.mgr.list.devices.filter(function(x){return x.code===code&&(!d||x.id!==d.id)})[0];if(dup){say(m,t("code_used",dup.name||dup.code),"err");return}
+ var n=field(t("dev_name"),{value:d?d.name:""}),c=field(d?t("code"):t("addcode"),{cls:"ltr code",autocapitalize:"characters",placeholder:d?"XXXX-XXXX-XXXX-XXXX":"XXXX-XXXX",value:d?d.code:""},d?t("code_hint"):t("addcode_hint")),no=field(t("dev_note"),{value:d?d.note||"":""});
+ var save=h("button",{cls:"go",text:t("save"),onclick:function(){var typed=c.input.value,name=n.input.value.trim(),code="",dev="";
+  if(!isTemp(typed)&&normCode(typed).length<8){say(m,t("bad_code"),"err");return}
   busy(save,true);say(m,t("working"));
-  // check that the code has a vault (warn only: the device may simply not have synced yet)
-  syncKey(code).then(vaultIdOf).then(vget).then(function(v){var codeChanged=d&&d.code!==code,oldShare=codeChanged&&d.share?d.share.id:null;
-   return saveList(function(l){if(d){l.devices.forEach(function(x){if(x.id===d.id){x.name=name;x.code=code;x.note=no.input.value.trim();x.at=Date.now();if(codeChanged)x.share=null}})}
-    else l.devices.push({id:uuid(),name:name,code:code,note:no.input.value.trim(),share:null,at:Date.now()})}).then(function(){return oldShare?dropShare(oldShare):null}).then(function(){openForm=null;render();if(!v)say(app.querySelector(".msg")||msg,t("no_vault"),"warn")})})
-   .catch(function(e){busy(save,false);say(m,why(e),"err")})}});
+  resolveCode(typed).then(function(r){code=r.code;dev=r.dev||"";if(!name&&r.name)name=r.name;
+   var dup=st.mgr.list.devices.filter(function(x){return x.code===code&&(!d||x.id!==d.id)})[0];if(dup){var e=new Error("dup");e.dup=dup;throw e}
+   // check that the code has a vault (warn only: the device may simply not have synced yet)
+   return syncKey(code).then(vaultIdOf).then(vget)}).then(function(v){var codeChanged=d&&d.code!==code,oldShare=codeChanged&&d.share?d.share.id:null;
+   return saveList(function(l){if(d){l.devices.forEach(function(x){if(x.id===d.id){x.name=name;x.code=code;if(dev)x.dev=dev;x.note=no.input.value.trim();x.at=Date.now();if(codeChanged)x.share=null}})}
+    else l.devices.push({id:uuid(),name:name,code:code,dev:dev,note:no.input.value.trim(),share:null,at:Date.now()})}).then(function(){return oldShare?dropShare(oldShare):null}).then(function(){openForm=null;render();if(!v)say(app.querySelector(".msg")||msg,t("no_vault"),"warn")})})
+   .catch(function(e){busy(save,false);say(m,e&&e.message==="dup"?t("code_used",e.dup.name||e.dup.code):e&&e.message==="gone"?t("code_gone"):why(e),"err")})}});
  f.appendChild(n.el);f.appendChild(c.el);f.appendChild(no.el);
  f.appendChild(h("div",{cls:"row",style:"margin-top:14px"},save,h("button",{cls:"sec",type:"button",text:t("cancel"),onclick:function(){openForm=null;render()}})));f.appendChild(m);return f}
 function linkUrl(s){return location.origin+"/m#s="+s.id+"."+s.key}

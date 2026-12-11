@@ -541,4 +541,20 @@
     <string name="srv_locked">Server sind mit der PIN geschützt</string>
     <string name="manage_online">Abos online verwalten</string>
     <string name="manage_online_hint">Öffne diese Seite auf Handy oder PC, um die Server dieses Geräts von überall hinzuzufügen oder zu ändern: %1$s</string>
+    <string name="device_id">Nummer dieses Geräts</string>
+    <string name="device_id_hint">Öffentliche Nummer dieses Geräts (für Support und „Meine Geräte“). Tippen zum Kopieren. Allein öffnet sie nichts.</string>
+    <string name="copied">✓ Kopiert</string>
+    <string name="action_copy">Kopieren</string>
+    <string name="sync_upgrade">Auf einen sicheren Sync-Code umstellen</string>
+    <string name="sync_upgrade_hint">Dieses Gerät nutzt noch eine eigene Passphrase aus einer älteren Version. Ein Sync-Code wird von der App erzeugt, ist nicht zu erraten und muss nicht getippt werden.</string>
+    <string name="sync_upgrade_q">Einen sicheren Sync-Code für dieses Gerät erzeugen? Alles bleibt auf dem Gerät und wird mit dem neuen Code gespeichert. Deine anderen Geräte treten ihm danach mit „Neues Gerät verknüpfen“ bei.</string>
+    <string name="sync_new_code">Sync-Code ändern</string>
+    <string name="sync_new_code_q">Einen neuen Sync-Code erzeugen? Nur nötig, wenn jemand anderes den Code kennen könnte (z. B. nach dem Widerrufen eines persönlichen Links). Deine anderen Geräte treten dem neuen Code mit „Neues Gerät verknüpfen“ bei.</string>
+    <string name="sync_new_done">✓ Neuer Sync-Code: %1$s. Verknüpfe deine anderen Geräte mit „Neues Gerät verknüpfen“.</string>
+    <string name="manage_add">Dieses Gerät zu „Meine Geräte“ hinzufügen</string>
+    <string name="manage_add_hint">Zeigt einen kurzen Code für die Online-Seite</string>
+    <string name="manage_code_title">Code zum Hinzufügen dieses Geräts</string>
+    <string name="manage_code_hint">Auf der Online-Seite: Meine Geräte → Gerät hinzufügen, diesen Code eingeben. Er gilt einmal und 15 Minuten.</string>
+    <string name="manage_code_fail">Code konnte nicht erstellt werden. Internet prüfen und erneut versuchen.</string>
+    <string name="manage_open">Seite öffnen</string>
 </resources>

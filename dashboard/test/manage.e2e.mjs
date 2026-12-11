@@ -71,10 +71,18 @@ await page.waitForSelector("text=لا توجد أجهزة بعد");
 // add the device
 await btn(page, "إضافة جهاز").click();
 await field(page, "اسم الجهاز أو الشخص").fill("تلفاز أحمد");
-await field(page, "رمز المزامنة").fill(CODE.replace(/-/g, "").toLowerCase());
+// the device shows a temporary code and leaves its sync code in the relay (Sync.offerManage of the apps)
+const TEMP = FA.Cloud.newLinkCode(), tids = FA.Cloud.linkIds(TEMP);
+put = await fetch(BASE + "/v1/relay/" + tids.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ data: FA.Cloud.seal({ t: "manage", code: CODE, dev: "FA-3B9C-2D7E", name: "Samsung TV" }, tids.key) }) });
+assert.equal(put.status, 200);
+await field(page, "الرمز المؤقت من الجهاز أو رمز المزامنة").fill("xxxx-xxxx");
+await btn(page, "حفظ").click();
+await page.waitForSelector("text=الرمز المؤقت غير صالح أو انتهى");
+await field(page, "الرمز المؤقت من الجهاز أو رمز المزامنة").fill(TEMP.toLowerCase());
 await field(page, "ملاحظة (اختياري، مثلاً البلد أو انتهاء الاشتراك)").fill("ألمانيا");
 await btn(page, "حفظ").click();
 await page.waitForSelector("text=تلفاز أحمد");
+await page.waitForSelector("text=FA-3B9C-2D7E");
 await page.screenshot({ path: "/tmp/m-devices.png", fullPage: true });
 
 // sign out and in again: the list comes back (encrypted on the server)
@@ -200,13 +208,25 @@ await p2.waitForSelector("text=Dieser Link wurde widerrufen");
 // direct: /m#c=<code>
 const p3 = await (await browser.newContext({ locale: "en" })).newPage();
 await p3.goto(BASE + "/m#c=" + CODE);
-assert.equal(await field(p3, "Sync code").inputValue(), CODE);
+assert.equal(await field(p3, "Temporary code from the device, or the sync code").inputValue(), CODE);
 await btn(p3, "Open").click();
 await p3.waitForSelector("text=new.example");
 // a code without vault
 await p3.goto(BASE + "/m#c=" + FA.Cloud.newCode());
 await btn(p3, "Open").click();
 await p3.waitForSelector("text=Nothing found for this code");
+
+// an own pass phrase from before the sync codes (the apps' QR encodes it)
+const PHRASE = "Mein altes Passwort 7";
+const pvid = FA.Cloud.vaultId(PHRASE);
+const pdoc = Object.assign({}, deviceDoc, { accounts: [Object.assign({}, deviceDoc.accounts[0], { id: "acc-p", name: "Phrase server" })] });
+put = await fetch(BASE + "/v1/vault/" + pvid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rev: 0, data: FA.Crypto.toBase64(FA.Crypto.encryptBytes(FA.Crypto.utf8(JSON.stringify(pdoc)), FA.Crypto.key(PHRASE))) }) });
+assert.equal(put.status, 200);
+await p3.goto("about:blank");
+await p3.goto(BASE + "/m#c=" + encodeURIComponent(PHRASE));
+assert.equal(await field(p3, "Temporary code from the device, or the sync code").inputValue(), PHRASE);
+await btn(p3, "Open").click();
+await p3.waitForSelector("text=Phrase server");
 
 assert.deepEqual(errors, []);
 await browser.close();

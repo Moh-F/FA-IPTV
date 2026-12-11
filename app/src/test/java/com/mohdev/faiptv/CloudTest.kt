@@ -20,6 +20,9 @@ class CloudTest {
         assertTrue(Cloud.isSyncCode("abcdefghjkmnpqrs"))
         assertEquals("K7P4-QX2Z", Cloud.normLink("k7p4 qx2z"))
         assertEquals("", Cloud.normLink("K7P4-QX2"))
+        // public device number: the same on the TV (Cloud.deviceLabel in tizen/js/cloud.js)
+        assertEquals("FA-3B9C-2D7E", Cloud.deviceLabel("3b9c2d7e"))
+        assertEquals("FA-3B9C-2D7E", Cloud.deviceLabel("3b9c-2d7e-ffff"))
         assertTrue(Regex("^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$").matches(Cloud.newLinkCode()))
     }
 

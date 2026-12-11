@@ -290,6 +290,8 @@ test('cloud: codes, ids, encryption like the Android app and the phone page', fu
   ok(K.isSyncCode('abcdefghjkmnpqrs') && !K.isSyncCode('abcd'), 'is a sync code');
   eq(K.normLink('k7p4 qx2z'), 'K7P4-QX2Z', 'link code');
   eq(K.normLink('K7P4-QX2'), '', 'short link code refused');
+  eq(K.deviceLabel('3b9c2d7e'), 'FA-3B9C-2D7E', 'device number (same as Android)');
+  eq(K.deviceLabel('3b9c-2d7e-ffff'), 'FA-3B9C-2D7E', 'device number: 8 characters');
   var key = C.pbkdf2Sync('ABCD-EFGH-JKMN-PQRS', 'fa-iptv-sync-v1', 60000, 32, 'sha256');
   eq(K.vaultId('ABCD-EFGH-JKMN-PQRS'), C.createHash('sha256').update(Buffer.concat([key, Buffer.from('|fa-iptv-vault-v1')])).digest('hex'), 'vault id (Cloud.kt)');
   var li = K.linkIds('k7p4-qx2z');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0
+- This device's number (Settings → Sync): a short public number like FA-3B9C-2D7E, shaped like a MAC address. Tap to copy; it is shown in "My devices" on the online page and is for support (and later the licence). It opens nothing by itself
+- "Add this device to My devices": shows an 8-character code for 15 minutes; type it on the online page (My devices → Add device) instead of the long sync code
+- "Manage subscriptions online" opens the page right away in the phone's browser (TV: QR code), also on devices that still use an own sync pass phrase
+- The sync code can be copied (Copy in the sync code window)
+- "Upgrade to a secure sync code" for devices with an own pass phrase from an older version, and "Change the sync code" (for example after revoking a personal link); nothing is lost
+
 ## 1.13.0
 - Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for the page /m of the app's server. There the servers and M3U lists of this device can be added, edited and deleted from anywhere (a phone or PC); the device takes the change at its next sync (about 3 minutes, or right away when the app opens). Everything is encrypted in that page with the sync code before it is sent: the server sees no name, password or link
 - "My devices" on the same page: a manager account (name + password) keeps a list of devices (family, friends, customers in other countries) and can give each person their own link with its own password, which opens that one device only. Links can be revoked; the manager sees when a link was last used

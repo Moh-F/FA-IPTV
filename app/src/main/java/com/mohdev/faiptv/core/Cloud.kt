@@ -45,6 +45,12 @@ object Cloud {
     fun newLinkCode(): String = group(randomCode(8))
     fun normLink(s: String): String = clean(s).let { if (isCode(it, 8)) group(it) else "" }
 
+    /**
+     * Public number of this installation, shaped like a MAC address ("FA-3B9C-2D7E"): shown in the settings, in
+     * "My devices" of the online page and for support; the base for a per-device licence later. It opens nothing.
+     */
+    fun deviceLabel(id: String): String = "FA-" + id.uppercase(java.util.Locale.US).filter { it.isLetterOrDigit() }.take(8).chunked(4).joinToString("-")
+
     /** Where the encrypted document of this pass phrase / sync code lives (does not reveal it). */
     fun vaultId(pass: String): String = hex(sha256(SyncCrypto.key(pass) + "|fa-iptv-vault-v1".toByteArray()))
 
