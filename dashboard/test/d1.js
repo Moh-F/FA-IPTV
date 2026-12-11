@@ -6,6 +6,7 @@ export function memD1() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
   const stmt = (sql, args = []) => ({
+    sql, args,
     bind: (...a) => stmt(sql, a),
     // D1 numbers ?1 ?2 …; node:sqlite takes the same positional values
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -14,7 +15,12 @@ export function memD1() {
   });
   return {
     prepare: (sql) => stmt(sql),
-    batch: async (list) => { const out = []; for (const s of list) out.push(await s.run()); return out; },
+    // like D1: a SELECT in a batch answers its rows
+    batch: async (list) => {
+      const out = [];
+      for (const s of list) out.push(/^\s*(SELECT|WITH)\b/i.test(s.sql) ? { results: db.prepare(s.sql).all(...s.args), meta: {} } : await s.run());
+      return out;
+    },
     raw: db,
   };
 }

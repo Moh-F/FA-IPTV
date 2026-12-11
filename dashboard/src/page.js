@@ -2,7 +2,7 @@
 // Everything below is one template literal: client code must not use backticks or "${", and "\n" is written as "\\n".
 // Values that come from apps (ids, models, messages) are never put into JavaScript inside attributes:
 // rows are referenced by index or data attribute, text goes through esc().
-export const PAGE = (loggedIn, wrong, wait) => `<!doctype html>
+export const PAGE = (loggedIn, wrong, wait, o = {}) => `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>مركز التحكم</title>
 <style>
@@ -71,6 +71,13 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding
 .days{display:flex;flex-wrap:wrap;gap:3px;direction:ltr;margin:8px 0}.days i{width:12px;height:12px;border-radius:3px;background:var(--card2)}.days i.a{background:var(--acc)}.days i.e{background:var(--bad)}
 dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;max-width:720px;width:94vw;padding:18px}dialog::backdrop{background:rgba(0,0,0,.6)}
 .hide{display:none!important}
+td.nm{white-space:normal;min-width:130px}td.nm b{color:var(--tx)}td.nm small{display:block;color:var(--mut);font-size:11px}
+.ned{background:none;border:0;color:var(--mut);padding:2px 6px;font-weight:400;cursor:pointer}.ned:hover{color:var(--acc)}
+input.nin{padding:5px 8px;font-size:13px;min-width:140px}
+.qr{background:#fff;border-radius:12px;padding:6px;display:inline-block;line-height:0}.qr svg{width:200px;height:200px}
+.codes{display:grid;grid-template-columns:repeat(2,max-content);gap:4px 18px;direction:ltr;font-family:ui-monospace,Consolas,monospace;font-size:15px;margin:8px 0}
+.sess{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.sess:last-child{border-bottom:0}.sess .tx{flex:1}
+.stat{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:13px}
 @media (max-width:600px){header{gap:8px;padding:10px 12px}main{padding:0 12px 30px}.tabs{padding:10px 12px}.nums{grid-template-columns:repeat(2,1fr)}.bar .k{width:96px}}
 </style></head><body>
 ${loggedIn ? `
@@ -95,10 +102,10 @@ ${loggedIn ? `
       <div class="card"><h2>صحة النظام</h2><dl class="kv" id="health"></dl>
         <div class="acts"><button class="sec" onclick="ghRefresh(this)">⟳ تحديث بيانات GitHub الآن</button></div></div>
       <div class="card"><h2>الإشعارات على الجوال</h2><div id="notif"></div></div>
-      <div class="card"><h2>الأمان</h2>
-        <p class="mut">الدخول بكلمة مرور واحدة، والجلسة 30 يوماً. بعد 8 محاولات خاطئة يُمنع العنوان 15 دقيقة. العنوان نفسه لا يُحفظ.</p>
-        <button class="bad" onclick="logoutAll()">خروج من كل الأجهزة</button></div>
+      <div class="card"><h2>الأمان</h2><div id="secBox" class="mut">…</div></div>
     </div>
+    <div class="card"><h2>الأجهزة المسجّل دخولها إلى اللوحة</h2><div id="sessBox"></div>
+      <div class="acts" style="margin-top:8px"><button class="bad" onclick="endOthers()">خروج من كل الأجهزة الأخرى</button></div></div>
     <div class="card"><h2>سجل التعديلات</h2><div class="tw"><table><thead><tr><th>الوقت</th><th>العملية</th><th>التطبيق</th><th>التفاصيل</th></tr></thead><tbody id="audit"></tbody></table></div></div>
   </section>
   <section id="vData">
@@ -156,12 +163,12 @@ ${loggedIn ? `
     <textarea id="cOut" dir="ltr" readonly style="display:none;height:120px"></textarea>
     <div class="tw"><table><thead><tr><th>الدفعة</th><th>المدة</th><th>العدد</th><th>مستخدم</th><th>أُنشئت</th><th></th></tr></thead><tbody id="cBatches"></tbody></table></div>
     <h3>أجهزة التراخيص</h3>
-    <input id="lq" placeholder="بحث: FA-XXXX-XXXX أو الطراز…" oninput="clearTimeout(window.lqt);window.lqt=setTimeout(licDevices,300)">
-    <div class="tw"><table><thead><tr><th>رقم الجهاز</th><th>الحالة</th><th>ينتهي</th><th>المنصة</th><th>الطراز</th><th>النسخة</th><th>آخر ظهور</th></tr></thead><tbody id="licDevs"></tbody></table></div>
+    <input id="lq" placeholder="بحث: FA-XXXX-XXXX أو الطراز أو ملاحظتك…" oninput="clearTimeout(window.lqt);window.lqt=setTimeout(licDevices,300)">
+    <div class="tw"><table><thead><tr><th>رقم الجهاز</th><th>ملاحظتك</th><th>الحالة</th><th>ينتهي</th><th>المنصة</th><th>الطراز</th><th>النسخة</th><th>آخر ظهور</th></tr></thead><tbody id="licDevs"></tbody></table></div>
   </div>
-  <div class="card"><h2>الأجهزة (آخر 300) <span class="mut">— اضغط على جهاز لرؤية تفاصيله</span></h2>
-    <input id="q" placeholder="بحث: نسخة، طراز، دولة، ملاحظة…" oninput="clearTimeout(window.qt);window.qt=setTimeout(loadDevices,300)">
-    <div class="tw"><table><thead><tr><th>التطبيق</th><th>آخر ظهور</th><th>النسخة</th><th>النوع</th><th>الطراز</th><th>أندرويد</th><th>الدولة</th><th>اللغة</th><th>مرات الفتح</th><th>أخطاء</th><th>أول ظهور</th><th></th></tr></thead><tbody id="devs"></tbody></table></div>
+  <div class="card"><h2>الأجهزة (آخر 300) <span class="mut">— اضغط على جهاز لرؤية تفاصيله، و ✎ لكتابة اسم له</span></h2>
+    <input id="q" placeholder="بحث: ملاحظتك (مثل «جوال أخي»)، نسخة، طراز، دولة…" oninput="clearTimeout(window.qt);window.qt=setTimeout(loadDevices,300)">
+    <div class="tw"><table><thead><tr><th>الجهاز (ملاحظتك)</th><th>التطبيق</th><th>آخر ظهور</th><th>النسخة</th><th>النوع</th><th>أندرويد</th><th>الدولة</th><th>اللغة</th><th>مرات الفتح</th><th>أخطاء</th><th>أول ظهور</th><th></th></tr></thead><tbody id="devs"></tbody></table></div>
   </div>
   </section>
 </main>
@@ -176,8 +183,9 @@ let NAMES={"fa-iptv":"FA IPTV","mawaqit-home":"Mawaqit Home","mawaqit-alathan":"
 const KIND={tv:"تلفاز",phone:"جوال",tablet:"تابلت"};
 function ago(t){if(!t)return "أبداً";const m=Math.round((Date.now()-t)/6e4);if(m<1)return "الآن";if(m<60)return "قبل "+m+" د";const h=Math.round(m/60);if(h<48)return "قبل "+h+" س";return "قبل "+Math.round(h/24)+" يوم"}
 function delta(a,b){if(!b)return a?'<small class="up">جديد هذا الأسبوع</small>':"";const d=Math.round((a-b)*100/b);return '<small class="'+(d>=0?"up":"down")+'">'+(d>=0?"▲ ":"▼ ")+Math.abs(d)+"% عن الأسبوع الماضي</small>"}
+const CSRF="${o.csrf || ""}";
 async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.reload();throw 0}return r.json()}
-const post=(p,b)=>api(p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});
+const post=(p,b)=>api(p,{method:"POST",headers:{"content-type":"application/json","x-csrf":CSRF},body:JSON.stringify(b||{})});
 
 // ---- navigation: overview (""), one app, system
 function go(k){if(DIRTY&&!confirm("في التحكم تعديلات غير محفوظة. تجاهلها والانتقال؟"))return;DIRTY=false;APP=k;loadAll()}
@@ -227,14 +235,52 @@ function renderSys(){const h=OV.health;const r=h.rows||{};const g=h.github;const
     '<p class="mut">غير مفعّلة. ثبّت تطبيق <b>ntfy</b> على جوالك، واشترك في اسم موضوع سري طويل، واكتب الاسم نفسه هنا.</p>')+
     (h.notifyFromSecret?"":'<label>اسم الموضوع في ntfy</label><input id="ntfyTopic" dir="ltr" maxlength="64" placeholder="'+(h.notify?"•••••• (محفوظ؛ اكتب اسماً جديداً للتغيير، أو اتركه فارغاً واحفظ للإيقاف)":"مثال: my-secret-topic-123")+'">'+
     '<div class="acts" style="margin-top:8px"><button onclick="saveTopic(this)">حفظ</button>')+(h.notify?'<button class="sec" onclick="testNotify(this)">إرسال إشعار تجريبي</button>':"")+(h.notifyFromSecret?"":"</div>");
-  loadAudit()}
-const ACT={config:"تعديل التحكم",block:"حظر جهاز",unblock:"إلغاء حظر","issue-resolve":"خطأ تم حله","issue-reopen":"إعادة فتح خطأ","issue-delete":"حذف خطأ",login:"دخول","notify-config":"إعداد الإشعارات","login-fail":"محاولة دخول خاطئة","logout-all":"خروج من كل الأجهزة"};
-async function loadAudit(){const d=await api("/api/audit");$("audit").innerHTML=d.length?d.map(x=>'<tr><td class="ltr">'+fmt(x.t)+"</td><td>"+(x.action==="login-fail"?'<span class="pill r">':"<span>")+esc(ACT[x.action]||x.action)+"</span></td><td>"+esc(NAMES[x.app]||x.app||"")+'</td><td style="white-space:normal">'+esc(x.detail)+"</td></tr>").join(""):'<tr><td colspan="4" class="mut">لا يوجد شيء بعد</td></tr>'}
+  loadAudit();loadSec()}
+const ACT={note:"ملاحظة على جهاز","lic-note":"ملاحظة على جهاز (تراخيص)",password:"تغيير كلمة المرور","2fa-on":"تفعيل التحقق بخطوتين","2fa-off":"إيقاف التحقق بخطوتين","2fa-recovery":"رموز احتياطية جديدة","session-end":"إنهاء جلسة","auth-reset":"إعادة ضبط الدخول",config:"تعديل التحكم",block:"حظر جهاز",unblock:"إلغاء حظر","issue-resolve":"خطأ تم حله","issue-reopen":"إعادة فتح خطأ","issue-delete":"حذف خطأ",login:"دخول","notify-config":"إعداد الإشعارات","login-fail":"محاولة دخول خاطئة","logout-all":"خروج من كل الأجهزة"};
+async function loadAudit(){const d=await api("/api/audit");$("audit").innerHTML=d.length?d.map(x=>'<tr><td class="ltr">'+fmt(x.t)+"</td><td>"+(x.action==="login-fail"||x.action==="2fa-off"||x.action==="auth-reset"?'<span class="pill r">':"<span>")+esc(ACT[x.action]||x.action)+"</span></td><td>"+esc(NAMES[x.app]||x.app||"")+'</td><td style="white-space:normal">'+esc(x.detail)+"</td></tr>").join(""):'<tr><td colspan="4" class="mut">لا يوجد شيء بعد</td></tr>'}
 async function ghRefresh(b){b.disabled=true;const o=b.textContent;b.textContent="…";try{const r=await post("/api/github/refresh");b.textContent=r.ok&&!(r.errors||[]).length?"✓ تم":"⚠ "+(r.error||(r.errors||[]).join(" · "))}finally{b.disabled=false;setTimeout(()=>b.textContent=o,3000);loadOverview()}}
 async function saveTopic(b){const t=$("ntfyTopic").value.trim();if(!t&&!confirm("إيقاف الإشعارات؟"))return;const r=await post("/api/notify/config",{topic:t});
   b.textContent=r.ok?"✓ تم الحفظ":"⚠ الاسم: حروف إنجليزية وأرقام و - و _ فقط (6 أحرف على الأقل)";if(r.ok)setTimeout(loadOverview,600)}
 async function testNotify(b){const r=await post("/api/notify/test");b.textContent=r.ok?"✓ أُرسل، تفقّد جوالك":"⚠ لم يُرسل"}
-async function logoutAll(){if(!confirm("سيتم إنهاء كل الجلسات، وستحتاج لإدخال كلمة المرور من جديد هنا وعلى كل جهاز. متابعة؟"))return;await post("/api/logout-all");location.reload()}
+// ---- security: 2FA, password, signed-in devices
+let SEC=null;
+const SERR={password:"كلمة المرور الحالية غير صحيحة",code:"رمز التحقق غير صحيح",short:"كلمة المرور الجديدة قصيرة",same:"كلمة المرور الجديدة هي نفسها الحالية",locked:"محاولات خاطئة كثيرة، انتظر قليلاً","not-ready":"المفتاح AUTH_SECRET لم يُنشأ بعد (يُنشأ تلقائياً مع النشر التالي)",expired:"انتهت مهلة الإعداد، ابدأ من جديد"};
+const serr=r=>SERR[r&&r.error]||"⚠ لم ينجح";
+async function loadSec(){const s=SEC=await api("/api/security");const L=s.limits;
+  let h='<div class="stat">'+(s.twofa?'<span class="pill g">✓ التحقق بخطوتين مفعّل</span><span class="mut">رموز احتياطية متبقية: '+s.recoveryLeft+"</span>":'<span class="pill r">✗ التحقق بخطوتين غير مفعّل</span>')+"</div>"+
+    '<div class="stat">'+(s.panelPassword?'<span class="pill g">✓ كلمة مرور خاصة باللوحة (مخزنة مشفّرة)</span>':s.weak?'<span class="pill w">⚠ كلمة المرور الحالية قصيرة، غيّرها</span>':'<span class="pill">كلمة المرور من أسرار GitHub</span>')+"</div>"+
+    '<div class="stat"><span class="mut">محاولات خاطئة آخر 24 ساعة: <b>'+s.failed24h+"</b>"+(s.lockedNow?" · عناوين مقفلة الآن: "+s.lockedNow:"")+"</span></div>"+
+    '<p class="mut" style="font-size:12px">بعد '+L.lockAfter+" محاولات خاطئة يُقفل العنوان 15 د، ثم ساعة، ثم 4 س، حتى 24 س. الجلسة "+L.sessionDays+" يوماً كحد أقصى، وتنتهي بعد "+L.idleDays+" أيام بدون استخدام. كل دخول جديد يصل إشعاره لجوالك (إذا كانت الإشعارات مفعّلة).</p>";
+  if(!s.ready)h+='<p class="err">المفتاح AUTH_SECRET غير موجود بعد؛ التحقق بخطوتين وتغيير كلمة المرور يعملان بعد النشر التالي.</p>';
+  h+='<div class="acts">'+(s.twofa?'<button class="sec" onclick="secForm(\\'rec\\')">رموز احتياطية جديدة</button><button class="sec" onclick="secForm(\\'off\\')">إيقاف التحقق بخطوتين</button>':'<button onclick="secForm(\\'on\\')"'+(s.ready?"":" disabled")+'>🔐 تفعيل التحقق بخطوتين</button>')+
+    '<button class="sec" onclick="secForm(\\'pw\\')"'+(s.ready?"":" disabled")+'>تغيير كلمة المرور</button></div><div id="secForm"></div>';
+  $("secBox").className="";$("secBox").innerHTML=h;
+  $("sessBox").innerHTML=s.sessions.map(x=>'<div class="sess"><span>'+(x.current?"🟢":"⚪")+'</span><div class="tx"><b>'+esc(x.ua)+"</b> · "+esc(x.country||"?")+(x.mfa?' <span class="pill g">بخطوتين</span>':"")+(x.current?' <span class="pill">هذا الجهاز</span>':"")+
+    '<div class="mut" style="font-size:12px">دخل '+fmt(x.created)+" · آخر استخدام "+ago(x.seen)+"</div></div>"+(x.current?"":'<button class="sec sm" data-id="'+esc(x.id)+'" onclick="endSess(this.dataset.id)">إنهاء</button>')+"</div>").join("")||'<span class="mut">لا يوجد</span>'}
+function secForm(k){const pw='<label>كلمة المرور الحالية</label><input type="password" id="sPw" autocomplete="current-password">';
+  const code=SEC.twofa?'<label>رمز التحقق من التطبيق (أو رمز احتياطي)</label><input id="sCode" inputmode="numeric" autocomplete="one-time-code" dir="ltr">':"";
+  const f={on:pw+'<div class="acts" style="margin-top:8px"><button onclick="tfaStart(this)">متابعة</button></div>',
+    pw:pw+code+'<label>كلمة المرور الجديدة ('+SEC.pwMin+' حرفاً على الأقل؛ الأفضل جملة طويلة)</label><input type="password" id="sNew" autocomplete="new-password"><label>أعد كتابتها</label><input type="password" id="sNew2" autocomplete="new-password">'+
+      '<div class="acts" style="margin-top:8px"><button onclick="pwChange(this)">حفظ كلمة المرور</button></div>',
+    off:pw+code+'<div class="acts" style="margin-top:8px"><button class="bad" onclick="tfaOff(this)">إيقاف التحقق بخطوتين</button></div>',
+    rec:pw+code+'<div class="acts" style="margin-top:8px"><button onclick="tfaRec(this)">إنشاء رموز جديدة</button></div>'}[k];
+  $("secForm").innerHTML='<div class="card" style="margin-top:10px;background:var(--card2)">'+f+'<span class="err" id="sErr"></span></div>';const i=$("sPw");if(i)i.focus()}
+const sv=id=>($(id)||{}).value||"";
+function showCodes(codes,title){$("dlgBody").innerHTML='<h2 style="margin:0 0 8px;font-size:17px">'+title+'</h2><p>احفظ هذه الرموز في مكان آمن (ورقة أو مدير كلمات المرور). كل رمز يُستخدم <b>مرة واحدة</b> للدخول إذا ضاع جوالك. لن تظهر مرة أخرى.</p><div class="codes">'+codes.map(esc).map(c=>"<span>"+c+"</span>").join("")+
+  '</div><div class="acts"><button class="sec" id="cpRec">📋 نسخ</button></div>';$("cpRec").onclick=function(){copyText(codes.join("\\n"),this)};$("dlg").showModal()}
+async function tfaStart(b){b.disabled=true;const r=await post("/api/security/2fa/start",{password:sv("sPw")});b.disabled=false;if(!r.qr){$("sErr").textContent=serr(r);return}
+  $("secForm").innerHTML='<div class="card" style="margin-top:10px;background:var(--card2)"><p>1. افتح تطبيق المصادقة على جوالك (Google Authenticator أو Microsoft Authenticator أو 2FAS…) وامسح الرمز:</p><div class="qr">'+r.qr+'</div>'+
+    '<p class="mut" style="font-size:12px">أو اكتب المفتاح يدوياً: <b class="ltr" style="direction:ltr;display:inline-block">'+esc(r.secret)+'</b></p><label>2. اكتب الرمز المكوّن من 6 أرقام الذي يظهر في التطبيق</label><input id="sCode" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="7">'+
+    '<div class="acts" style="margin-top:8px"><button onclick="tfaConfirm(this)">تفعيل</button></div><span class="err" id="sErr"></span></div>';$("sCode").focus()}
+async function tfaConfirm(b){b.disabled=true;const r=await post("/api/security/2fa/confirm",{code:sv("sCode")});b.disabled=false;if(!r.ok){$("sErr").textContent=serr(r);return}
+  showCodes(r.codes,"✓ تم تفعيل التحقق بخطوتين");loadSec()}
+async function tfaOff(b){if(!confirm("إيقاف التحقق بخطوتين يجعل الدخول بكلمة المرور وحدها. متابعة؟"))return;b.disabled=true;const r=await post("/api/security/2fa/off",{password:sv("sPw"),code:sv("sCode")});b.disabled=false;if(!r.ok){$("sErr").textContent=serr(r);return}loadSec();loadAudit()}
+async function tfaRec(b){b.disabled=true;const r=await post("/api/security/2fa/recovery",{password:sv("sPw"),code:sv("sCode")});b.disabled=false;if(!r.ok){$("sErr").textContent=serr(r);return}showCodes(r.codes,"رموز احتياطية جديدة");loadSec()}
+async function pwChange(b){if(sv("sNew")!==sv("sNew2")){$("sErr").textContent="الكلمتان غير متطابقتين";return}
+  b.disabled=true;const r=await post("/api/security/password",{password:sv("sPw"),code:sv("sCode"),next:sv("sNew")});b.disabled=false;if(!r.ok){$("sErr").textContent=serr(r);return}
+  $("secForm").innerHTML='<p class="ok">✓ تم تغيير كلمة المرور، وأُنهيت الجلسات على الأجهزة الأخرى.</p>';loadSec();loadAudit()}
+async function endSess(id){await post("/api/security/session/end",{id});loadSec()}
+async function endOthers(){if(!confirm("إنهاء الدخول على كل الأجهزة الأخرى؟ هذا الجهاز يبقى مسجّلاً."))return;await post("/api/security/sessions/end-others");loadSec();loadAudit()}
 
 // ---- statistics: tiles, charts, bars
 function bars(el,rows,map){const m=Math.max(1,...rows.map(r=>r.n));$(el).innerHTML=rows.length?rows.map(r=>
@@ -290,31 +336,37 @@ function clearMsg(){$("mAr").value=$("mEn").value=$("mDe").value="";saveCfg()}
 
 // ---- devices: list, details dialog (activity, errors, note, block)
 async function loadDevices(){if(APP===SYS)return;DEVS=await api("/api/devices?app="+APP+"&q="+encodeURIComponent($("q").value));
-  $("devs").innerHTML=DEVS.map((x,i)=>'<tr class="click" onclick="devOpen('+i+')"><td>'+esc(NAMES[x.app]||x.app)+'</td><td class="ltr">'+fmt(x.last_seen)+'</td><td class="ltr">'+esc(x.ver)+" ("+(x.build||0)+")</td><td>"+esc(KIND[x.kind]||x.kind||"—")+
-    '</td><td class="ltr">'+esc(x.model)+'</td><td class="ltr">'+esc(x.android)+"</td><td>"+esc(x.country)+"</td><td>"+esc(x.lang)+'</td><td class="ltr">'+(x.starts||0)+'</td><td class="ltr">'+(x.errors||0)+
-    '</td><td class="ltr">'+fmt(x.first_seen)+"</td><td>"+(x.note?'<span class="pill">'+esc(x.note)+"</span> ":"")+(x.blocked?'<span class="pill b">محظور</span>':"")+"</td></tr>").join("")}
+  $("devs").innerHTML=DEVS.map((x,i)=>'<tr class="click" onclick="devOpen('+i+')"><td class="nm" id="nm'+i+'">'+nameCell(x,i,"devNoteEdit")+'</td><td>'+esc(NAMES[x.app]||x.app)+'</td><td class="ltr">'+fmt(x.last_seen)+'</td><td class="ltr">'+esc(x.ver)+" ("+(x.build||0)+")</td><td>"+esc(KIND[x.kind]||x.kind||"—")+
+    '</td><td class="ltr">'+esc(x.android)+"</td><td>"+esc(x.country)+"</td><td>"+esc(x.lang)+'</td><td class="ltr">'+(x.starts||0)+'</td><td class="ltr">'+(x.errors||0)+
+    '</td><td class="ltr">'+fmt(x.first_seen)+"</td><td>"+(x.blocked?'<span class="pill b">محظور</span>':"")+"</td></tr>").join("")||'<tr><td colspan="12" class="mut">لا يوجد أجهزة</td></tr>'}
+// the name you give a device ("جوالي", "تلفاز الصالة", "جوال أخي"): shown first, edited in place with ✎
+function nameCell(x,i,fn){return (x.note?"<b>"+esc(x.note)+"</b>":'<span class="mut">بدون اسم</span>')+'<button class="ned" title="كتابة اسم / ملاحظة" onclick="event.stopPropagation();'+fn+'('+i+')">✎</button><small class="ltr" style="direction:ltr;text-align:right">'+esc(x.model||"")+"</small>"}
+function inlineNote(cell,val,save){cell.innerHTML='<input class="nin" maxlength="120" placeholder="مثال: جوالي، تلفاز الصالة، جوال أخي">';const inp=cell.firstChild;inp.value=val||"";
+  inp.onclick=e=>e.stopPropagation();let done=false;const fin=ok=>{if(done)return;done=true;ok?save(inp.value.trim()):save(null)};
+  inp.onkeydown=e=>{if(e.key==="Enter")fin(true);if(e.key==="Escape")fin(false)};inp.onblur=()=>fin(true);inp.focus();inp.select()}
+function devNoteEdit(i){const x=DEVS[i];inlineNote($("nm"+i),x.note,async v=>{if(v!==null&&v!==(x.note||"")){const r=await post("/api/note",{app:x.app,id:x.id,note:v});if(r.ok)x.note=r.note}$("nm"+i).innerHTML=nameCell(x,i,"devNoteEdit")})}
 async function devOpen(i){const x=DEVS[i];if(!x)return;const d=await api("/api/device?app="+encodeURIComponent(x.app)+"&id="+encodeURIComponent(x.id));if(d.error)return;
   const v=d.device;const act=new Set(d.days),er=new Set(d.errDays);let cells="";for(let k=89;k>=0;k--){const day=new Date(Date.now()-k*864e5).toISOString().slice(0,10);
     cells+='<i class="'+(er.has(day)?"e":act.has(day)?"a":"")+'" title="'+day+'"></i>'}
-  $("dlgBody").innerHTML='<h2 style="margin:0 0 10px;font-size:17px">'+esc(NAMES[v.app]||v.app)+" · "+esc(v.model||"جهاز")+(v.blocked?' <span class="pill b">محظور</span>':"")+"</h2>"+
+  $("dlgBody").innerHTML='<h2 style="margin:0 0 10px;font-size:17px">'+(v.note?esc(v.note)+' <span class="mut" style="font-size:13px">':"")+esc(NAMES[v.app]||v.app)+" · "+esc(v.model||"جهاز")+(v.note?"</span>":"")+(v.blocked?' <span class="pill b">محظور</span>':"")+"</h2>"+
     '<dl class="kv"><dt>المعرّف</dt><dd>'+esc(v.id)+"</dd><dt>النسخة</dt><dd>"+esc(v.ver)+" ("+(v.build||0)+")</dd><dt>الجهاز</dt><dd>"+esc(KIND[v.kind]||v.kind||"—")+" · Android "+esc(v.android)+"</dd>"+
     "<dt>الدولة / اللغة</dt><dd>"+esc(v.country)+" · "+esc(v.lang)+"</dd><dt>أول ظهور</dt><dd>"+fmt(v.first_seen)+"</dd><dt>آخر ظهور</dt><dd>"+fmt(v.last_seen)+" ("+ago(v.last_seen)+")</dd>"+
     "<dt>مرات الفتح / الأخطاء</dt><dd>"+(v.starts||0)+" / "+(v.errors||0)+"</dd></dl>"+
     '<div class="mut">النشاط آخر 90 يوماً ('+act.size+' يوم نشط؛ الأحمر = يوم فيه أخطاء)</div><div class="days">'+cells+"</div>"+
     (d.issues.length?'<div class="mut">أخطاء أُرسلت من هذا الجهاز</div>'+d.issues.map(e=>'<div class="line"><span class="lv '+esc(e.level)+'">'+esc(e.level)+'</span><span style="direction:ltr">'+esc((e.tag?e.tag+": ":"")+(e.msg||"")).slice(0,160)+'</span><span class="pill">×'+e.count+"</span>"+(e.resolved?'<span class="pill g">محلول</span>':"")+"</div>").join(""):"")+
-    '<label>ملاحظة على الجهاز (تظهر في القائمة وتُستخدم في البحث)</label><input id="dNote" maxlength="100" value="'+esc(v.note)+'">'+
+    '<label>اسم / ملاحظة على الجهاز (تظهر في القائمة وفي الأخطاء وتُستخدم في البحث)</label><input id="dNote" maxlength="120" placeholder="مثال: جوالي، تلفاز الصالة، جوال أخي" value="'+esc(v.note)+'">'+
     '<div class="acts" style="margin-top:10px"><button onclick="devNote('+i+')">حفظ الملاحظة</button><button class="'+(v.blocked?"sec":"bad")+'" onclick="devBlock('+i+","+(v.blocked?0:1)+')">'+(v.blocked?"إلغاء الحظر":"حظر هذا الجهاز")+"</button></div>";
   $("dlg").showModal()}
-async function devNote(i){const x=DEVS[i];await post("/api/note",{app:x.app,id:x.id,note:$("dNote").value.trim()});$("dlg").close();loadDevices()}
+async function devNote(i){const x=DEVS[i];const r=await post("/api/note",{app:x.app,id:x.id,note:$("dNote").value.trim()});if(r.ok)x.note=r.note;$("dlg").close();loadDevices()}
 async function devBlock(i,b){const x=DEVS[i];if(b&&!confirm("حظر هذا الجهاز؟ لن يعمل التطبيق عليه حتى تلغي الحظر."))return;
-  await post("/api/block",{app:x.app,id:x.id,blocked:!!b,note:b?$("dNote").value.trim():""});$("dlg").close();loadDevices();loadOverview()}
+  await post("/api/block",{app:x.app,id:x.id,blocked:!!b});$("dlg").close();loadDevices();loadOverview()}
 
 // ---- app errors: grouped per distinct error, details + copy for diagnosis
 let ISS=new Map();const OPEN=new Set();
 const LV={fatal:"انهيار",error:"خطأ",warn:"تحذير"};
 function issText(x){return ["خطأ في تطبيق "+(NAMES[x.app]||x.app)+" — أرجو تحليل السبب واقتراح حل",
   "App: "+x.app+"   Version: "+(x.ver||"?")+" (build "+(x.build||0)+")",
-  "Device: "+(x.kind||"?")+" · "+(x.model||"?")+" · Android "+(x.android||"?")+" · id "+(x.device||"?"),
+  "Device: "+(x.note?x.note+" · ":"")+(x.kind||"?")+" · "+(x.model||"?")+" · Android "+(x.android||"?")+" · id "+(x.device||"?"),
   "Level: "+(x.level||"error")+"   Tag: "+(x.tag||"—")+"   Count: "+x.count,
   "First: "+new Date(x.first_seen).toISOString()+"   Last: "+new Date(x.last_seen).toISOString()+(x.at?"   Device time: "+x.at:""),
   "","Message:",x.msg||"—",
@@ -324,9 +376,9 @@ async function copyText(t,btn){try{await navigator.clipboard.writeText(t)}catch(
   const o=btn.textContent;btn.textContent="✓ تم النسخ";setTimeout(()=>btn.textContent=o,1800)}
 async function loadIssues(){if(APP===SYS)return;const d=await api("/api/issues?app="+APP+"&resolved="+($("showRes").checked?1:0));ISS=new Map(d.map(x=>[x.app+"/"+x.hash,x]));
   $("issues").innerHTML=d.length?d.map(x=>{const k=x.app+"/"+x.hash;const op=OPEN.has(k);return '<div class="iss" data-k="'+esc(k)+'"><div class="ih" onclick="issToggle(this)">'+
-    '<span class="lv '+esc(x.level)+'">'+esc(LV[x.level]||x.level)+"</span><b>"+esc(NAMES[x.app]||x.app)+'</b><span class="mut">'+esc(x.tag||"")+"</span>"+
+    '<span class="lv '+esc(x.level)+'">'+esc(LV[x.level]||x.level)+"</span><b>"+esc(NAMES[x.app]||x.app)+"</b>"+(x.note?'<span class="pill">📱 '+esc(x.note)+"</span>":"")+'<span class="mut">'+esc(x.tag||"")+"</span>"+
     '<span class="m" title="'+esc(x.msg)+'">'+esc(x.msg||"—")+'</span><span class="pill">×'+x.count+'</span><span class="mut">'+fmt(x.last_seen)+"</span></div>"+
-    '<div class="idt"'+(op?"":" hidden")+"><dl><dt>النسخة</dt><dd>"+esc(x.ver)+" ("+(x.build||0)+")</dd><dt>الجهاز</dt><dd>"+esc(KIND[x.kind]||x.kind||"—")+" · "+esc(x.model)+" · Android "+esc(x.android)+"</dd>"+
+    '<div class="idt"'+(op?"":" hidden")+"><dl><dt>النسخة</dt><dd>"+esc(x.ver)+" ("+(x.build||0)+")</dd><dt>الجهاز</dt><dd>"+(x.note?esc(x.note)+" · ":"")+esc(KIND[x.kind]||x.kind||"—")+" · "+esc(x.model)+" · Android "+esc(x.android)+"</dd>"+
     "<dt>أول مرة</dt><dd>"+fmt(x.first_seen)+"</dd><dt>آخر مرة</dt><dd>"+fmt(x.last_seen)+"</dd><dt>عدد المرات</dt><dd>"+x.count+"</dd></dl>"+
     '<div class="mut">الرسالة</div><pre>'+esc(x.msg||"—")+"</pre>"+(x.ctx?'<div class="mut">ما حدث قبل الخطأ (آخر سطور السجل)</div><pre>'+esc(x.ctx)+"</pre>":"")+
     (x.stack?'<div class="mut">تتبع الخطأ (Stack trace)</div><pre>'+esc(x.stack)+"</pre>":"")+
@@ -383,10 +435,13 @@ async function licCodes(){const n=+$("cN").value;if(!confirm("إنشاء "+n+" �
   const o=$("cOut");o.style.display="";o.value=r.codes.join("\\n");o.select();loadLic()}
 async function licBatch(batch,off){await post("/api/lic/codes/disable?app="+APP,{batch,disabled:!!off});loadLic()}
 async function licDevices(){if(!APP||APP===SYS)return;const r=await api("/api/lic/devices?app="+APP+"&q="+encodeURIComponent($("lq").value));LDEVS=r.devices;
-  $("licDevs").innerHTML=LDEVS.map((d,i)=>{const st=lState(d);return '<tr class="click" onclick="licOpen('+i+')"><td class="ltr">'+esc(d.pub)+'</td><td><span class="pill '+(st==="active"?"g":st==="expired"||st==="blocked"?"b":"")+'">'+LST[st]+'</span></td><td class="ltr">'+
-    fmtD(st==="active"||(d.licEnd&&d.licEnd>d.trialEnd)?d.licEnd:d.trialEnd)+"</td><td>"+esc(d.platform)+'</td><td class="ltr">'+esc(d.model)+'</td><td class="ltr">'+esc(d.ver)+'</td><td class="ltr">'+fmt(d.seen)+"</td></tr>"}).join("")||'<tr><td colspan="7" class="mut">لا يوجد أجهزة</td></tr>'}
+  $("licDevs").innerHTML=LDEVS.map((d,i)=>{const st=lState(d);return '<tr class="click" onclick="licOpen('+i+')"><td class="ltr">'+esc(d.pub)+'</td><td class="nm" id="ln'+i+'">'+lnameCell(d,i)+'</td><td><span class="pill '+(st==="active"?"g":st==="expired"||st==="blocked"?"b":"")+'">'+LST[st]+'</span></td><td class="ltr">'+
+    fmtD(st==="active"||(d.licEnd&&d.licEnd>d.trialEnd)?d.licEnd:d.trialEnd)+"</td><td>"+esc(d.platform)+'</td><td class="ltr">'+esc(d.model)+'</td><td class="ltr">'+esc(d.ver)+'</td><td class="ltr">'+fmt(d.seen)+"</td></tr>"}).join("")||'<tr><td colspan="8" class="mut">لا يوجد أجهزة</td></tr>'}
+function lnameCell(d,i){return (d.note?"<b>"+esc(d.note)+"</b>":'<span class="mut">—</span>')+'<button class="ned" title="كتابة اسم / ملاحظة" onclick="event.stopPropagation();licNoteEdit('+i+')">✎</button>'}
+function licNoteEdit(i){const d=LDEVS[i];inlineNote($("ln"+i),d.note,async v=>{if(v!==null&&v!==(d.note||"")){const r=await post("/api/lic/note?app="+APP,{pub:d.pub,note:v});if(r.ok)d.note=r.note}$("ln"+i).innerHTML=lnameCell(d,i)})}
 async function licOpen(i){const x=LDEVS[i];if(!x)return;const d=await api("/api/lic/device?app="+APP+"&pub="+encodeURIComponent(x.pub));if(d.error)return;const v=d.device;
-  $("dlgBody").innerHTML='<h2 style="margin:0 0 10px;font-size:17px" class="ltr">'+esc(v.pub)+" · "+esc(v.model||"")+' <span class="pill">'+esc(LST[d.state]||d.state)+"</span></h2>"+
+  $("dlgBody").innerHTML='<h2 style="margin:0 0 10px;font-size:17px">'+(v.note?esc(v.note)+" · ":"")+'<span class="ltr" style="direction:ltr;display:inline-block">'+esc(v.pub)+"</span> · "+esc(v.model||"")+' <span class="pill">'+esc(LST[d.state]||d.state)+"</span></h2>"+
+    '<label>اسم / ملاحظة على الجهاز</label><div class="acts"><input id="ldNote" maxlength="120" style="flex:1" placeholder="مثال: تلفاز الصالة، جوال أخي" value="'+esc(v.note)+'"><button class="sec" onclick="licNoteSave()">حفظ</button></div>'+
     '<dl class="kv"><dt>المنصة / النسخة</dt><dd>'+esc(v.platform)+" · "+esc(v.ver)+"</dd><dt>أول ظهور</dt><dd>"+fmt(v.first)+"</dd><dt>آخر ظهور</dt><dd>"+fmt(v.seen)+"</dd><dt>نهاية التجربة</dt><dd>"+fmt(v.trialEnd)+"</dd><dt>ينتهي</dt><dd>"+fmt(d.exp)+"</dd></dl>"+
     '<div class="tw"><table><thead><tr><th>الترخيص</th><th>المصدر</th><th>من</th><th>إلى</th><th>مفتاح النقل</th><th>نقل</th><th></th></tr></thead><tbody>'+
     (d.licenses.map(l=>'<tr><td class="ltr">'+esc(l.id)+"</td><td>"+esc(LSRC[l.source]||l.source)+(l.ref?" · "+esc(l.ref):"")+'</td><td class="ltr">'+fmtD(l.start)+'</td><td class="ltr">'+fmtD(l.end)+'</td><td class="ltr">'+esc(l.key)+'</td><td class="ltr">'+JSON.parse(l.moves||"[]").length+"</td><td>"+
@@ -402,15 +457,17 @@ async function licAct(a){const pub=window.LPUB,days=+$("ldDays").value;
   if(a==="owner"){if(!confirm("ترخيص دائم لهذا الجهاز؟"))return;await post("/api/lic/grant?app="+APP,{pub,source:"owner"})}
   if(a==="block"||a==="unblock"){if(a==="block"&&!confirm("حظر هذا الجهاز؟"))return;await post("/api/lic/block?app="+APP,{pub,blocked:a==="block"})}
   $("dlg").close();loadLic()}
+async function licNoteSave(){await post("/api/lic/note?app="+APP,{pub:window.LPUB,note:$("ldNote").value.trim()});$("dlg").close();licDevices()}
 async function licRevoke(id){if(!confirm("إلغاء هذا الترخيص؟"))return;await post("/api/lic/revoke?app="+APP,{id});$("dlg").close();loadLic()}
 async function loadAll(){show();await loadApps();await Promise.all(loaders());LEFT=EVERY;tick(true)}
 $("auto").checked=AUTO;loadAll();setInterval(()=>tick(false),1000);
 </script>` : `
 <form class="login" method="post" action="/login">
   <h1 style="font-size:20px;margin:0 0 16px">🛰 مركز التحكم</h1>
-  ${wrong ? '<p class="err">كلمة المرور غير صحيحة</p>' : ""}
-  ${wait ? '<p class="err">محاولات خاطئة كثيرة. حاول بعد ' + wait + " دقيقة.</p>" : ""}
-  <label>كلمة المرور</label><input type="password" name="password" autofocus autocomplete="current-password">
+  ${wrong ? '<p class="err">' + (o.twofa ? "كلمة المرور أو رمز التحقق غير صحيح" : "كلمة المرور غير صحيحة") + "</p>" : ""}
+  ${wait ? '<p class="err">محاولات خاطئة كثيرة. هذا العنوان مقفل لمدة ' + (wait >= 120 ? Math.round(wait / 60) + " ساعة" : wait + " دقيقة") + ".</p>" : ""}
+  <label>كلمة المرور</label><input type="password" name="password" required autofocus autocomplete="current-password">
+  ${o.twofa ? '<label>رمز التحقق (6 أرقام من تطبيق المصادقة، أو رمز احتياطي)</label><input name="code" required inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="11">' : ""}
   <div style="margin-top:16px"><button type="submit" style="width:100%">دخول</button></div>
 </form>`}
 </body></html>`;

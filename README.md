@@ -82,7 +82,12 @@ Releases ← Draft a new release، أو Actions ← Release ← Run workflow ل�
 (صحة النظام، الإشعارات، خروج من كل الأجهزة، سجل التعديلات). كل ساعة: تحديث بيانات GitHub وفحص التنبيهات وإرسال الجديد منها للجوال.
 أسرار اختيارية: `NTFY_TOPIC` (إشعارات عبر تطبيق ntfy) و`DASH_GITHUB_TOKEN` (توكن قراءة فقط لرفع حد GitHub)
 و`OWM_API_KEY` (مفتاح OpenWeatherMap لـ `GET /v1/weather?type=current|forecast&q=&lang=`، وكيل الطقس لصفحة Mawaqit-byty؛
-cache 10 دقائق، ويقبل فقط الصفحات من `WEATHER_ORIGINS`، الافتراضي `https://moh-f.github.io`). اختبارات الـ Worker: `cd dashboard; npm test`.
+cache 10 دقائق، ويقبل فقط الصفحات من `WEATHER_ORIGINS`، الافتراضي `https://moh-f.github.io`).
+الدخول (`dashboard/src/auth.js`): كلمة المرور من `DASHBOARD_PASSWORD` حتى تُغيَّر من «النظام ← الأمان» (تُخزَّن PBKDF2)، تحقق بخطوتين TOTP
+مع 10 رموز احتياطية، جلسات على الخادم (كوكي `__Host-s`، 30 يوماً كحد أقصى و7 أيام بلا استخدام، إنهاء أي جلسة من اللوحة)، رمز CSRF لكل جلسة،
+وقفل العنوان بعد 5 محاولات (15 د ثم ساعة ثم 4 س حتى 24 س) + إشعار لكل دخول جديد. المفتاح `AUTH_SECRET` يُنشئه سير العمل مرة واحدة.
+**نسيت كلمة المرور أو ضاع الجوال وبلا رموز احتياطية:** غيّر السر `DASHBOARD_PASSWORD` وأعد تشغيل `Dashboard` → تعود كلمة المرور الجديدة ويُلغى التحقق بخطوتين.
+اختبارات الـ Worker: `cd dashboard; npm test`، وفي المتصفح: `node dashboard/test/panel.e2e.mjs` و `node dashboard/test/manage.e2e.mjs`.
 
 ### 4) التثبيت على Fire TV
 ```powershell

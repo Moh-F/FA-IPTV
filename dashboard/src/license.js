@@ -296,8 +296,8 @@ export async function licAdmin(req, env, url, audit) {
     const hexq = q.toUpperCase().replace(/^FA-?/, "").replace(/[^0-9A-F]/g, "").toLowerCase();
     const like = "%" + q.replace(/[%_]/g, "") + "%";
     const rows = await env.DB.prepare(`SELECT d.*, (SELECT MAX(end) FROM license l WHERE l.app = d.app AND l.fp = d.fp AND l.revoked = 0) AS lic_end
-        FROM lic_device d WHERE d.app = ? AND (? = '' OR d.fp LIKE ? OR d.model LIKE ?) ORDER BY d.seen DESC LIMIT 200`)
-      .bind(app, q, (hexq || "-") + "%", like).all();
+        FROM lic_device d WHERE d.app = ? AND (? = '' OR d.fp LIKE ? OR d.model LIKE ? OR IFNULL(d.note,'') LIKE ?) ORDER BY d.seen DESC LIMIT 200`)
+      .bind(app, q, (hexq || "-") + "%", like, like).all();
     return out({ devices: rows.results.map((d) => ({ pub: pubId(d.fp), platform: d.platform, model: d.model, ver: d.ver, first: d.first, seen: d.seen, trialEnd: d.trial_end, licEnd: d.lic_end, blocked: !!d.blocked, note: d.note })) });
   }
 
@@ -345,6 +345,14 @@ export async function licAdmin(req, env, url, audit) {
     await event(env, app, d.fp, b.blocked ? "block" : "unblock", "admin");
     await audit("lic-block", app, pubId(d.fp) + " " + !!b.blocked);
     return out({ ok: true });
+  }
+
+  if (p === "/api/lic/note" && req.method === "POST") {
+    if (!d) return out({ error: "device" }, 404);
+    const note = String(b.note == null ? "" : b.note).slice(0, 120).replace(/\s+/g, " ").trim() || null;
+    await env.DB.prepare("UPDATE lic_device SET note = ? WHERE app = ? AND fp = ?").bind(note, app, d.fp).run();
+    await audit("lic-note", app, pubId(d.fp) + " · " + (note || "(حُذفت)"));
+    return out({ ok: true, note });
   }
 
   if (p === "/api/lic/answer" && req.method === "POST") {

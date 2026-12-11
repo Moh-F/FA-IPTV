@@ -8,7 +8,8 @@
 //         /v1/vault/:id, /v1/relay/:id, /p   FA IPTV cloud sync and phone set-up (sync.js, end-to-end encrypted)
 //         GET  /v1/weather?type=current|forecast&q=&lang=   OpenWeatherMap proxy for Mawaqit-byty (weather.js)
 //         POST /v1/lic/check|redeem|transfer|request   per-device app licences (license.js)
-// Admin:  GET  /          dashboard (password, cookie for 30 days)
+// Admin:  GET  /          dashboard; POST /login (password + optional TOTP code, see auth.js), GET /logout
+//         GET  /api/security · POST /api/security/password|2fa/start|2fa/confirm|2fa/recovery|2fa/off|session/end|sessions/end-others
 //         GET  /api/overview · /api/apps · /api/stats?app= · /api/devices?app=&q= · /api/device?app=&id= · /api/audit
 //         GET|POST /api/config?app= · POST /api/block · POST /api/note
 //         GET  /api/issues?app=&resolved=0|1 · POST /api/issues/resolve {app, hash, resolved} · POST /api/issues/delete {app, hash}
@@ -18,6 +19,7 @@
 //
 // No personal data: the id is random per installation, the IP address is never stored
 // (Cloudflare only tells the country; failed logins are counted per keyed hash of the address).
+// Secrets: ADMIN_PASSWORD (from DASHBOARD_PASSWORD), AUTH_SECRET (made once by the deploy workflow, see auth.js).
 // Optional secrets: NTFY_TOPIC (push to phone), GITHUB_TOKEN (read-only, higher GitHub rate limit),
 // OWM_API_KEY (weather proxy; missing = /v1/weather answers 503).
 
@@ -27,6 +29,7 @@ import { weatherRoute } from "./weather.js";
 import { manageRoute } from "./manage.js";
 import { managePage } from "./manage-page.js";
 import { licRoute, licAdmin } from "./license.js";
+import { handleLogin, getSession, logout, clearCookies, csrfOk, csrfToken, twoFactorOn, securityRoute, authCleanup, loadAuth } from "./auth.js";
 
 const APP_RX = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const ID_RX = /^[A-Za-z0-9_-]{8,64}$/;
@@ -60,31 +63,6 @@ const setMeta = (env, k, v) =>
 const audit = (env, action, app, detail) =>
   env.DB.prepare("INSERT INTO audit (t,action,app,detail) VALUES (?,?,?,?)").bind(Date.now(), action, app || null, str(detail, 500)).run();
 
-// ---------------------------------------------------------------- admin session (signed cookie)
-async function hmac(secret, text) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** session generation: "log out everywhere" raises it, so every older cookie stops working */
-async function generation(env) { const m = await getMeta(env, "gen"); return (m && Number(m.v)) || 0; }
-
-async function isAdmin(req, env) {
-  const c = (req.headers.get("cookie") || "").match(/(?:^|;\s*)s=([0-9]+)\.([0-9]+)\.([0-9a-f]{64})/);
-  if (!c || !env.ADMIN_PASSWORD) return false;
-  if (Number(c[1]) < Date.now()) return false;
-  if (Number(c[2]) !== (await generation(env))) return false;
-  return sameText(await hmac(env.ADMIN_PASSWORD, "admin:" + c[1] + ":" + c[2]), c[3]);
-}
-
-function sameText(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
-
 /** state-changing requests must come from the dashboard page itself (no cross-site forms / scripts) */
 // (the page sends no referrer, so browsers send "Origin: null" for its own POSTs: Sec-Fetch-Site decides first)
 function sameOrigin(req, url) {
@@ -93,12 +71,6 @@ function sameOrigin(req, url) {
   const o = req.headers.get("origin");
   if (o && o !== "null") return o === url.origin;
   return true;
-}
-
-// failed logins: at most 8 per address and 15 minutes
-const LOGIN_MAX = 8, LOGIN_WINDOW = 15 * 60_000;
-async function throttleKey(req, env) {
-  return "login:" + (await hmac(env.ADMIN_PASSWORD || "-", "ip:" + (req.headers.get("cf-connecting-ip") || ""))).slice(0, 24);
 }
 
 // ---------------------------------------------------------------- config
@@ -348,6 +320,7 @@ async function overview(env) {
     cron: cron ? { at: cron.t, ...cron.v } : null,
     github: ghm ? { at: ghm.v.at || ghm.t, errors: ghm.v.errors || [] } : null,
     notify: !!(await ntfyTopic(env)), notifyFromSecret: !!env.NTFY_TOPIC, token: !!env.GITHUB_TOKEN,
+    twofa: !!(await loadAuth(env)).totp,
   };
   return { apps, alerts: computeAlerts(apps, newIss.results, health, now), health, now };
 }
@@ -386,6 +359,8 @@ export function computeAlerts(apps, newIssues, health, now) {
       (health.token ? "" : " — أضف GITHUB_TOKEN لرفع الحد"), notify: false });
   if (health.cron && health.cron.at < now - 3 * HOUR)
     out.push({ key: "cron", sev: "warn", app: "", t: health.cron.at, title: "الفحص التلقائي متوقف", detail: "آخر فحص قبل " + Math.round((now - health.cron.at) / HOUR) + " ساعة", notify: false });
+  if (health.twofa === false)
+    out.push({ key: "2fa", sev: "warn", app: "", t: now, title: "التحقق بخطوتين غير مفعّل", detail: "من يعرف كلمة المرور يدخل اللوحة. فعّله من «⚙ النظام ← الأمان» (دقيقة واحدة).", notify: false });
   const rank = { bad: 0, warn: 1, info: 2 };
   return out.sort((a, b) => rank[a.sev] - rank[b.sev] || (b.t || 0) - (a.t || 0));
 }
@@ -439,12 +414,14 @@ async function hourly(env) {
     env.DB.prepare("DELETE FROM audit WHERE t < ?").bind(now - 180 * DAY),
   ]);
   await syncCleanup(env).catch(() => {});
+  await authCleanup(env).catch(() => {});
   await setMeta(env, "cron", { alerts: ov.alerts.length, fresh: fresh.length, pushed, ghErr });
 }
 
 // ---------------------------------------------------------------- router
 const SEC_HEADERS = {
-  "x-frame-options": "DENY", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-robots-tag": "noindex, nofollow",
+  "cross-origin-opener-policy": "same-origin", "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
 
@@ -452,6 +429,20 @@ export default {
   async scheduled(_ev, env, ctx) { ctx.waitUntil(hourly(env)); },
 
   async fetch(req, env, ctx) {
+    const r = await route(req, env, ctx);
+    // every answer: HTTPS only (HSTS), no MIME sniffing; admin answers are never cached
+    const p = new URL(req.url).pathname;
+    if (r.status === 101 || r.webSocket) return r;
+    const h = new Headers(r.headers);
+    h.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+    h.set("x-content-type-options", "nosniff");
+    if (p.startsWith("/api/") || p === "/login" || p === "/logout") h.set("cache-control", "no-store");
+    return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+  },
+};
+
+async function route(req, env, ctx) {
+  {
     const url = new URL(req.url);
     const p = url.pathname;
     // Weather proxy for static pages (key stays here, own origin allowlist, see weather.js)
@@ -477,41 +468,34 @@ export default {
 
     if (p === "/login" && req.method === "POST") {
       if (!sameOrigin(req, url)) return new Response("Forbidden", { status: 403 });
-      const tk = await throttleKey(req, env);
-      const now = Date.now();
-      const th = await env.DB.prepare("SELECT n, until FROM throttle WHERE k = ?").bind(tk).first();
-      if (th && th.until > now && th.n >= LOGIN_MAX) return Response.redirect(url.origin + "/?wait=" + Math.ceil((th.until - now) / 60_000), 303);
-      const f = await req.formData().catch(() => null);
-      const pw = f && f.get("password");
-      if (!env.ADMIN_PASSWORD || !sameText(String(pw || ""), env.ADMIN_PASSWORD)) {
-        await env.DB.prepare(`INSERT INTO throttle (k,n,until) VALUES (?1,1,?2) ON CONFLICT(k) DO UPDATE SET
-            n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = CASE WHEN until < ?3 THEN ?2 ELSE until END`).bind(tk, now + LOGIN_WINDOW, now).run();
-        await audit(env, "login-fail", "", (req.cf && req.cf.country) || "");
-        await new Promise((r) => setTimeout(r, 800));
-        return Response.redirect(url.origin + "/?wrong=1", 303);
-      }
-      await env.DB.prepare("DELETE FROM throttle WHERE k = ?").bind(tk).run();
-      await audit(env, "login", "", (req.cf && req.cf.country) || "");
-      await setMeta(env, "origin", url.origin);
-      const exp = now + 30 * DAY, gen = await generation(env);
-      const sig = await hmac(env.ADMIN_PASSWORD, "admin:" + exp + ":" + gen);
-      return new Response(null, {
-        status: 303,
-        headers: { location: "/", "set-cookie": `s=${exp}.${gen}.${sig}; Path=/; Max-Age=${30 * 86400}; HttpOnly; Secure; SameSite=Strict` },
+      const r = await handleLogin(req, env, url, {
+        audit: (action, detail) => audit(env, action, "", detail),
+        notify: (title, msg, sev) => { ctx.waitUntil(push(env, title, msg, sev, url.origin).catch(() => {})); },
       });
+      if (r.headers.get("set-cookie")) await setMeta(env, "origin", url.origin);
+      return r;
     }
-    if (p === "/logout") return new Response(null, { status: 303, headers: { location: "/", "set-cookie": "s=; Path=/; Max-Age=0" } });
+    if (p === "/logout") {
+      await logout(req, env);
+      const h = new Headers({ location: "/" });
+      for (const c of clearCookies()) h.append("set-cookie", c);
+      return new Response(null, { status: 303, headers: h });
+    }
 
     if (p === "/" || p === "/index.html") {
-      const ok = await isAdmin(req, env);
-      return new Response(PAGE(ok, url.searchParams.has("wrong"), Number(url.searchParams.get("wait")) || 0), {
+      const sess = await getSession(req, env);
+      const html = PAGE(!!sess, url.searchParams.has("wrong"), Number(url.searchParams.get("wait")) || 0,
+        { csrf: sess ? await csrfToken(env, sess) : "", twofa: !sess && (await twoFactorOn(env)) });
+      return new Response(html, {
         headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...SEC_HEADERS },
       });
     }
 
     if (p.startsWith("/api/")) {
-      if (!(await isAdmin(req, env))) return json({ error: "login" }, 401);
-      if (req.method !== "GET" && !sameOrigin(req, url)) return json({ error: "origin" }, 403);
+      const sess = await getSession(req, env);
+      if (!sess) return json({ error: "login" }, 401);
+      if (req.method !== "GET" && (!sameOrigin(req, url) || !(await csrfOk(req, env, sess)))) return json({ error: "origin" }, 403);
+      if (p === "/api/security" || p.startsWith("/api/security/")) return securityRoute(req, env, url, sess, (a, d) => audit(env, a, "", d));
       const app = url.searchParams.get("app") || "";
       if (app && !APP_RX.test(app)) return json({ error: "app" }, 400);
       const body = async () => (req.method === "POST" ? await req.json().catch(() => null) : null);
@@ -538,11 +522,6 @@ export default {
         if (t && !TOPIC_RX.test(t)) return json({ ok: false, error: "topic" }, 400);
         await setMeta(env, "ntfy", t);
         await audit(env, "notify-config", "", t ? "تفعيل الإشعارات" : "إيقاف الإشعارات");
-        return json({ ok: true });
-      }
-      if (p === "/api/logout-all" && req.method === "POST") {
-        await setMeta(env, "gen", (await generation(env)) + 1);
-        await audit(env, "logout-all", "", "");
         return json({ ok: true });
       }
       if (p === "/api/audit") {
@@ -606,19 +585,22 @@ export default {
       if (p === "/api/block" && req.method === "POST") {
         const b = await body();
         if (!b || !APP_RX.test(b.app || "") || !b.id) return json({ error: "app/id" }, 400);
-        await env.DB.prepare("UPDATE devices SET blocked=?, note=COALESCE(?, note) WHERE app=? AND id=?").bind(b.blocked ? 1 : 0, b.note ? str(b.note, 100) : null, b.app, str(b.id, 64)).run();
+        await env.DB.prepare("UPDATE devices SET blocked=? WHERE app=? AND id=?").bind(b.blocked ? 1 : 0, b.app, str(b.id, 64)).run();
         await audit(env, b.blocked ? "block" : "unblock", b.app, str(b.id, 8) + (b.note ? " · " + str(b.note, 100) : ""));
         return json({ ok: true });
       }
       if (p === "/api/note" && req.method === "POST") {
         const b = await body();
         if (!b || !APP_RX.test(b.app || "") || !b.id) return json({ error: "app/id" }, 400);
-        await env.DB.prepare("UPDATE devices SET note=? WHERE app=? AND id=?").bind(str(b.note, 100) || null, b.app, str(b.id, 64)).run();
-        return json({ ok: true });
+        const note = (str(b.note, 120) || "").replace(/\s+/g, " ").trim() || null;
+        const r = await env.DB.prepare("UPDATE devices SET note=? WHERE app=? AND id=?").bind(note, b.app, str(b.id, 64)).run();
+        await audit(env, "note", b.app, str(b.id, 8) + " · " + (note || "(حُذفت)"));
+        return json({ ok: !!(r.meta && r.meta.changes), note });
       }
       if (p === "/api/issues") {
         const r = await env.DB.prepare(
-          `SELECT app,hash,first_seen,last_seen,count,level,tag,msg,stack,ctx,at,ver,build,kind,model,android,device,resolved FROM issues
+          `SELECT app,hash,first_seen,last_seen,count,level,tag,msg,stack,ctx,at,ver,build,kind,model,android,device,resolved,
+             (SELECT d.note FROM devices d WHERE d.app = issues.app AND substr(d.id,1,8) = issues.device AND d.note IS NOT NULL LIMIT 1) note FROM issues
            WHERE (?1 = '' OR app = ?1) AND resolved = ?2 ORDER BY last_seen DESC LIMIT 200`
         ).bind(app, url.searchParams.get("resolved") === "1" ? 1 : 0).all();
         return json(r.results);
@@ -637,5 +619,5 @@ export default {
       return json({ error: "not found" }, 404);
     }
     return new Response("Not found", { status: 404 });
-  },
-};
+  }
+}

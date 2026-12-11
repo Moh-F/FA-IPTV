@@ -15,7 +15,7 @@ const fpOf = (s) => createHash("sha256").update(s).digest("hex");
 
 async function call(env, path, body, { method = "POST", cookie, ip = "1.2.3.4" } = {}) {
   const headers = { "content-type": "application/json", "cf-connecting-ip": ip, "sec-fetch-site": "same-origin" };
-  if (cookie) headers.cookie = cookie;
+  if (cookie) { headers.cookie = cookie.cookie; headers["x-csrf"] = cookie.csrf; }
   const r = await worker.fetch(new Request(ORIGIN + path, { method, headers, body: method === "POST" ? JSON.stringify(body) : undefined }), env, { waitUntil() {} });
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch {}
@@ -24,7 +24,9 @@ async function call(env, path, body, { method = "POST", cookie, ip = "1.2.3.4" }
 async function login(env) {
   const f = new FormData(); f.set("password", "admin-secret");
   const r = await worker.fetch(new Request(ORIGIN + "/login", { method: "POST", body: f, headers: { "sec-fetch-site": "same-origin" } }), env, { waitUntil() {} });
-  return r.headers.get("set-cookie").split(";")[0];
+  const c = r.headers.get("set-cookie").split(";")[0];
+  const page = await (await worker.fetch(new Request(ORIGIN + "/", { headers: { cookie: c } }), env, { waitUntil() {} })).text();
+  return { cookie: c, csrf: page.match(/const CSRF="([0-9a-f]+)"/)[1] };
 }
 const admin = (env, cookie, path, body) => call(env, path + (path.includes("?") ? "&" : "?") + "app=fa-iptv", body, { cookie, method: body ? "POST" : "GET" });
 const check = (env, fp, extra = {}) => call(env, "/v1/lic/check", { app: "fa-iptv", fp, platform: "tizen", model: "UE50MU6170", ver: "1.10.0", ...extra });
