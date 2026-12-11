@@ -13,14 +13,14 @@
 //         GET  /api/overview · /api/apps · /api/stats?app= · /api/devices?app=&q= · /api/device?app=&id= · /api/audit
 //         GET|POST /api/config?app= · POST /api/block · POST /api/note
 //         GET  /api/issues?app=&resolved=0|1 · POST /api/issues/resolve {app, hash, resolved} · POST /api/issues/delete {app, hash}
-//         POST /api/github/refresh · /api/notify/test · /api/logout-all
+//         POST /api/github/refresh · /api/github/token {token} · /api/notify/test · /api/logout-all
 //         /api/lic/*   licences: overview, config, devices, trial, grant, revoke, block, answer, codes (license.js)
 // Hourly: GitHub releases + CI status are cached, alerts are computed, new ones are pushed (ntfy, optional).
 //
 // No personal data: the id is random per installation, the IP address is never stored
 // (Cloudflare only tells the country; failed logins are counted per keyed hash of the address).
 // Secrets: ADMIN_PASSWORD (from DASHBOARD_PASSWORD), AUTH_SECRET (made once by the deploy workflow, see auth.js).
-// Optional secrets: NTFY_TOPIC (push to phone), GITHUB_TOKEN (read-only, higher GitHub rate limit),
+// Optional secrets: NTFY_TOPIC (push to phone), GITHUB_TOKEN (read-only, higher GitHub rate limit; or pasted in the panel, github.js),
 // OWM_API_KEY (weather proxy; missing = /v1/weather answers 503).
 
 import { PAGE } from "./page.js";
@@ -29,6 +29,7 @@ import { weatherRoute } from "./weather.js";
 import { manageRoute } from "./manage.js";
 import { managePage } from "./manage-page.js";
 import { licRoute, licAdmin } from "./license.js";
+import { refreshGithub as ghRefresh, summarizeRuns, ghToken, saveToken } from "./github.js";
 import { handleLogin, getSession, logout, clearCookies, csrfOk, csrfToken, twoFactorOn, securityRoute, authCleanup, loadAuth } from "./auth.js";
 
 const APP_RX = /^[a-z0-9][a-z0-9-]{1,31}$/;
@@ -217,58 +218,9 @@ async function stats(env, app) {
   };
 }
 
-// ---------------------------------------------------------------- GitHub: releases, CI, pull requests (cached in meta)
-async function gh(env, path) {
-  const headers = { "user-agent": "apps-dashboard", accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" };
-  if (env.GITHUB_TOKEN) headers.authorization = "Bearer " + env.GITHUB_TOKEN;
-  const r = await fetch("https://api.github.com/" + path, { headers });
-  if (!r.ok) throw new Error("GitHub " + r.status + " " + path.split("?")[0]);
-  return r.json();
-}
-
-export function summarizeRuns(runs) {
-  // latest run of each workflow on main (pushes, manual and scheduled runs; not Dependabot / Pages internals)
-  const seen = new Map();
-  for (const w of runs || []) {
-    if (!["push", "workflow_dispatch", "schedule", "release"].includes(w.event)) continue;
-    if (!seen.has(w.name)) seen.set(w.name, { name: w.name, status: w.status, conclusion: w.conclusion, date: w.created_at, url: w.html_url, id: w.id });
-  }
-  return [...seen.values()];
-}
-
-async function refreshGithub(env) {
-  const apps = {}, errors = [];
-  for (const [app, a] of Object.entries(APPS)) {
-    const o = {};
-    const [rel, runs, prs] = await Promise.allSettled([
-      gh(env, `repos/${a.repo}/releases?per_page=10`),
-      gh(env, `repos/${a.repo}/actions/runs?branch=main&per_page=30`),
-      gh(env, `repos/${a.repo}/pulls?state=open&per_page=30`),
-    ]);
-    if (rel.status === "fulfilled") {
-      const list = rel.value.filter((x) => !x.draft && !x.prerelease);
-      const r = list[0];
-      const dl = (x) => (x.assets || []).reduce((s, y) => s + (y.download_count || 0), 0);
-      o.release = r ? { tag: r.tag_name, name: r.name, ver: verOf(r.name) || verOf(r.tag_name), date: r.published_at, url: r.html_url, downloads: dl(r) } : null;
-      o.downloads = list.reduce((s, x) => s + dl(x), 0);
-      o.releases = list.slice(0, 5).map((x) => ({ ver: verOf(x.name) || verOf(x.tag_name) || x.tag_name, date: x.published_at, url: x.html_url, downloads: dl(x) }));
-    } else errors.push(String(rel.reason && rel.reason.message));
-    if (runs.status === "fulfilled") o.ci = summarizeRuns(runs.value.workflow_runs);
-    else errors.push(String(runs.reason && runs.reason.message));
-    if (prs.status === "fulfilled") o.prs = prs.value.map((p) => ({ n: p.number, title: str(p.title, 120), url: p.html_url, draft: !!p.draft, date: p.created_at }));
-    else errors.push(String(prs.reason && prs.reason.message));
-    apps[app] = o;
-  }
-  const old = await getMeta(env, "github");
-  // keep the last good data of an app when GitHub failed this time
-  if (old && old.v && old.v.apps) for (const k of Object.keys(apps)) {
-    const prev = old.v.apps[k] || {};
-    for (const f of ["release", "downloads", "releases", "ci", "prs"]) if (apps[k][f] === undefined && prev[f] !== undefined) apps[k][f] = prev[f];
-  }
-  const v = { apps, errors: [...new Set(errors)].slice(0, 6), at: Date.now() };
-  await setMeta(env, "github", v);
-  return v;
-}
+// ---------------------------------------------------------------- GitHub: releases, CI, pull requests (github.js, cached in meta)
+export { summarizeRuns };
+const refreshGithub = (env, opt) => ghRefresh(env, APPS, opt);
 
 // ---------------------------------------------------------------- overview of all apps + alerts + health
 async function overview(env) {
@@ -318,8 +270,10 @@ async function overview(env) {
     rows: sizeQ.results[0] || {},
     dbBytes: (sizeQ.meta && (sizeQ.meta.size_after || sizeQ.meta.sizeAfter)) || null,
     cron: cron ? { at: cron.t, ...cron.v } : null,
-    github: ghm ? { at: ghm.v.at || ghm.t, errors: ghm.v.errors || [] } : null,
-    notify: !!(await ntfyTopic(env)), notifyFromSecret: !!env.NTFY_TOPIC, token: !!env.GITHUB_TOKEN,
+    github: ghm ? { at: ghm.v.at || ghm.t, okAt: ghm.v.okAt === undefined ? (ghm.v.errors && ghm.v.errors.length ? null : ghm.v.at || ghm.t) : ghm.v.okAt,
+      problem: ghm.v.problem === undefined ? (ghm.v.errors && ghm.v.errors.length ? "other" : null) : ghm.v.problem,
+      errors: ghm.v.errors || [], until: ghm.v.until || 0, rate: ghm.v.rate || null } : null,
+    notify: !!(await ntfyTopic(env)), notifyFromSecret: !!env.NTFY_TOPIC, ...tokenInfo(await ghToken(env)), canSaveToken: !!env.AUTH_SECRET,
     twofa: !!(await loadAuth(env)).totp,
   };
   return { apps, alerts: computeAlerts(apps, newIss.results, health, now), health, now };
@@ -354,9 +308,12 @@ export function computeAlerts(apps, newIssues, health, now) {
     for (const w of a.ci || []) if (w.conclusion === "failure")
       out.push({ key: "ci:" + a.app + ":" + w.id, sev: "bad", app: a.app, t: Date.parse(w.date), title: "فشل «" + w.name + "» في " + a.name, detail: "GitHub Actions", url: w.url, notify: true });
   }
-  if (health.github && health.github.errors && health.github.errors.length)
-    out.push({ key: "gh-err", sev: "info", app: "", t: health.github.at, title: "تعذّر جلب بعض بيانات GitHub", detail: health.github.errors.slice(0, 2).join(" · ") +
-      (health.token ? "" : " — أضف GITHUB_TOKEN لرفع الحد"), notify: false });
+  // GitHub: a rejected token always; anything else only once the shown data is more than 3 hours old
+  const g = health.github;
+  if (g && g.problem && (g.problem === "auth" || !g.okAt || g.okAt < now - 3 * HOUR))
+    out.push({ key: "gh-err", sev: g.problem === "auth" ? "warn" : "info", app: "", t: g.at,
+      title: g.problem === "auth" ? "مفتاح GitHub لا يعمل" : "بيانات GitHub (الإصدارات وCI) غير محدّثة",
+      detail: (g.errors[0] || "") + (g.okAt ? " آخر بيانات صحيحة من قبل " + Math.max(1, Math.round((now - g.okAt) / HOUR)) + " ساعة." : ""), notify: false });
   if (health.cron && health.cron.at < now - 3 * HOUR)
     out.push({ key: "cron", sev: "warn", app: "", t: health.cron.at, title: "الفحص التلقائي متوقف", detail: "آخر فحص قبل " + Math.round((now - health.cron.at) / HOUR) + " ساعة", notify: false });
   if (health.twofa === false)
@@ -364,6 +321,9 @@ export function computeAlerts(apps, newIssues, health, now) {
   const rank = { bad: 0, warn: 1, info: 2 };
   return out.sort((a, b) => rank[a.sev] - rank[b.sev] || (b.t || 0) - (a.t || 0));
 }
+
+/** what the page may know about the GitHub token: never the token itself */
+const tokenInfo = (t) => ({ token: !!t, tokenSrc: t ? t.src : null, tokenHint: t ? t.hint : null, tokenAt: (t && t.at) || null });
 
 // ---------------------------------------------------------------- push to the phone (ntfy.sh, optional)
 /** ntfy topic: the secret NTFY_TOPIC, or the one entered in the panel (System tab) */
@@ -508,8 +468,17 @@ async function route(req, env, ctx) {
         return json(await overview(env));
       }
       if (p === "/api/github/refresh" && req.method === "POST") {
-        try { const g = await refreshGithub(env); return json({ ok: true, errors: g.errors }); }
+        try { const g = await refreshGithub(env, { manual: true }); return json({ ok: true, errors: g.errors, problem: g.problem }); }
         catch (e) { return json({ ok: false, error: String(e.message || e) }, 502); }
+      }
+      if (p === "/api/github/token" && req.method === "POST") {
+        if (env.GITHUB_TOKEN) return json({ ok: false, error: "secret" }, 400);
+        const b = await body();
+        const r = await saveToken(env, b && b.token);
+        if (!r.ok) return json(r, 400);
+        await audit(env, "github-token", "", r.removed ? "حذف مفتاح GitHub" : "حفظ مفتاح GitHub");
+        if (!r.removed) ctx.waitUntil(refreshGithub(env, { manual: true }).catch(() => {}));
+        return json(r);
       }
       if (p === "/api/notify/test" && req.method === "POST") {
         if (!(await ntfyTopic(env))) return json({ ok: false, error: "NTFY_TOPIC" }, 400);
