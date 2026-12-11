@@ -417,7 +417,7 @@ fun SettingsScreen() {
                         Nav.guarded(Prefs.hasPin()) { codeDialog = true }
                     }
                 }
-                if (Cloud.isSyncCode(s.syncPass)) item {
+                if (s.syncPass.isNotBlank()) item {
                     Row_(stringResource(R.string.manage_online), Cloud.base.substringAfter("://") + "/m") { Nav.guarded(Prefs.hasPin()) { manageDialog = true } }
                 }
                 item { Toggle(stringResource(R.string.sync_cloud), s.syncCloud) { v -> set { it.copy(syncCloud = v) }; if (v) { Sync.start(); scope.launch { Sync.syncNow(manual = true) } } } }
@@ -862,7 +862,8 @@ private fun SyncCodeDialog(onDismiss: () -> Unit) {
 /** The online page for this device's subscriptions (dashboard /m), as QR with the sync code in the #fragment (never sent to the server). */
 @Composable
 private fun ManageOnlineDialog(onDismiss: () -> Unit) {
-    val url = Cloud.base + "/m#c=" + Prefs.s.syncPass
+    // also an own pass phrase from before the sync codes (1.10.0): encoded, the page decodes it
+    val url = Cloud.base + "/m#c=" + android.net.Uri.encode(Prefs.s.syncPass)
     FitDialog(onDismiss = onDismiss, title = stringResource(R.string.manage_online), maxWidth = 720.dp, buttons = {
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
     }) {

@@ -208,6 +208,18 @@ await p3.goto(BASE + "/m#c=" + FA.Cloud.newCode());
 await btn(p3, "Open").click();
 await p3.waitForSelector("text=Nothing found for this code");
 
+// an own pass phrase from before the sync codes (the apps' QR encodes it)
+const PHRASE = "Mein altes Passwort 7";
+const pvid = FA.Cloud.vaultId(PHRASE);
+const pdoc = Object.assign({}, deviceDoc, { accounts: [Object.assign({}, deviceDoc.accounts[0], { id: "acc-p", name: "Phrase server" })] });
+put = await fetch(BASE + "/v1/vault/" + pvid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rev: 0, data: FA.Crypto.toBase64(FA.Crypto.encryptBytes(FA.Crypto.utf8(JSON.stringify(pdoc)), FA.Crypto.key(PHRASE))) }) });
+assert.equal(put.status, 200);
+await p3.goto("about:blank");
+await p3.goto(BASE + "/m#c=" + encodeURIComponent(PHRASE));
+assert.equal(await field(p3, "Sync code").inputValue(), PHRASE);
+await btn(p3, "Open").click();
+await p3.waitForSelector("text=Phrase server");
+
 assert.deepEqual(errors, []);
 await browser.close();
 srv.close();

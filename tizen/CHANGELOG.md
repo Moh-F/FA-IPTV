@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.10.1
+- "Manage subscriptions online" (Settings → Sync) now also shows on TVs that still use an own sync pass phrase from before the sync codes
+
 ## 1.10.0
 - Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for the page /m; there this TV's servers and M3U lists can be added, edited and deleted from anywhere, end-to-end encrypted with the sync code. The TV takes the change at its next sync (about 3 minutes, or when the app comes to the front)
 - Protect servers with the PIN (Settings → Parental control, synced with Android and switchable from the online page): adding, editing and deleting servers need the parental PIN

@@ -396,9 +396,9 @@
           });
         }, function () { return Store.s.syncPass ? (Cloud.isSyncCode(Store.s.syncPass) ? Store.s.syncPass.slice(0, 4) + '-••••' : '••••••••') : t('sync_off'); })));
         // the online page for this device's servers: QR with the sync code in the #fragment (never sent to the server)
-        if (Cloud.isSyncCode(Store.s.syncPass)) rows.push(local(action(t('manage_online'), function () {
+        if (Store.s.syncPass) rows.push(local(action(t('manage_online'), function () {
           UI.guarded(true, function () {
-            var url = Cloud.base() + '/m#c=' + Store.s.syncPass;
+            var url = Cloud.base() + '/m#c=' + encodeURIComponent(Store.s.syncPass); // also an older own pass phrase
             var box = h('div', { style: { textAlign: 'center' } }, h('div.sync-code', { text: Cloud.base().replace(/^https?:\/\//, '') + '/m', dir: 'ltr' }), Cloud.qr(url, 340));
             UI.dialog({ title: t('manage_online'), msg: t('manage_online_hint', ''), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
           });
