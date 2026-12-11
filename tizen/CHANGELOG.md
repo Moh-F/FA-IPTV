@@ -1,7 +1,10 @@
 # Changelog (Samsung Tizen)
 
-## 1.10.1
-- "Manage subscriptions online" (Settings → Sync) now also shows on TVs that still use an own sync pass phrase from before the sync codes
+## 1.11.0
+- This TV's number (Settings → Sync): a short public number like FA-3B9C-2D7E (the same format as Android), shown in "My devices" on the online page
+- "Add this device to My devices": shows an 8-character code for 15 minutes to type on the online page instead of the long sync code
+- "Manage subscriptions online" also on TVs that still use an own sync pass phrase
+- "Upgrade to a secure sync code" for an own pass phrase from an older version, and "Change the sync code"; nothing is lost
 
 ## 1.10.0
 - Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for the page /m; there this TV's servers and M3U lists can be added, edited and deleted from anywhere, end-to-end encrypted with the sync code. The TV takes the change at its next sync (about 3 minutes, or when the app comes to the front)

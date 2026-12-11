@@ -434,6 +434,31 @@
   function t0(k) { return FA.t ? FA.t(k) : k; }
 
   /** The old device: send our sync code to the new device that shows this link code. Resolves an error text or null. */
+  /**
+   * "Add to My devices": a short temporary code (8 characters, 15 minutes, read once) under which this TV leaves
+   * its sync code for the online page /m (Android Sync.offerManage). Resolves the code or null.
+   */
+  Sync.offerManage = function () {
+    if (!Sync.enabled() || !FA.Cloud.available()) return Promise.resolve(null);
+    var flush = Sync.cloudOn() ? Sync.now(true) : Promise.resolve(true);
+    function attempt(n) {
+      var code = FA.Cloud.newLinkCode(), ids = FA.Cloud.linkIds(code);
+      var msg = { t: 'manage', code: Store.s.syncPass, dev: FA.Cloud.deviceLabel(FA.Cloud.deviceId()), name: 'Samsung TV' };
+      return FA.Cloud.relayPut(ids.id, FA.Cloud.seal(msg, ids.key)).then(function () { return code; }, function (e) {
+        if (e && e.code === 409 && n < 3) return attempt(n + 1);
+        FA.Log.w('sync', 'offer: ' + why(e));
+        return null;
+      });
+    }
+    return flush.then(function () { return attempt(1); });
+  };
+
+  /** A new random sync code (upgrade from an own pass phrase, or after the code got known); resolves an error text or null. */
+  Sync.newCode = function () {
+    Store.update({ syncPass: FA.Cloud.newCode(), syncCloud: true });
+    return Sync.now(true).then(function (ok) { Sync.start(); return ok ? null : (Sync.status || '?'); });
+  };
+
   Sync.sendLink = function (linkCode) {
     var c = FA.Cloud.normLink(linkCode);
     if (!c || !Sync.enabled()) return Promise.resolve(t0('link_bad_code'));

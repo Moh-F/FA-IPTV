@@ -45,6 +45,21 @@
   };
   Cloud.isSyncCode = function (s) { return isCode(clean(s), 16); };
 
+  /**
+   * Public number of this installation, shaped like a MAC address ("FA-3B9C-2D7E"), the same as Android's
+   * Cloud.deviceLabel: shown in the settings and in "My devices"; the base for a per-device licence later. Opens nothing.
+   */
+  Cloud.deviceLabel = function (id) {
+    var c = String(id || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8);
+    return 'FA-' + (c.match(/.{1,4}/g) || []).join('-');
+  };
+  /** This TV's own id, made once (8 hex characters like Android's deviceId). */
+  Cloud.deviceId = function () {
+    var S = FA.Store;
+    if (!S.s.deviceId) S.update({ deviceId: hex(C().random(4)) });
+    return S.s.deviceId;
+  };
+
   /** Where the encrypted document of this sync code lives (does not reveal the code). */
   Cloud.vaultId = function (pass) { return hex(C().sha256(C().key(pass).concat(C().utf8('|fa-iptv-vault-v1')))); };
 
