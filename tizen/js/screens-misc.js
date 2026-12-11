@@ -313,6 +313,16 @@
           }, function () { return Store.hasPin() ? '••••' : t('player_off'); }),
           Store.hasPin() ? action(t('pin_remove'), function () { UI.guarded(true, function () { Store.setPin(''); draw(); }); }) : null,
           toggle('autoLockAdult', t('set_auto_lock_adult'), t('set_locked_hint')),
+          // servers need the PIN (Android: Prefs.serversLocked); without a PIN, switching it on asks for a new one first
+          {
+            label: t('set_srv_lock'), hint: t('set_srv_lock_hint'), key: 'srvLock', sync: mark('srvLock'), sw: function () { return Store.serversLocked(); },
+            ok: function () {
+              if (Store.serversLocked()) { UI.guarded(true, function () { Store.update({ srvLock: false }); draw(); }); return; }
+              Store.update({ srvLock: true });
+              if (!Store.hasPin()) UI.pin({ title: t('pin_new'), onOk: function (p) { Store.setPin(p); Store.unlocked = false; UI.toast('🔒'); draw(); return true; } });
+              draw();
+            }
+          },
           action(t('pin_lock_now'), function () { Store.unlocked = false; UI.toast('🔒'); }),
           a ? action(t('set_hidden', Store.custom(a.id).hidden.length), function () { UI.guarded(true, function () { Store.unhideAll(a.id); UI.toast('✓'); draw(); }); }, function () { return t('set_unhide_all'); }) : null
         ];
@@ -385,6 +395,14 @@
             UI.dialog({ title: '☁ ' + t('sync_code'), msg: t('sync_code_hint'), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
           });
         }, function () { return Store.s.syncPass ? (Cloud.isSyncCode(Store.s.syncPass) ? Store.s.syncPass.slice(0, 4) + '-••••' : '••••••••') : t('sync_off'); })));
+        // the online page for this device's servers: QR with the sync code in the #fragment (never sent to the server)
+        if (Cloud.isSyncCode(Store.s.syncPass)) rows.push(local(action(t('manage_online'), function () {
+          UI.guarded(true, function () {
+            var url = Cloud.base() + '/m#c=' + Store.s.syncPass;
+            var box = h('div', { style: { textAlign: 'center' } }, h('div.sync-code', { text: Cloud.base().replace(/^https?:\/\//, '') + '/m', dir: 'ltr' }), Cloud.qr(url, 340));
+            UI.dialog({ title: t('manage_online'), msg: t('manage_online_hint', ''), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
+          });
+        }, function () { return Cloud.base().replace(/^https?:\/\//, '') + '/m'; })));
         rows.push(local(toggle('syncCloud', t('sync_cloud'), null, function () { if (Sync.cloudOn()) { Sync.start(); Sync.now(true).then(draw); } })));
         rows.push(local(action(t('link_new_device'), function () {
           UI.prompt({ title: t('link_new_device'), msg: t('link_new_device_hint'), value: '', ltr: true, placeholder: 'XXXX-XXXX', onOk: function (v) {

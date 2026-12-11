@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0
+- Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for the page /m of the app's server. There the servers and M3U lists of this device can be added, edited and deleted from anywhere (a phone or PC); the device takes the change at its next sync (about 3 minutes, or right away when the app opens). Everything is encrypted in that page with the sync code before it is sent: the server sees no name, password or link
+- "My devices" on the same page: a manager account (name + password) keeps a list of devices (family, friends, customers in other countries) and can give each person their own link with its own password, which opens that one device only. Links can be revoked; the manager sees when a link was last used
+- Protect servers with the PIN (Settings → Parental control, also switchable from the online page): adding, editing and deleting servers and adding them from the phone or home network need the parental PIN
+
 ## 1.12.1
 - Settings that can never sync (language, layout, display / audio output, external player …) now show a device with a lock instead of the grey struck cloud, so they are no longer mistaken for settings you switched off by hand. The legend above the settings explains all three marks
 

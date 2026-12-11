@@ -89,6 +89,7 @@
     userAgent: '',
     pinHash: '',
     autoLockAdult: true,
+    srvLock: false,
     refreshHours: 12,
     epgShiftMin: 0,
     activeAccount: '',
@@ -434,6 +435,8 @@
   // ---------------------------------------------------------------- parental lock
   Store.hash = function (pin) { return sha256('fa-iptv:' + pin); };
   Store.hasPin = function () { return !!Store.s.pinHash; };
+  /** Servers protected with the PIN (Android Prefs.serversLocked): adding, editing and deleting ask for it. */
+  Store.serversLocked = function () { return !!Store.s.srvLock && Store.hasPin(); };
   Store.checkPin = function (pin) { return Store.hash(pin) === Store.s.pinHash; };
   Store.setPin = function (pin) { Store.update({ pinHash: pin ? Store.hash(pin) : '' }); };
   Store.isLockedManually = function (acc, key) { var l = Store.pd().locked[acc]; return !!l && l.indexOf(key) >= 0; };

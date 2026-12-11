@@ -1,5 +1,9 @@
 # Changelog (Samsung Tizen)
 
+## 1.9.0
+- Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for the page /m; there this TV's servers and M3U lists can be added, edited and deleted from anywhere, end-to-end encrypted with the sync code. The TV takes the change at its next sync (about 3 minutes, or when the app comes to the front)
+- Protect servers with the PIN (Settings → Parental control, synced with Android and switchable from the online page): adding, editing and deleting servers need the parental PIN
+
 ## 1.8.2
 - App icon wide (16:9, 490×276): the 2017 TV stretches the one app icon to a wide tile in the home bar, so the logo now looks right there (in the apps list it looks a little narrow). Appears after installing 1.8.2 once with install-tv.ps1
 

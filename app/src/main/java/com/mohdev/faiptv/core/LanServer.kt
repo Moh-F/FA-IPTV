@@ -166,6 +166,8 @@ object LanServer {
                 send(out, 200, json, arr.toString().toByteArray())
             }
             method == "POST" && path == "/api/account" -> {
+                // servers protected with the PIN: nobody in the home network adds one without it
+                if (Prefs.serversLocked) { send(out, 403, "text/plain", "Locked".toByteArray()); return }
                 val o = runCatching { JSONObject(String(body, Charsets.UTF_8)) }.getOrNull()
                 if (o == null) { send(out, 400, "text/plain", "Bad JSON".toByteArray()); return }
                 val acc = accountFrom(o)

@@ -537,4 +537,9 @@
     <string name="net_back">Connection restored</string>
     <string name="net_cause">Likely cause: %1$s</string>
     <string name="net_stop_player">Stop playback first: many subscriptions allow only one connection.</string>
+    <string name="set_srv_lock">Protect servers with the PIN</string>
+    <string name="set_srv_lock_hint">Adding, editing and deleting servers needs the PIN, and passwords stay hidden. The PIN is the parental PIN.</string>
+    <string name="srv_locked">Servers are protected with the PIN</string>
+    <string name="manage_online">Manage subscriptions online</string>
+    <string name="manage_online_hint">Open this page on a phone or PC to add or edit the servers of this device from anywhere: %1$s</string>
 </resources>

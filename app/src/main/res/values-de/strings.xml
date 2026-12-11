@@ -536,4 +536,9 @@
     <string name="net_back">Verbindung wiederhergestellt</string>
     <string name="net_cause">Wahrscheinliche Ursache: %1$s</string>
     <string name="net_stop_player">Stoppe zuerst die Wiedergabe: Viele Abos erlauben nur eine Verbindung.</string>
+    <string name="set_srv_lock">Server mit der PIN schützen</string>
+    <string name="set_srv_lock_hint">Server hinzufügen, ändern und löschen braucht die PIN, Passwörter bleiben verborgen. Es ist die Jugendschutz-PIN.</string>
+    <string name="srv_locked">Server sind mit der PIN geschützt</string>
+    <string name="manage_online">Abos online verwalten</string>
+    <string name="manage_online_hint">Öffne diese Seite auf Handy oder PC, um die Server dieses Geräts von überall hinzuzufügen oder zu ändern: %1$s</string>
 </resources>

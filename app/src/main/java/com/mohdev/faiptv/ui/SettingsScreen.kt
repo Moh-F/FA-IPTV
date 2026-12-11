@@ -117,6 +117,7 @@ fun SettingsScreen() {
     var restoreDialog by remember { mutableStateOf(false) }
     var backupDialog by remember { mutableStateOf(false) }
     var codeDialog by remember { mutableStateOf(false) }
+    var manageDialog by remember { mutableStateOf(false) }
 
     @Suppress("UNCHECKED_CAST")
     fun <T> ask(title: String, options: List<Pair<T, String>>, selected: T?, pick: (T) -> Unit) {
@@ -333,6 +334,17 @@ fun SettingsScreen() {
                 }
             }
             item { Toggle(stringResource(R.string.set_auto_lock_adult), s.autoLockAdult) { v -> if (v) set { it.copy(autoLockAdult = true) } else Nav.guarded(true) { set { it.copy(autoLockAdult = false) } } } }
+            item {
+                // without a PIN the protection means nothing: switching it on asks for a new PIN first
+                Column {
+                    Toggle(stringResource(R.string.set_srv_lock), s.srvLock && Prefs.hasPin()) { v ->
+                        if (!v) Nav.guarded(true) { set { it.copy(srvLock = false) } }
+                        else { set { it.copy(srvLock = true) }; if (!Prefs.hasPin()) pinStep = 2 }
+                    }
+                    Text(stringResource(R.string.set_srv_lock_hint), fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.widthIn(max = 760.dp).padding(horizontal = 16.dp, vertical = 2.dp))
+                }
+            }
             item { Row_(stringResource(R.string.set_locked_count, lockedCount), stringResource(R.string.set_locked_hint)) { if (lockedCount > 0) pinStep = 4 } }
 
         }
@@ -404,6 +416,9 @@ fun SettingsScreen() {
                     Row_(stringResource(R.string.sync_code), if (s.syncPass.isBlank()) stringResource(R.string.sync_off) else if (Cloud.isSyncCode(s.syncPass)) s.syncPass.take(4) + "-••••" else "••••••••") {
                         Nav.guarded(Prefs.hasPin()) { codeDialog = true }
                     }
+                }
+                if (Cloud.isSyncCode(s.syncPass)) item {
+                    Row_(stringResource(R.string.manage_online), Cloud.base.substringAfter("://") + "/m") { Nav.guarded(Prefs.hasPin()) { manageDialog = true } }
                 }
                 item { Toggle(stringResource(R.string.sync_cloud), s.syncCloud) { v -> set { it.copy(syncCloud = v) }; if (v) { Sync.start(); scope.launch { Sync.syncNow(manual = true) } } } }
                 item {
@@ -560,6 +575,7 @@ fun SettingsScreen() {
     if (restoreDialog) RestoreDialog { restoreDialog = false }
     if (backupDialog) BackupDialog { backupDialog = false }
     if (codeDialog) SyncCodeDialog { codeDialog = false }
+    if (manageDialog) ManageOnlineDialog { manageDialog = false }
     if (langDialog && acc != null) {
         val full = Repo.full
         val codes = remember(full) { full?.let { com.mohdev.faiptv.data.LangFilter.available(it) }.orEmpty() }
@@ -624,7 +640,7 @@ private fun syncMarks(): Map<String, List<String>> {
         R.string.set_leveling to "leveling", R.string.set_vod_buffer to "vodBuffer", R.string.set_vod_minibar to "vodMiniBar",
         R.string.set_remind_min to "remindMin", R.string.set_buffer to "buffer", R.string.set_auto_pip to "autoPip",
         R.string.set_auto_next to "autoNext", R.string.set_user_agent to "userAgent", R.string.set_epg_shift to "epgShiftMin",
-        R.string.set_auto_lock_adult to "autoLockAdult", R.string.pin_set to "pinHash", R.string.pin_change to "pinHash",
+        R.string.set_auto_lock_adult to "autoLockAdult", R.string.set_srv_lock to "srvLock", R.string.pin_set to "pinHash", R.string.pin_change to "pinHash",
         R.string.set_broken to "brokenMode", R.string.set_smart_row to "smartRow", R.string.set_sub_warn to "subWarnDays",
         R.string.set_lang_filter to "langFilter", R.string.set_badge to "refreshBadge", R.string.set_badge_pos to "badgePos",
         R.string.set_badge_color to "badgeColor,badgeOpacity", R.string.set_dns to "dns", R.string.set_refresh_hours to "refreshHours",
@@ -838,6 +854,25 @@ private fun SyncCodeDialog(onDismiss: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(code.ifBlank { "—" }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, style = tabular)
                 Text(stringResource(R.string.sync_code_hint), fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+/** The online page for this device's subscriptions (dashboard /m), as QR with the sync code in the #fragment (never sent to the server). */
+@Composable
+private fun ManageOnlineDialog(onDismiss: () -> Unit) {
+    val url = Cloud.base + "/m#c=" + Prefs.s.syncPass
+    FitDialog(onDismiss = onDismiss, title = stringResource(R.string.manage_online), maxWidth = 720.dp, buttons = {
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+    }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QrCode(url, Modifier.size(190.dp))
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(Cloud.base.substringAfter("://") + "/m", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.manage_online_hint, ""), fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.sync_code_hint), fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

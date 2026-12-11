@@ -1,7 +1,7 @@
 # CLAUDE.md — FA IPTV
 
 > ذاكرة المشروع لـ Claude. اقرأها كاملة قبل أي عمل، وحدّثها في نهاية كل مهمة (انظر «قاعدة التحديث» بالأسفل).
-> آخر تحديث: 2026-12-08 · Android `v1.12.1` · Samsung TV `tizen-v1.8.2` · Dashboard (Cloudflare Worker) منشور
+> آخر تحديث: 2026-12-11 · Android `v1.13.0` · Samsung TV `tizen-v1.9.0` · Dashboard (Cloudflare Worker) منشور
 > 🗺️ **المرجع الشامل لكل التطبيقات:** `Moh-F/App-Template/docs/PROJECTS_OVERVIEW.md` (المصدر الوحيد). عند أي تغيير في هذا التطبيق (إصدار، ميزة، قرار، مشكلة مفتوحة) حدّث سطره هناك أيضاً بـ PR صغير على App-Template.
 
 ## قواعد العمل الثابتة (متفق عليها مع Moh)
@@ -21,7 +21,7 @@
   `app/src/main/java/com/mohdev/faiptv/{core,data,player,record,ui}` + `buildSrc/`. الإصدار في `gradle.properties` (`VERSION_NAME`).
 - **Samsung TV:** `tizen/` HTML/JS (ES5، Chromium 47) + مشغّل AVPlay. `tizen/js/*`، loader في `tizen/shell/boot.js`، أدوات `tizen/tools/{build,sign,stage,install-tv.ps1}`، اختبارات `node tizen/test/run.js` (~770 اختبار) و `tizen/test/e2e.js`. الإصدار في `tizen/config.xml`.
 - **Dashboard مشترك لكل التطبيقات:** `dashboard/` — Cloudflare Worker + D1 (`apps-dashboard`)، العنوان في `DASH_URL` بـ `gradle.properties`.
-  `POST /v1/ping` (إحصاء مجهول + feature flags + رسالة/تحديث إجباري/حظر)، `POST /v1/report` (تقارير أخطاء منقّحة)، `sync.js` (خزنة المزامنة المشفّرة + relay لإعداد الجوال بـ QR)، `weather.js` (`GET /v1/weather` وكيل OpenWeatherMap لـ Mawaqit-byty، اختبارات `npm test` في `dashboard/test/`)، cron كل ساعة (GitHub releases/CI + تنبيهات ntfy).
+  `POST /v1/ping` (إحصاء مجهول + feature flags + رسالة/تحديث إجباري/حظر)، `POST /v1/report` (تقارير أخطاء منقّحة)، `sync.js` (خزنة المزامنة المشفّرة + relay لإعداد الجوال بـ QR)، `weather.js` (`GET /v1/weather` وكيل OpenWeatherMap لـ Mawaqit-byty)، `manage.js` + `manage-page.js` (صفحة `/m` لإدارة الاشتراكات أونلاين: حسابات مدير `/v1/mgr/*` وروابط شخصية `/v1/share/*`، جدولا `mgr` و `share`)، اختبارات `node --test test/*.test.js` (Node 22، D1 وهمي على `node:sqlite` في `test/d1.js`) و `node dashboard/test/manage.e2e.mjs` (Playwright، محلياً)، cron كل ساعة (GitHub releases/CI + تنبيهات ntfy).
 - **Workflows:** `ci.yml` (tests + lint + debug/release R8)، `release.yml`، `tizen.yml`، `tizen-release.yml`، `dashboard.yml` (نشر الـ Worker عند تغيير `dashboard/`). Dependabot: PR واحد مجمّع شهرياً، minor/patch فقط.
 
 ## البناء والإصدار (تلقائي بالكامل)
@@ -44,6 +44,8 @@
 - **12-05:** Dashboard: `GET /v1/weather` (وكيل OpenWeatherMap لـ Mawaqit-byty، المفتاح سرّ في الـ Worker) + اختبارات الـ Worker تعمل في كل PR (بدون نشر).
 - **12-08:** **1.12.1 / Tizen 1.8.1**: إصلاح علوق الريموت في إعدادات Tizen على صف فيه غيمة (`row._key` كان يحمل اسم الإعداد و`FA.F.Group` يستدعيه كدالة مفاتيح → TypeError؛ صار `_skey`)، والإعدادات التي لا تُزامن أبداً تظهر بجهاز عليه قفل (`deviceLock` / `PhonelinkLock`) بدل الغيمة المشطوبة.
 
+- **12-11:** **1.13.0 / Tizen 1.9.0** إدارة الاشتراكات أونلاين (اختيار Moh: الصفحة + «أجهزتي»، مع نية طرح تجاري لاحقاً): صفحة `/m` على الـ Worker تفك خزنة الجهاز في المتصفح برمز المزامنة وتعدّل `accounts` (LWW بـ `updated` + `tomb["acc:id"]`) وتعيد التشفير، مع إعادة الدمج عند 409. حسابات مدير متعددة (zero-knowledge: PBKDF2 200k → نصف مفتاح لتشفير قائمة الأجهزة ونصف إثبات يُخزَّن SHA-256 له)، روابط شخصية `/m#s=<id>.<key>` بكلمة سر خاصة (المفتاح بعد `#` لا يصل للخادم، ومحاولات كلمة السر محدودة)، إلغاء الروابط، آخر استخدام. حماية السيرفرات بالرمز السري `srvLock` (مُزامن، Android `Prefs.serversLocked` / Tizen `Store.serversLocked`) تُفعَّل من الجهاز أو من الصفحة (تكتب `srvLock` و`pinHash` في إعدادات الخزنة). على الجهاز: الإعدادات ← المزامنة ← «إدارة الاشتراكات أونلاين» (QR لـ `/m#c=<code>`، محمي بالرمز).
+
 ## قرارات متفق عليها
 - الواجهة العربية دائماً بأرقام غربية (0-9).
 - الوضع الداكن: النص أثقل بدرجة (لا أقل من regular)، تباين WCAG AAA (≥ 7:1) لكل لوحة ألوان، وكل لون نص من الثيم (لا `LocalContentColor` الافتراضي).
@@ -57,10 +59,12 @@
 - Tizen: أيقونة `config.xml` عريضة 490×276 (16:9) RGB بدون شريط إصدار (اختيار Moh). تلفاز 2017 يأخذ أول `<icon>` فقط ويمطّه إلى 245×138 (شريط التطبيقات، `FirstScreen`) و250×250 (قائمة التطبيقات، `Panel`) في `/opt/share/webappservice/apps_icon/` (تُرى بـ `sdb shell 0 vd_applist`)، فالشريط سليم والقائمة أضيق قليلاً. 512×423 لصفحة المتجر فقط.
 - Dependabot: مجمّع شهرياً، بدون قفزات major (AGP/Kotlin).
 - فحص الاتصال: التنبيه الفوري أعلى الشاشة فقط لانقطاع الشبكة/الإنترنت أو سيرفر لا يستجيب/يرفض الدخول (البطء يظهر في شاشة الفحص وسبب الخطأ فقط)، ومشاكل السيرفر لا تُعرض فوق الفيديو. فحص قصير للإنترنت والسيرفر النشط عند البدء وكل 5 د (لا أثناء التشغيل). اختبار سرعة السيرفر يستهلك اتصالاً من الاشتراك (Tizen يرفضه أثناء التشغيل).
+- إدارة الاشتراكات أونلاين مصممة لعدة مدراء/عملاء (طرح تجاري محتمل). الخادم لا يرى أبداً رمز مزامنة أو اسم سيرفر أو كلمة مرور: كل تشفير في الصفحة. كل رابط شخصي رابط تعديل (لا يوجد «قراءة فقط» حقيقي لأن رمز المزامنة يعطي الكتابة). الصفحة لا تنشئ خزنة غير موجودة (الجهاز يجب أن يزامن مرة أولاً)، ولا تغيّر الإعدادات إذا كانت `settings` فارغة.
 - مفاتيح APIs الخارجية للصفحات الثابتة لا توضع في كود العميل أبداً: تمر عبر الـ Worker وتُحفظ كسرّ (مثال `OWM_API_KEY`)، مع cache وقائمة origins مسموحة (`WEATHER_ORIGINS`، الافتراضي `https://moh-f.github.io`).
 
 ## مفتوح / معروف
 - فحص الاتصال (1.12.0 / Tizen 1.8.0): Android بُني على CI فقط ولم يُجرَّب على جهاز؛ Tizen جُرِّب في Chromium (e2e) فقط. `webapis.network` (نوع الشبكة، IP) لم يُجرَّب على التلفاز. Ping هو زمن طلب HTTP (لا ICMP على Android/Tizen). اختبار السرعة على Tizen يتوقف عند 30 MB (ذاكرة التلفاز).
+- إدارة الاشتراكات أونلاين (1.13.0 / Tizen 1.9.0): الـ Worker والصفحة مختبران بـ node + Chromium (تشفير Tizen ودمجه الحقيقيان)؛ Android بُني على CI فقط ولم يُجرَّب على جهاز؛ Tizen جُرِّب في Chromium فقط. لم تُجرَّب على الخادم المنشور بعد الدمج. إلغاء الرابط لا يمنع من فتحه سابقاً من معرفة رمز المزامنة (الحل: تغيير الرمز على الجهاز). لا استرجاع لكلمة سر المدير.
 - `OWM_API_KEY` يضعه Moh بنفسه (سرّ في المستودع أو `wrangler secret put`)؛ بدونه `/v1/weather` يرد 503.
 - مستودع `Moh-F/FA-IPTV-sync` (خاص) ما زال يُستخدم كناقل مزامنة اختياري (Advanced).
 - ما لا يمكن على Tizen: التسجيل، PiP، VLC/مشغّل خارجي، خادم ويب LAN، اكتشاف الأجهزة بالشبكة.

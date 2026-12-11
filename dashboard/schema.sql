@@ -65,3 +65,15 @@ CREATE TABLE IF NOT EXISTS vault_hist (
 CREATE TABLE IF NOT EXISTS relay (
   id TEXT PRIMARY KEY, data TEXT NOT NULL, until INTEGER NOT NULL
 );
+-- FA IPTV online subscription management (page /m, see manage.js). Manager accounts: auth = SHA-256 of a proof the
+-- browser derives from the password (PBKDF2 with this salt), data = the manager's device list, encrypted in the browser.
+CREATE TABLE IF NOT EXISTS mgr (
+  user TEXT PRIMARY KEY, salt TEXT NOT NULL, auth TEXT NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL,
+  created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+-- Personal links of a manager: data = one device's sync code, encrypted with a key from the link key (#fragment,
+-- never sent) and the link's password; auth = SHA-256 of the proof from the same derivation.
+CREATE TABLE IF NOT EXISTS share (
+  id TEXT PRIMARY KEY, owner TEXT NOT NULL, auth TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS share_owner ON share (owner);
