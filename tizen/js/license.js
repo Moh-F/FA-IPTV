@@ -14,7 +14,7 @@
   var C = FA.Crypto;
 
   // Ed25519 public key of the server (raw 32 bytes, base64). Empty = licences are not checked at all.
-  var PUB = '';
+  var PUB = 'tI3uiWfU/MqiTdZJCLffUUmJvF8dQ8LU6Ws7NTulU/o=';
   // tests in a desktop browser (tizen/test/e2e.js) bring their own key; never on a TV
   if (!g.tizen && g.FA_LIC_TEST_PUB) PUB = g.FA_LIC_TEST_PUB;
   var APP = 'fa-iptv';

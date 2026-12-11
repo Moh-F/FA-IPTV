@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0
+- App licences are ready (not switched on yet): Settings → Licence appears once they are switched on. Every device gets a free 7-day trial, then a yearly licence per device (activation code or later online payment). A licence survives a reset or reinstall of the same device and can be moved to a new device with its licence key
+- This device's number (FA-XXXX-XXXX) now comes from the device itself, so it stays the same after a reset or reinstall; it changes once with this update
+
 ## 1.14.0
 - This device's number (Settings → Sync): a short public number like FA-3B9C-2D7E, shaped like a MAC address. Tap to copy; it is shown in "My devices" on the online page and is for support (and later the licence). It opens nothing by itself
 - "Add this device to My devices": shows an 8-character code for 15 minutes; type it on the online page (My devices → Add device) instead of the long sync code

@@ -1,5 +1,9 @@
 # Changelog (Samsung Tizen)
 
+## 1.12.0
+- App licences are ready (not switched on yet): Settings → Licence appears once they are switched on. 7-day free trial, then a yearly licence per TV (activation code or later online payment); it survives a reset of the TV and can be moved with its licence key
+- This TV's number (FA-XXXX-XXXX) now comes from the TV itself and stays the same after a reset; it changes once with this update
+
 ## 1.11.0
 - This TV's number (Settings → Sync): a short public number like FA-3B9C-2D7E (the same format as Android), shown in "My devices" on the online page
 - "Add this device to My devices": shows an 8-character code for 15 minutes to type on the online page instead of the long sync code
