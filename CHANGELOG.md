@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.2
+- Fix: the watch position of films and episodes is kept reliably. "Previous episode" no longer starts from the beginning and "next episode" no longer drops where you were: both continue where that episode was left (a finished one starts again)
+- The position is saved every 10 s, on pause, on every episode switch, on Back and when the app goes to the background, and it is never overwritten with "a few seconds in" while the player is still on its way to the saved point (it seeks again when the start seek did not land)
+
 ## 1.12.1
 - Settings that can never sync (language, layout, display / audio output, external player …) now show a device with a lock instead of the grey struck cloud, so they are no longer mistaken for settings you switched off by hand. The legend above the settings explains all three marks
 

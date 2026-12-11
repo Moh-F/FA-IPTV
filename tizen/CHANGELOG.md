@@ -1,5 +1,9 @@
 # Changelog (Samsung Tizen)
 
+## 1.8.3
+- Fix: "Previous episode" started from the beginning instead of the saved position. Both ways (previous / next, also CH± and ⏮ ⏭) now continue where that episode was left
+- The position is saved every 10 s, on pause, on every episode switch, on Back / Stop and when the TV app goes to the background, and never overwritten while the player is still on its way to the saved point (the TV player seeks again when the start seek did not land)
+
 ## 1.8.2
 - App icon wide (16:9, 490×276): the 2017 TV stretches the one app icon to a wide tile in the home bar, so the logo now looks right there (in the apps list it looks a little narrow). Appears after installing 1.8.2 once with install-tv.ps1
 
