@@ -535,13 +535,13 @@
       panel.appendChild(lEl);
       var layer;
       var list = new FA.F.List({
-        el: lEl, rowH: 92,
+        el: lEl, rowH: 76,
         count: function () { return queue.length; },
         render: function (i) {
           var c = queue[i];
           var now = FA.Repo.nowTitle(c);
-          return h('div.ch-row' + (i === qi ? '.playing' : ''), h('div.num', { text: String(c.num || i + 1) }), U.img(c.logo, 'logo', c.name),
-            h('div.txt', U.mq(vis ? vis.liveName(c) : c.name, 'name'), now ? h('div.now.nowrap', { text: now }) : null));
+          return h('div.ch-row' + (i === qi ? '.playing' : ''), S.chLogo(c, i),
+            h('div.txt', U.mq(vis ? vis.liveName(c) : c.name, 'name'), now ? U.mq(now, 'now') : null));
         },
         onOk: function (i) { UI.closeLayer(layer); zapIndex(i); }
       });

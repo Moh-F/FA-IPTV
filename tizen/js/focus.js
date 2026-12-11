@@ -127,12 +127,17 @@
   }
 
   // ---------------------------------------------------------------- base
+  /** Starts / stops every moving text (.mq) of a row: name, programme, hint and value all scroll while focused. */
+  function marqueeAll(el, on) {
+    if (!el) return;
+    if (el.classList.contains('mq')) U.marquee(el, on);
+    U.$$('.mq', el).forEach(function (m) { U.marquee(m, on); });
+  }
   function setFocusEl(old, el) {
-    if (old && old !== el) { old.classList.remove('focus'); U.marquee(U.$('.mq', old) || (old.classList.contains('mq') ? old : null), false); }
+    if (old && old !== el) { old.classList.remove('focus'); marqueeAll(old, false); }
     if (el) {
       el.classList.add('focus');
-      var mq = el.classList.contains('mq') ? el : U.$('.mq', el);
-      if (mq) U.marquee(mq, true);
+      marqueeAll(el, true);
       tip(el);
     } else tip(null);
   }
@@ -175,7 +180,7 @@
   };
   Group.prototype.blur = function () {
     this.active = false;
-    if (this.cur) { this.cur.classList.remove('focus'); U.marquee(U.$('.mq', this.cur), false); }
+    if (this.cur) { this.cur.classList.remove('focus'); marqueeAll(this.cur, false); }
     tip(null);
   };
   Group.prototype.refocus = function () { if (this.active) this.focus(null, this.cur); };

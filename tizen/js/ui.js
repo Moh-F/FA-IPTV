@@ -160,7 +160,7 @@
       var row = h('div.menu-item.f' + (it.checked ? '.chk-on' : ''),
         opts.checks !== false && it.checked != null ? h('span.chk', { text: it.checked ? '✓' : '' }) : null,
         it.icon ? FA.Theme.icon(it.icon) : null,
-        h('span.grow', { text: it.label, dir: 'auto' }),
+        U.mq(it.label, 'grow'),
         it.value != null ? h('span.side-val', { text: it.value, dir: 'auto' }) : null);
       if (it.icon) { var ic = row.querySelector('svg'); ic.style.width = '34px'; ic.style.height = '34px'; ic.style.margin = '0 18px'; }
       if (it.disabled) row.classList.add('disabled');

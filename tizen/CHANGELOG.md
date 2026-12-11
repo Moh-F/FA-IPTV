@@ -1,5 +1,12 @@
 # Changelog (Samsung Tizen)
 
+## 1.9.0
+- Long text scrolls while focused, so all of it can be read: channel names, the programme now on, programme titles in the guide, group names, settings names, hints and values, and menu items. Arabic moves to the right and Latin to the left, whatever the language of the menus; unfocused it ends in "…"
+- Each text lines up with the menus (right in Arabic, left in English / German) and keeps its own reading direction; the channel name above the guide and menu titles now line up the same way
+- Lower rows: channels 96 → 76 px, groups 84 → 64 px, settings 88 → 72 px, settings topics and menus a little lower, so more fits on the screen
+- The channel number is a small badge on the logo's corner instead of its own column
+- Wider third column (live picture + programme guide): 36% → 42% of the screen, with a bigger picture and a longer guide
+
 ## 1.8.3
 - Fix: "Previous episode" started from the beginning instead of the saved position. Both ways (previous / next, also CH± and ⏮ ⏭) now continue where that episode was left
 - The position is saved every 10 s, on pause, on every episode switch, on Back / Stop and when the TV app goes to the background, and never overwritten while the player is still on its way to the saved point (the TV player seeks again when the start seek did not land)
