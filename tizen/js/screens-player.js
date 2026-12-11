@@ -246,6 +246,7 @@
       req = r;
       started = false;
       loadAt = U.now();
+      resumeArm(r);
       setCenter('');
       setSub('');
       P.play(r, { rect: null, aspect: Store.s.aspect });
@@ -264,6 +265,7 @@
         retries = 0;
         if (playBtn) { U.clear(playBtn); playBtn.appendChild(FA.Theme.icon('pause')); }
       } else if (s === 'paused') {
+        saveResume(true);
         if (playBtn) { U.clear(playBtn); playBtn.appendChild(FA.Theme.icon('play')); }
         showOverlay(true);
       } else if (s === 'ended') onEnded();
@@ -309,6 +311,7 @@
     var onTime = function (ms) {
       if (ext) setSub(FA.Subs.at(ext.cues, ms));
       if (isLive) return;
+      resumeCheck(ms);
       var d = P.duration();
       if (d > 0) {
         var pct = ms / d * 100;
@@ -333,14 +336,38 @@
     }
 
     // ------------------------------------------------------------ resume points
-    function saveResume() {
-      if (isLive || !a) return;
-      var d = P.duration(), pos = P.time();
-      if (!(d > 0) || pos < 5000) return;
+    // The watch position is saved every 10 s, on pause, on every episode switch, on Back / Stop and when the app
+    // goes to the background. Until the player has really reached the saved point (the seek at the start can be
+    // slow or ignored), nothing is written, so a resume point is never overwritten with "a few seconds in".
+    var resumeWant = 0, resumeOk = true, resumeTry = 0, resumeFrom = 0;
+    function resumeArm(r) {
+      resumeWant = !isLive && r.startAtMs > 5000 ? r.startAtMs : 0;
+      resumeOk = !resumeWant;
+      resumeTry = 0;
+      resumeFrom = U.now();
+    }
+    /** Called with every time update: notices when the saved point is reached, seeks again if it was not. */
+    function resumeCheck(ms) {
+      if (resumeOk) return;
+      if (ms >= resumeWant - 20000) { resumeOk = true; return; }
+      if (P.state !== 'playing' || U.now() - resumeFrom < 2500) return;
+      if (resumeTry < 3) {
+        resumeTry++;
+        resumeFrom = U.now();
+        FA.Log.i('player', 'resume seek again ' + resumeTry + ' → ' + Math.round(resumeWant / 1000) + ' s');
+        P.seek(resumeWant);
+      } else resumeOk = true; // the stream cannot seek: from here on the real position counts
+    }
+    function saveResume(flush) {
+      if (isLive || !a || !req || !resumeOk) return;
+      var d = P.duration(), pos = seekPending != null ? seekPending : P.time();
+      if (!(pos >= 5000)) return;
+      if (!(d > 0)) d = 0; // some streams report no duration: the point is still kept
       Store.saveResume({
         key: req.key, accountId: a.id, kind: req.kind, title: req.title, subtitle: req.subtitle || '', poster: req.poster || '',
         posMs: Math.floor(pos), durMs: Math.floor(d), seriesId: req.seriesId || '', episodeId: req.episodeId || '', itemId: req.itemId || ''
       });
+      if (flush) Store.flush();
     }
 
     // ------------------------------------------------------------ seeking with preview (◀ ▶, held = faster)
@@ -370,8 +397,10 @@
       seekT = setTimeout(function () {
         var from = P.time(), to = seekPending;
         seekPending = null;
+        resumeOk = true; // the user chose the position
         P.seek(to);
         learnIntro(from, to);
+        saveResume();
       }, 650);
     }
 
@@ -416,20 +445,21 @@
       if (!opts.episodes) return;
       var j = opts.index + delta;
       if (j < 0 || j >= opts.episodes.length) return;
-      saveResume();
+      saveResume(true);
+      clearTimeout(seekT); seekPending = null;
       cancelNext();
       nextDone = false;
       introShown = false;
       opts.index = j;
+      // both ways (previous and next) continue where that episode was left (a finished one starts again)
       var r = FA.Repo.playEpisode(a, opts.series, opts.episodes[j]);
-      if (delta < 0) r.startAtMs = 0;
       start(r);
       drawInfo();
       showOverlay(false);
     }
 
     function onEnded() {
-      saveResume();
+      saveResume(true);
       if (hasNext() && Store.s.autoNext) { if (!nextBox) startCountdown(Store.s.nextCountdown || 10); return; }
       if (!isLive) close();
       else onError('ended');
@@ -505,13 +535,13 @@
       panel.appendChild(lEl);
       var layer;
       var list = new FA.F.List({
-        el: lEl, rowH: 92,
+        el: lEl, rowH: 76,
         count: function () { return queue.length; },
         render: function (i) {
           var c = queue[i];
           var now = FA.Repo.nowTitle(c);
-          return h('div.ch-row' + (i === qi ? '.playing' : ''), h('div.num', { text: String(c.num || i + 1) }), U.img(c.logo, 'logo', c.name),
-            h('div.txt', U.mq(vis ? vis.liveName(c) : c.name, 'name'), now ? h('div.now.nowrap', { text: now }) : null));
+          return h('div.ch-row' + (i === qi ? '.playing' : ''), S.chLogo(c, i),
+            h('div.txt', U.mq(vis ? vis.liveName(c) : c.name, 'name'), now ? U.mq(now, 'now') : null));
         },
         onOk: function (i) { UI.closeLayer(layer); zapIndex(i); }
       });
@@ -617,7 +647,7 @@
 
     // ------------------------------------------------------------ keys
     function close() {
-      saveResume();
+      saveResume(true);
       clearTimeout(retryT); clearTimeout(zapT); clearInterval(nextT); clearInterval(saveT);
       var st = UI.stack();
       var below = st[st.indexOf(screen) - 1];
@@ -684,6 +714,8 @@
     // watch time for the statistics and the home row "for this time of day"
     var watchT = setInterval(function () { if (a && started && P.state === 'playing') FA.Usage.watch(Store.profileId, a.id, req, 30000, false); }, 30000);
     var clockT = setInterval(function () { if (overlay) { tickClock(); if (!isLive && !seekPending) drawSeek(P.time(), P.duration()); } }, 1000);
+    // the app goes to the background (Home, Source, TV off): the position first, the player suspends after
+    function onVis() { if (document.hidden) saveResume(true); }
     var screen = {
       el: el, isPlayer: true,
       show: function () {
@@ -697,15 +729,17 @@
         }
         start(req);
         showOverlay(false);
-        saveT = setInterval(saveResume, 15000);
+        saveT = setInterval(function () { saveResume(false); }, 10000);
+        document.addEventListener('visibilitychange', onVis);
       },
       hide: function () {
         document.body.classList.remove('playing');
         P.off('state', onState); P.off('error', onError); P.off('time', onTime); P.off('subtitle', onSub); P.off('ready', drawTech);
+        document.removeEventListener('visibilitychange', onVis);
         clearInterval(saveT);
-        saveResume();
+        saveResume(true);
       },
-      destroy: function () { clearInterval(watchT); clearInterval(clockT); clearInterval(saveT); clearTimeout(hideT); },
+      destroy: function () { clearInterval(watchT); clearInterval(clockT); clearInterval(saveT); clearTimeout(hideT); document.removeEventListener('visibilitychange', onVis); },
       refocus: function () { if (ctrlGroup.active) ctrlGroup.focus(); },
       key: key
     };

@@ -39,6 +39,13 @@
     return vis.liveIn(group);
   };
 
+  /** Channel logo with its number as a small badge in the corner (no own column: the space goes to the name). */
+  S.chLogo = function (ch, i) {
+    var box = U.img(ch.logo, 'logo', ch.name);
+    box.appendChild(h('span.num', { text: String(ch.num || i + 1) }));
+    return box;
+  };
+
   S.livePage = function (shell) {
     var el = h('div.live-page');
     var colG = h('div.live-col.col-groups', h('div.col-title', { text: t('nav_live') }));
@@ -52,7 +59,7 @@
 
     var box = h('div.preview-box', h('div.pv-hint', { text: '' }));
     var pvLogo = h('div.logo');
-    var pvName = h('div.name');
+    var pvName = U.mq('', 'name');
     var pvMeta = h('div.muted.small');
     var pvHead = h('div.pv-head', pvLogo, h('div.grow', pvName, pvMeta));
     var epgEl = h('div.epg-list', { style: { overflow: 'hidden' } });
@@ -71,7 +78,7 @@
     function acc() { return Store.active(); }
 
     var gList = new FA.F.List({
-      el: gListEl, rowH: 84,
+      el: gListEl, rowH: 64,
       count: function () { return groups.length; },
       render: function (i) {
         var gr = groups[i];
@@ -91,16 +98,15 @@
     gList.links = {};
 
     var cList = new FA.F.List({
-      el: cListEl, rowH: 96,
+      el: cListEl, rowH: 76,
       count: function () { return chans.length; },
       render: function (i) {
         var ch = chans[i];
         var a = acc();
         var now = FA.Repo.nowTitle(ch);
         var row = h('div.ch-row' + (ch.id === playingId ? '.playing' : '') + (a && Store.s.brokenMode === 'mark' && FA.Broken.isBroken(a.id, ch.id) ? '.broken' : ''),
-          h('div.num', { text: String(ch.num || i + 1) }),
-          U.img(ch.logo, 'logo', ch.name),
-          h('div.txt', U.mq(vis.liveName(ch), 'name'), now ? h('div.now.nowrap', { text: now, dir: 'auto' }) : null),
+          S.chLogo(ch, i),
+          h('div.txt', U.mq(vis.liveName(ch), 'name'), now ? U.mq(now, 'now') : null),
           ch.archiveDays > 0 ? FA.Theme.icon('history', 'ic') : null,
           a && Store.isFav(a.id, 'live:' + ch.id) ? h('span.mark', { text: '★' }) : null);
         if (moving && moving.key === 'live:' + ch.id) row.classList.add('sel');
@@ -168,7 +174,7 @@
 
     function clearPreview() {
       currentCh = null;
-      U.clear(pvLogo); pvName.textContent = ''; pvMeta.textContent = '';
+      U.clear(pvLogo); pvName.firstChild.textContent = ''; pvMeta.textContent = '';
       U.clear(epgEl);
       stopPreview();
     }
@@ -190,8 +196,7 @@
       epgFull = false;
       U.clear(pvLogo); pvLogo.appendChild(U.img(ch.logo, '', ch.name));
       pvLogo.firstChild.style.width = '100%'; pvLogo.firstChild.style.height = '100%';
-      pvName.textContent = vis.liveName(ch);
-      pvName.setAttribute('dir', 'auto');
+      pvName.firstChild.textContent = vis.liveName(ch);
       pvMeta.textContent = '#' + (ch.num || '') + (ch.archiveDays > 0 ? '  ·  ' + t('epg_archive_days', ch.archiveDays) : '');
       clearTimeout(epgT);
       U.clear(epgEl);
@@ -243,7 +248,7 @@
           h('div.flex.center', h('span.t', { text: U.hhmm(p.start, Store.s.clock24) + ' – ' + U.hhmm(p.end, Store.s.clock24) }),
             isNow ? h('span.chip.live', { text: t('epg_now'), style: { margin: '0 12px' } }) : null,
             arch ? h('span.chip.acc', { text: t('epg_catchup'), style: { margin: '0 12px' } }) : null),
-          h('div.title.nowrap', { text: p.title || '—', dir: 'auto' }),
+          U.mq(p.title || '—', 'title'),
           isNow ? h('div.bar', h('div', { style: { width: Math.round((now - p.start) / (p.end - p.start) * 100) + '%' } })) : null);
         row._ok = function () {
           if (isNow) play(ch);

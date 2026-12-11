@@ -35,7 +35,7 @@
         var vis = FA.Vis.get();
         var cat = r.kind === 'live' ? vis.lib.liveCatName[r.item.categoryId] : r.kind === 'movie' ? vis.lib.movieCatName[r.item.categoryId] : vis.lib.seriesCatName[r.item.categoryId];
         return h('div.ch-row', FA.Theme.icon(r.kind === 'live' ? 'live' : r.kind === 'movie' ? 'movie' : 'series', 'ic'), U.img(img, 'logo', r.item.name),
-          h('div.txt', U.mq(r.kind === 'live' ? vis.liveName(r.item) : r.item.name, 'name'), h('div.now.nowrap', { text: (r.kind === 'live' ? '#' + r.item.num + ' · ' : '') + (cat || ''), dir: 'auto' })));
+          h('div.txt', U.mq(r.kind === 'live' ? vis.liveName(r.item) : r.item.name, 'name'), U.mq((r.kind === 'live' ? '#' + r.item.num + ' · ' : '') + (cat || ''), 'now')));
       },
       onOk: function (i) {
         var r = results[i];
@@ -534,8 +534,9 @@
         var sm = marks && r.sync ? h('span.sync-ic.' + (r.sync === 'on' ? 'on' : r.sync === 'paused' ? 'paused' : 'never'),
           { title: t(r.sync === 'on' ? 'sync_mark_on' : r.sync === 'paused' ? 'sync_mark_off' : 'sync_mark_never') },
           FA.Theme.icon(r.sync === 'on' ? 'cloud' : r.sync === 'paused' ? 'cloudOff' : 'deviceLock')) : null;
-        var row = h('div.set-row.f', h('div.lbl', h('div.ln', h('span', { text: r.label, dir: 'auto' }), sm), r.hint ? h('div.hint', { text: r.hint }) : null),
-          r.sw ? h('div.switch' + (r.sw() ? '.on' : '')) : (val != null ? h('div.val.nowrap', { text: val, dir: 'auto' }) : null));
+        // one line each: a long name, hint or value scrolls while the row is focused (in its own reading direction)
+        var row = h('div.set-row.f', h('div.lbl', h('div.ln', U.mq(r.label, 'lt'), sm), r.hint ? U.mq(r.hint, 'hint') : null),
+          r.sw ? h('div.switch' + (r.sw() ? '.on' : '')) : (val != null ? U.mq(val, 'val') : null));
         row._ok = function () { r.ok(); if (r.sw) draw(); };
         // the setting's name must not go into row._key: the focus group calls row._key(k) as a key handler,
         // a string there threw on every arrow key and focus got stuck on that row

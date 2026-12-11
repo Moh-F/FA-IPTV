@@ -22,8 +22,8 @@ var cats = [
   ['6', 'EN | News'], ['7', 'Kids | أطفال'], ['8', 'XXX Adult']
 ];
 var names = {
-  '1': ['الجزيرة', 'العربية', 'سكاي نيوز عربية', 'الحدث', 'بي بي سي عربي', 'فرانس 24 عربي'],
-  '2': ['beIN Sports 1 HD', 'beIN Sports 2 HD', 'SSC 1', 'AD Sports 1', 'الكأس 1'],
+  '1': ['الجزيرة', 'العربية', 'سكاي نيوز عربية - البث المباشر للأخبار العاجلة على مدار الساعة HD', 'الحدث', 'بي بي سي عربي', 'فرانس 24 عربي'],
+  '2': ['beIN Sports 1 HD Premium – Live Football and the Champions League', 'beIN Sports 2 HD', 'SSC 1', 'AD Sports 1', 'الكأس 1'],
   '3': ['MBC 1', 'MBC 2', 'MBC 3', 'MBC 4', 'MBC Action', 'MBC Drama', 'MBC Masr'],
   '4': ['Das Erste HD', 'ZDF HD', 'tagesschau24', 'n-tv', 'WELT'],
   '5': ['Sky Sport Bundesliga 1', 'Sport1 HD', 'Eurosport 1 DE'],
@@ -58,7 +58,7 @@ function epg(id, full) {
   var k = 0;
   for (var t = start; t < end; t += 3600) {
     k++;
-    out.push({ id: String(k), title: b64((id % 2 ? 'برنامج ' : 'Programme ') + k), description: b64('Description ' + k + ' of channel ' + id), start_timestamp: String(t), stop_timestamp: String(t + 3600), has_archive: t + 3600 < now && id % 3 === 0 ? 1 : 0 });
+    out.push({ id: String(k), title: b64((id % 2 ? 'برنامج ' : 'Programme ') + k + (k === 2 ? (id % 2 ? ' - نشرة الأخبار المسائية الطويلة مع آخر المستجدات' : ' – The long evening news bulletin with all the latest updates') : '')), description: b64('Description ' + k + ' of channel ' + id), start_timestamp: String(t), stop_timestamp: String(t + 3600), has_archive: t + 3600 < now && id % 3 === 0 ? 1 : 0 });
   }
   return { epg_listings: out };
 }

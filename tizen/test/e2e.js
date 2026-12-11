@@ -74,6 +74,24 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('ArrowDown', 2);
   await page.waitForTimeout(1500);
   await shot('06-live');
+  // long names scroll while focused, in their own reading direction: Arabic to the right, Latin to the left
+  async function marqueeOf() {
+    return page.evaluate(function () {
+      var r = document.querySelector('.ch-row.focus .name > span');
+      var m = r && /translateX\((-?[\d.]+)px\)/.exec(r.style.transform || '');
+      return { text: r ? r.textContent : '', x: m ? +m[1] : 0, clipped: r ? r.scrollWidth > r.parentNode.clientWidth : false };
+    });
+  }
+  var mqAr = await marqueeOf();
+  if (!(mqAr.x > 0)) throw new Error('Arabic name does not scroll to the right: ' + JSON.stringify(mqAr));
+  await shot('06b-live-marquee-ar', 2500);
+  await key('ArrowDown', 4);
+  await page.waitForTimeout(1300);
+  var mqEn = await marqueeOf();
+  if (!(mqEn.x < 0) || mqEn.text.indexOf('beIN') !== 0) throw new Error('Latin name does not scroll to the left: ' + JSON.stringify(mqEn));
+  await shot('06c-live-marquee-en', 2500);
+  await key('ArrowUp', 4);
+  await page.waitForTimeout(600);
   await key('ArrowRight');
   await page.waitForTimeout(800);
   await shot('07-live-epg');
@@ -155,6 +173,41 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('Enter');
   await page.waitForTimeout(1200);
   await shot('16-series-detail');
+  // watch position between episodes: ◀ previous episode keeps where this one was, and both continue where they were left
+  await page.evaluate(function () {
+    var a = FA.Store.active(), s = FA.Repo.lib.raw.series[0];
+    return FA.Repo.seriesInfo(a, s).then(function (si) {
+      var all = [];
+      Object.keys(si.seasons).sort(function (x, y) { return x - y; }).forEach(function (k) { all = all.concat(si.seasons[k]); });
+      window.__eps = all.map(function (e) { return 'ep:' + e.id; });
+      FA.Screens.playEpisode(a, s, all, all[1]);
+    });
+  });
+  var pl = function () { return page.evaluate(function () { return { key: FA.Player.req && FA.Player.req.key, t: FA.Player.time(), eps: window.__eps, r0: FA.Store.resume(window.__eps[0]), r1: FA.Store.resume(window.__eps[1]) }; }); };
+  await page.waitForTimeout(2500);
+  await page.evaluate(function () { FA.Player.seek(20000); });
+  await page.waitForTimeout(1500);
+  await page.evaluate(function () { FA.UI.key('prevtrack'); });
+  await page.waitForTimeout(2500);
+  var w = await pl();
+  if (w.key !== w.eps[0]) throw new Error('previous episode not playing: ' + w.key);
+  if (!w.r1 || w.r1.posMs < 19000) throw new Error('position of the episode left not saved: ' + JSON.stringify(w.r1));
+  await page.evaluate(function () { FA.Player.seek(12000); });
+  await page.waitForTimeout(1500);
+  await page.evaluate(function () { FA.UI.key('nexttrack'); });
+  await page.waitForTimeout(3000);
+  w = await pl();
+  if (w.key !== w.eps[1] || w.t < 19000) throw new Error('back to the episode: did not continue at its position: ' + JSON.stringify([w.key, w.t]));
+  if (!w.r0 || w.r0.posMs < 11000) throw new Error('position of the previous episode not saved: ' + JSON.stringify(w.r0));
+  await page.evaluate(function () { FA.UI.key('prevtrack'); });
+  await page.waitForTimeout(3000);
+  w = await pl();
+  if (w.key !== w.eps[0] || w.t < 11000) throw new Error('previous episode started from the beginning: ' + JSON.stringify([w.key, w.t]));
+  await shot('16b-episode-resume');
+  await page.evaluate(function () { FA.UI.key('stop'); });
+  await page.waitForTimeout(500);
+  w = await pl();
+  if (!w.r0 || w.r0.posMs < 11000) throw new Error('position not kept on Stop: ' + JSON.stringify(w.r0));
   await key('Escape');
   await page.waitForTimeout(300);
 
@@ -272,9 +325,38 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   });
   await page.waitForTimeout(600);
   await shot('19-settings-ar');
+  // a settings row with a hint longer than the row: one line, and it scrolls while focused
+  await key('ArrowDown', 7); await key('ArrowLeft');
+  async function hintState() {
+    return page.evaluate(function () {
+      var s = document.querySelector('.set-row.focus .hint > span');
+      return s ? { over: s.scrollWidth - s.parentNode.clientWidth, tf: s.style.transform || '' } : { over: 0, tf: '' };
+    });
+  }
+  var hs = await hintState();
+  for (var hi = 0; hi < 20 && hs.over <= 4; hi++) { await key('ArrowUp'); hs = await hintState(); }
+  if (hs.over > 4) {
+    await page.waitForTimeout(1200);
+    hs = await hintState();
+    if (!/translateX\([\d.]+px\)/.test(hs.tf)) throw new Error('long Arabic hint does not scroll: ' + JSON.stringify(hs));
+    await shot('19b-settings-hint-marquee-ar', 1800);
+  } else console.log('no settings hint longer than its row (nothing to scroll)');
   await page.evaluate(function () { FA.Screens.current.go('live', true); });
   await page.waitForTimeout(1500);
   await shot('20-live-ar');
+  // Arabic menus, Latin name: it starts at its own reading start (left) and moves to the left, never cut at the start
+  await key('ArrowDown', 6);
+  await page.waitForTimeout(300);
+  var startGap = await page.evaluate(function () {
+    var s = document.querySelector('.ch-row.focus .name > span');
+    return s ? Math.round(s.getBoundingClientRect().left - s.parentNode.getBoundingClientRect().left) : 99;
+  });
+  if (Math.abs(startGap) > 2) throw new Error('Latin name in the Arabic list does not start at its left edge: ' + startGap);
+  await page.waitForTimeout(1000);
+  var mqEnAr = await marqueeOf();
+  if (!(mqEnAr.x < 0) || mqEnAr.text.indexOf('beIN') !== 0) throw new Error('Latin name in the Arabic list does not scroll to the left: ' + JSON.stringify(mqEnAr));
+  await shot('20b-live-ar-marquee-en', 2500);
+  await key('ArrowUp', 6);
   await page.evaluate(function () { FA.Store.update({ theme: 'light', palette: 'ocean' }); });
   await page.evaluate(function () { FA.Screens.current.go('home', true); });
   await page.waitForTimeout(800);
