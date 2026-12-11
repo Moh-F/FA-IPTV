@@ -197,7 +197,7 @@ object Sync {
         repeat(3) {
             val code = Cloud.newLinkCode()
             val ids = Cloud.linkIds(code)
-            val msg = JSONObject().put("t", "manage").put("code", Prefs.s.syncPass).put("dev", Cloud.deviceLabel(Prefs.s.deviceId))
+            val msg = JSONObject().put("t", "manage").put("code", Prefs.s.syncPass).put("dev", Cloud.publicId)
                 .put("name", android.os.Build.MODEL.take(40)).toString()
             val st = runCatching { Cloud.relayPut(ids.id, Cloud.seal(msg, ids.key)) }.getOrElse { AppLog.w("sync", "offer: ${why(it)}"); return@withContext null }
             if (st in 200..299) return@withContext code

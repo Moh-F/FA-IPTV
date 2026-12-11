@@ -44,6 +44,8 @@ object Nav {
     var pinThen by mutableStateOf<(() -> Unit)?>(null)
     var update by mutableStateOf<UpdateInfo?>(null)
     var showLog by mutableStateOf(false)
+    /** licence dialog: 0 = none, 1 = state and actions, 2 = enter activation code, 3 = enter licence key */
+    var lic by mutableStateOf(0)
     var toast by mutableStateOf<String?>(null)
     /** account id to channel id that should start now (reminder / automatic start) */
     var pendingPlay by mutableStateOf<Pair<String, String>?>(null)
@@ -70,6 +72,8 @@ object Nav {
     }
 
     fun play(ctx: Context, req: PlayRequest, forceInternal: Boolean = false) {
+        // no licence (trial over, expired, blocked): the licence dialog instead of a stream (core/License.kt)
+        if (!com.mohdev.faiptv.core.License.canPlay()) { lic = 1; return }
         val acc = Prefs.active
         if (req.kind == Kind.LIVE && req.liveId != null && acc != null && !req.isCatchup) Prefs.pushRecent(acc.id, req.liveId)
         AppLog.i("play", "${req.kind} ${req.key}")
@@ -82,6 +86,7 @@ object Nav {
     }
 
     fun openInternal(req: PlayRequest) {
+        if (!com.mohdev.faiptv.core.License.canPlay()) { lic = 1; return }
         if (top is Route.Player) replaceTop(Route.Player(req)) else push(Route.Player(req))
     }
 }

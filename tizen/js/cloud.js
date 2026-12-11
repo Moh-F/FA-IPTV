@@ -53,6 +53,14 @@
     var c = String(id || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8);
     return 'FA-' + (c.match(/.{1,4}/g) || []).join('-');
   };
+  /**
+   * The device number people see: from the licence fingerprint (js/license.js, hash of the TV's DUID), so it is the
+   * same after a reinstall or a factory reset and equals the number in the licence panel. Falls back to deviceId.
+   */
+  Cloud.publicId = function () {
+    var fp = FA.Lic && FA.Lic.fingerprint ? FA.Lic.fingerprint() : '';
+    return Cloud.deviceLabel(fp || Cloud.deviceId());
+  };
   /** This TV's own id, made once (8 hex characters like Android's deviceId). */
   Cloud.deviceId = function () {
     var S = FA.Store;

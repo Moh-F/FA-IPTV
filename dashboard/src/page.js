@@ -134,6 +134,31 @@ ${loggedIn ? `
     <button class="sec" onclick="addFlag()">+ مفتاح</button>
     <div style="margin-top:14px"><button onclick="saveCfg()">حفظ</button><button class="sec" onclick="clearMsg()" style="margin-inline-start:8px">حذف الرسالة</button><span class="ok" id="saved"></span></div>
   </div>
+  <div class="card" id="licCard"><h2>التراخيص <span class="mut">— تجربة، ترخيص لكل جهاز، أكواد التفعيل</span></h2>
+    <div id="licWarn"></div>
+    <div class="grid" id="licTiles"></div>
+    <div class="row">
+      <div><label class="auto"><input type="checkbox" id="lOn"> نظام التراخيص مفعّل (مطفأ = التطبيق يعمل للجميع بدون قيود)</label></div>
+      <div><label>أيام التجربة</label><input id="lTrial" type="number" min="0" max="90"></div>
+      <div><label>أيام السماح بعد الانتهاء</label><input id="lGrace" type="number" min="0" max="60"></div>
+      <div><label>نقل مجاني في السنة</label><input id="lMoves" type="number" min="0" max="20"></div>
+      <div><label>أيام العمل بدون إنترنت</label><input id="lOff" type="number" min="1" max="60"></div>
+    </div>
+    <div class="acts"><button onclick="licSave()">حفظ إعدادات التراخيص</button><span class="ok" id="lSaved"></span></div>
+    <h3>الطلبات المفتوحة</h3><div id="licReq"></div>
+    <h3>أكواد التفعيل</h3>
+    <div class="row">
+      <div><label>العدد</label><input id="cN" type="number" min="1" max="500" value="10"></div>
+      <div><label>المدة (أيام)</label><input id="cDays" type="number" min="1" max="3650" value="365"></div>
+      <div><label>اسم الدفعة (مثلاً اسم الموزّع)</label><input id="cBatch" maxlength="40"></div>
+    </div>
+    <div class="acts"><button onclick="licCodes()">إنشاء أكواد</button><span class="mut">الأكواد تظهر مرة واحدة فقط، انسخها فوراً.</span></div>
+    <textarea id="cOut" dir="ltr" readonly style="display:none;height:120px"></textarea>
+    <div class="tw"><table><thead><tr><th>الدفعة</th><th>المدة</th><th>العدد</th><th>مستخدم</th><th>أُنشئت</th><th></th></tr></thead><tbody id="cBatches"></tbody></table></div>
+    <h3>أجهزة التراخيص</h3>
+    <input id="lq" placeholder="بحث: FA-XXXX-XXXX أو الطراز…" oninput="clearTimeout(window.lqt);window.lqt=setTimeout(licDevices,300)">
+    <div class="tw"><table><thead><tr><th>رقم الجهاز</th><th>الحالة</th><th>ينتهي</th><th>المنصة</th><th>الطراز</th><th>النسخة</th><th>آخر ظهور</th></tr></thead><tbody id="licDevs"></tbody></table></div>
+  </div>
   <div class="card"><h2>الأجهزة (آخر 300) <span class="mut">— اضغط على جهاز لرؤية تفاصيله</span></h2>
     <input id="q" placeholder="بحث: نسخة، طراز، دولة، ملاحظة…" oninput="clearTimeout(window.qt);window.qt=setTimeout(loadDevices,300)">
     <div class="tw"><table><thead><tr><th>التطبيق</th><th>آخر ظهور</th><th>النسخة</th><th>النوع</th><th>الطراز</th><th>أندرويد</th><th>الدولة</th><th>اللغة</th><th>مرات الفتح</th><th>أخطاء</th><th>أول ظهور</th><th></th></tr></thead><tbody id="devs"></tbody></table></div>
@@ -321,7 +346,7 @@ const EVERY=300;let LEFT=EVERY,AUTO=true,BUSY=false;
 try{AUTO=localStorage.getItem("autoRefresh")!=="0"}catch(e){}
 function setAuto(v){AUTO=v;LEFT=EVERY;try{localStorage.setItem("autoRefresh",v?"1":"0")}catch(e){}tick(true)}
 function typing(){const a=document.activeElement;return !!a&&a.matches("textarea,select,input:not([type=checkbox])")}
-function loaders(){return APP===SYS?[loadOverview()]:[loadOverview(),loadStats(),loadDevices(),loadIssues(),DIRTY?null:loadCfg()]}
+function loaders(){return APP===SYS?[loadOverview()]:[loadOverview(),loadStats(),loadDevices(),loadIssues(),DIRTY?null:loadCfg(),APP?loadLic():null]}
 async function refreshNow(){if(BUSY)return;BUSY=true;$("rf").classList.add("spin");
   try{await loadApps();await Promise.all(loaders())}
   catch(e){$("upd").textContent="⚠ تعذّر التحديث — سيُعاد المحاولة"}
@@ -331,6 +356,53 @@ function tick(show){if(!AUTO){$("cd").textContent="";return}
   const m=Math.floor(LEFT/60),s=LEFT%60;$("cd").textContent="· تحديث خلال "+m+":"+String(s).padStart(2,"0")+(typing()&&LEFT<=30?" (بعد الانتهاء من الكتابة)":"")}
 $("ctl").addEventListener("input",()=>setDirty());
 addEventListener("beforeunload",e=>{if(DIRTY){e.preventDefault();e.returnValue=""}});
+// ---- licences: settings, requests, codes, devices (see license.js)
+let LIC=null,LDEVS=[];
+const LST={off:"النظام مطفأ",trial:"تجربة",active:"مفعّل",grace:"مهلة",expired:"منتهٍ",blocked:"محظور"};
+const LSRC={code:"كود",gift:"هدية",owner:"مالك",stripe:"بطاقة",crypto:"عملات مشفرة",manual:"يدوي"};
+const LREQ={trial:"تمديد التجربة",transfer:"نقل إضافي"};
+function lState(d){const n=Date.now();if(d.blocked)return "blocked";if(d.licEnd&&d.licEnd>d.trialEnd)return d.licEnd>n?"active":"expired";return d.trialEnd>n?"trial":"expired"}
+async function loadLic(){if(!APP||APP===SYS)return;LIC=await api("/api/lic/overview?app="+APP);const c=LIC.counts,g=LIC.config;
+  $("licWarn").innerHTML=LIC.keyReady?"":'<p class="err">مفتاح التوقيع LIC_PRIVATE_KEY غير موجود في الـ Worker: التطبيق لن يحصل على ترخيص حتى يُضاف.</p>';
+  $("licTiles").innerHTML=[["أجهزة",c.devices],["في التجربة",c.trials],["تراخيص فعّالة",c.active],["تنتهي خلال 30 يوماً",c.endingIn30],["طلبات مفتوحة",c.requests],["أكواد متاحة / مستخدمة",c.codesFree+" / "+c.codesUsed]]
+    .map(([l,v])=>'<div class="tile"><b>'+esc(v)+"</b><span>"+l+"</span></div>").join("");
+  if(!typing()){$("lOn").checked=g.on;$("lTrial").value=g.trialDays;$("lGrace").value=g.graceDays;$("lMoves").value=g.transfersPerYear;$("lOff").value=g.offlineDays}
+  $("licReq").innerHTML=LIC.requests.length?LIC.requests.map(r=>'<div class="line"><b class="ltr">'+esc(r.pub)+"</b><span>"+esc(LREQ[r.kind]||r.kind)+'</span><span class="mut">'+esc(r.msg||"")+'</span><span class="mut ltr">'+fmt(r.t)+"</span>"+
+    (r.kind==="trial"?'<input id="rd'+r.id+'" type="number" value="7" min="1" max="365" style="width:70px"> يوم':"")+
+    '<button onclick="licAnswer('+r.id+',1)">قبول</button><button class="sec" onclick="licAnswer('+r.id+',0)">رفض</button></div>').join(""):'<p class="mut">لا يوجد طلبات.</p>';
+  const b=await api("/api/lic/codes?app="+APP);
+  $("cBatches").innerHTML=b.batches.map(x=>"<tr><td>"+esc(x.batch)+'</td><td class="ltr">'+x.days+'</td><td class="ltr">'+x.n+'</td><td class="ltr">'+(x.used||0)+'</td><td class="ltr">'+fmtD(x.created)+"</td><td>"+
+    '<button class="sec" onclick="licBatch(\\''+esc(x.batch).replace(/'/g,"")+"',"+(x.off?0:1)+')">'+(x.off?"تفعيل الباقي":"إيقاف الباقي")+"</button></td></tr>").join("")||'<tr><td colspan="6" class="mut">لا يوجد أكواد بعد</td></tr>';
+  licDevices()}
+async function licSave(){if($("lOn").checked&&!LIC.config.on&&!confirm("تشغيل نظام التراخيص؟ كل جهاز يبدأ تجربته من الآن، وبعدها يحتاج ترخيصاً."))return;
+  await post("/api/lic/config?app="+APP,{on:$("lOn").checked,trialDays:+$("lTrial").value,graceDays:+$("lGrace").value,transfersPerYear:+$("lMoves").value,offlineDays:+$("lOff").value});
+  $("lSaved").textContent="✓ تم الحفظ";setTimeout(()=>$("lSaved").textContent="",3000);loadLic()}
+async function licAnswer(id,ok){const d=$("rd"+id);await post("/api/lic/answer?app="+APP,{id,ok:!!ok,days:d?+d.value:7});loadLic()}
+async function licCodes(){const n=+$("cN").value;if(!confirm("إنشاء "+n+" كود، كل كود "+$("cDays").value+" يوم؟"))return;
+  const r=await post("/api/lic/codes?app="+APP,{n,days:+$("cDays").value,batch:$("cBatch").value.trim()});
+  const o=$("cOut");o.style.display="";o.value=r.codes.join("\\n");o.select();loadLic()}
+async function licBatch(batch,off){await post("/api/lic/codes/disable?app="+APP,{batch,disabled:!!off});loadLic()}
+async function licDevices(){if(!APP||APP===SYS)return;const r=await api("/api/lic/devices?app="+APP+"&q="+encodeURIComponent($("lq").value));LDEVS=r.devices;
+  $("licDevs").innerHTML=LDEVS.map((d,i)=>{const st=lState(d);return '<tr class="click" onclick="licOpen('+i+')"><td class="ltr">'+esc(d.pub)+'</td><td><span class="pill '+(st==="active"?"g":st==="expired"||st==="blocked"?"b":"")+'">'+LST[st]+'</span></td><td class="ltr">'+
+    fmtD(st==="active"||(d.licEnd&&d.licEnd>d.trialEnd)?d.licEnd:d.trialEnd)+"</td><td>"+esc(d.platform)+'</td><td class="ltr">'+esc(d.model)+'</td><td class="ltr">'+esc(d.ver)+'</td><td class="ltr">'+fmt(d.seen)+"</td></tr>"}).join("")||'<tr><td colspan="7" class="mut">لا يوجد أجهزة</td></tr>'}
+async function licOpen(i){const x=LDEVS[i];if(!x)return;const d=await api("/api/lic/device?app="+APP+"&pub="+encodeURIComponent(x.pub));if(d.error)return;const v=d.device;
+  $("dlgBody").innerHTML='<h2 style="margin:0 0 10px;font-size:17px" class="ltr">'+esc(v.pub)+" · "+esc(v.model||"")+' <span class="pill">'+esc(LST[d.state]||d.state)+"</span></h2>"+
+    '<dl class="kv"><dt>المنصة / النسخة</dt><dd>'+esc(v.platform)+" · "+esc(v.ver)+"</dd><dt>أول ظهور</dt><dd>"+fmt(v.first)+"</dd><dt>آخر ظهور</dt><dd>"+fmt(v.seen)+"</dd><dt>نهاية التجربة</dt><dd>"+fmt(v.trialEnd)+"</dd><dt>ينتهي</dt><dd>"+fmt(d.exp)+"</dd></dl>"+
+    '<div class="tw"><table><thead><tr><th>الترخيص</th><th>المصدر</th><th>من</th><th>إلى</th><th>مفتاح النقل</th><th>نقل</th><th></th></tr></thead><tbody>'+
+    (d.licenses.map(l=>'<tr><td class="ltr">'+esc(l.id)+"</td><td>"+esc(LSRC[l.source]||l.source)+(l.ref?" · "+esc(l.ref):"")+'</td><td class="ltr">'+fmtD(l.start)+'</td><td class="ltr">'+fmtD(l.end)+'</td><td class="ltr">'+esc(l.key)+'</td><td class="ltr">'+JSON.parse(l.moves||"[]").length+"</td><td>"+
+      (l.revoked?'<span class="pill b">ملغى</span>':'<button class="bad" onclick="licRevoke(\\''+esc(l.id)+'\\')">إلغاء</button>')+"</td></tr>").join("")||'<tr><td colspan="7" class="mut">لا يوجد ترخيص</td></tr>')+"</tbody></table></div>"+
+    '<div class="acts" style="margin-top:10px"><input id="ldDays" type="number" value="7" min="-365" max="3650" style="width:80px"> يوم '+
+    '<button class="sec" onclick="licAct(\\'trial\\')">تمديد التجربة</button><button onclick="licAct(\\'grant\\')">ترخيص هدية</button><button class="sec" onclick="licAct(\\'owner\\')">ترخيص مالك دائم</button>'+
+    '<button class="'+(v.blocked?"sec":"bad")+'" onclick="licAct(\\''+(v.blocked?"unblock":"block")+'\\')">'+(v.blocked?"إلغاء الحظر":"حظر")+"</button></div>"+
+    '<div class="mut" style="margin-top:10px">السجل</div>'+d.events.map(e=>'<div class="line"><span class="mut ltr">'+fmt(e.t)+"</span><span>"+esc(e.kind)+'</span><span class="mut ltr">'+esc(e.detail||"")+"</span></div>").join("");
+  window.LPUB=v.pub;$("dlg").showModal()}
+async function licAct(a){const pub=window.LPUB,days=+$("ldDays").value;
+  if(a==="trial")await post("/api/lic/trial?app="+APP,{pub,days});
+  if(a==="grant")await post("/api/lic/grant?app="+APP,{pub,days});
+  if(a==="owner"){if(!confirm("ترخيص دائم لهذا الجهاز؟"))return;await post("/api/lic/grant?app="+APP,{pub,source:"owner"})}
+  if(a==="block"||a==="unblock"){if(a==="block"&&!confirm("حظر هذا الجهاز؟"))return;await post("/api/lic/block?app="+APP,{pub,blocked:a==="block"})}
+  $("dlg").close();loadLic()}
+async function licRevoke(id){if(!confirm("إلغاء هذا الترخيص؟"))return;await post("/api/lic/revoke?app="+APP,{id});$("dlg").close();loadLic()}
 async function loadAll(){show();await loadApps();await Promise.all(loaders());LEFT=EVERY;tick(true)}
 $("auto").checked=AUTO;loadAll();setInterval(()=>tick(false),1000);
 </script>` : `

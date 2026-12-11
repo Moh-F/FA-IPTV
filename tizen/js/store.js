@@ -108,6 +108,7 @@
     statsId: '',
     deviceId: '',   // this installation (8 hex characters, never synced): Cloud.deviceLabel shows it as FA-XXXX-XXXX
     seenMessage: '',
+    licWarnDay: '',
     reconnect: true,
     // screen saver (0 = off), weather, prayer times, mosque page on mawaqit.net
     saverMin: 10,

@@ -9,7 +9,8 @@ var fs = require('fs');
 var zlib = require('zlib');
 
 global.window = undefined;
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'netcheck', 'subs', 'crypto', 'cloud', 'sync', 'theme', 'ota'].forEach(function (m) {
+global.nacl = require(path.join(__dirname, '..', 'js', 'nacl.js'));
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'netcheck', 'subs', 'crypto', 'cloud', 'sync', 'theme', 'ota', 'license'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -21,6 +22,38 @@ function eq(a, b, msg) {
 }
 function ok(v, msg) { eq(!!v, true, msg); }
 function test(name, fn) { try { fn(); } catch (e) { failed++; console.error('FAIL ' + name + ': ' + (e && e.stack || e)); } }
+
+// ---------------------------------------------------------------- app licence (LicenseTest.kt, dashboard/test/license.test.js)
+test('licence token and rules', function () {
+  var L = FA.Lic, U = FA.U, nc = require('crypto');
+  var kp = nc.generateKeyPairSync('ed25519');
+  var pub = kp.publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
+  var fp = L.hashId('duid:TEST-DUID');
+  eq(fp, nc.createHash('sha256').update('fa-iptv-lic-v1:duid:TEST-DUID').digest('hex'), 'fingerprint = sha256(salt + id)');
+  eq(L.pubId('a46e5d2b' + fp.slice(8)), 'FA-A46E-5D2B', 'public id');
+  var now = 1765400000000, D = 86400000;
+  // signed the way the server does it (WebCrypto Ed25519 over the JSON text)
+  function tok(p) { var text = Buffer.from(JSON.stringify(p)); return text.toString('base64url') + '.' + nc.sign(null, text, kp.privateKey).toString('base64url'); }
+  var p = { v: 1, app: 'fa-iptv', fp: fp, pub: L.pubId(fp), st: 'trial', exp: now + 7 * D, grace: 7 * D, iat: now, off: now + 14 * D, plan: null, feats: [], key: null };
+  var got = L.verify(tok(p), fp, pub);
+  eq(got && got.st, 'trial', 'valid token');
+  eq(L.verify(tok(p), L.hashId('duid:OTHER'), pub), null, 'token of another TV');
+  var parts = tok(p).split('.'), fake = JSON.parse(Buffer.from(parts[0], 'base64url')); fake.st = 'active';
+  eq(L.verify(Buffer.from(JSON.stringify(fake)).toString('base64url') + '.' + parts[1], fp, pub), null, 'changed payload');
+  eq(L.verify(tok(p), fp, ''), null, 'no public key');
+  var dd = function (q, n, seen, first) { var r = L.decide(q, n, seen || 0, first || 0); return [r.st, r.canPlay, r.days]; };
+  eq(dd(p, now + D), ['trial', true, 6], 'trial running');
+  eq(dd(p, now + 8 * D), ['expired', false, 0], 'trial over');
+  eq(dd(p, now - 30 * D), ['trial', true, 7], 'clock turned back: server time counts');
+  eq(dd(p, now + 15 * D), ['needcheck', false, 0], 'offline too long');
+  var a = U.extend({}, p, { st: 'active', exp: now + 30 * D, off: now + 60 * D });
+  eq(dd(a, now + 31 * D), ['grace', true, 6], 'grace after the end');
+  eq(dd(a, now + 38 * D), ['expired', false, 0], 'grace over');
+  eq(dd(U.extend({}, p, { st: 'off' }), now + 100 * D), ['off', true, 0], 'system off');
+  eq(dd(U.extend({}, p, { st: 'blocked' }), now), ['blocked', false, 0], 'blocked');
+  eq(dd(null, now, 0, now - D), ['unknown', true, 0], 'never checked, new install');
+  eq(dd(null, now, 0, now - 4 * D), ['needcheck', false, 0], 'never checked for days');
+});
 
 // ---------------------------------------------------------------- connection check (NetMathTest.kt)
 test('net check', function () {

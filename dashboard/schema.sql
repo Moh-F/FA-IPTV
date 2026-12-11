@@ -77,3 +77,37 @@ CREATE TABLE IF NOT EXISTS share (
   id TEXT PRIMARY KEY, owner TEXT NOT NULL, auth TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS share_owner ON share (owner);
+-- Per-device app licences (see license.js). fp = SHA-256 of the device's hardware fingerprint (computed by the app),
+-- alt = the fallback fingerprint (moves the row when the main one changes). Public id FA-XXXX-XXXX = first 8 of fp.
+CREATE TABLE IF NOT EXISTS lic_device (
+  app TEXT NOT NULL, fp TEXT NOT NULL, alt TEXT, platform TEXT, model TEXT, ver TEXT,
+  first INTEGER NOT NULL, seen INTEGER NOT NULL, trial_end INTEGER NOT NULL, blocked INTEGER NOT NULL DEFAULT 0, note TEXT,
+  PRIMARY KEY (app, fp)
+);
+CREATE INDEX IF NOT EXISTS lic_device_alt ON lic_device (app, alt);
+-- One seat each: always on exactly one device (fp). key = what the owner types to move it to a new device;
+-- moves = JSON list of move times (limit per year). source = code | gift | owner | stripe | crypto | manual.
+CREATE TABLE IF NOT EXISTS license (
+  id TEXT PRIMARY KEY, app TEXT NOT NULL, fp TEXT NOT NULL, plan TEXT NOT NULL, feats TEXT NOT NULL DEFAULT '[]',
+  start INTEGER NOT NULL, end INTEGER NOT NULL, source TEXT NOT NULL, ref TEXT, key TEXT NOT NULL, moves TEXT NOT NULL DEFAULT '[]',
+  created INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS license_fp ON license (app, fp);
+CREATE UNIQUE INDEX IF NOT EXISTS license_key ON license (app, key);
+-- Activation codes: only SHA-256 of the code is stored (the panel shows the codes once, when they are made)
+CREATE TABLE IF NOT EXISTS voucher (
+  hash TEXT PRIMARY KEY, app TEXT NOT NULL, batch TEXT NOT NULL, days INTEGER NOT NULL, plan TEXT NOT NULL,
+  created INTEGER NOT NULL, used_at INTEGER, used_fp TEXT, disabled INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS voucher_batch ON voucher (app, batch);
+-- Requests from the app: a longer trial, one more licence move this year
+CREATE TABLE IF NOT EXISTS lic_request (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT NOT NULL, fp TEXT NOT NULL, kind TEXT NOT NULL, msg TEXT,
+  t INTEGER NOT NULL, state TEXT NOT NULL, days INTEGER, decided INTEGER
+);
+CREATE INDEX IF NOT EXISTS lic_request_state ON lic_request (app, state);
+-- What happened to a device: trial, licence, extend, move, block (for support and abuse checks)
+CREATE TABLE IF NOT EXISTS lic_event (
+  t INTEGER NOT NULL, app TEXT NOT NULL, fp TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT
+);
+CREATE INDEX IF NOT EXISTS lic_event_fp ON lic_event (app, fp, t);

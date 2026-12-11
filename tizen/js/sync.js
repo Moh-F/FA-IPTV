@@ -443,7 +443,7 @@
     var flush = Sync.cloudOn() ? Sync.now(true) : Promise.resolve(true);
     function attempt(n) {
       var code = FA.Cloud.newLinkCode(), ids = FA.Cloud.linkIds(code);
-      var msg = { t: 'manage', code: Store.s.syncPass, dev: FA.Cloud.deviceLabel(FA.Cloud.deviceId()), name: 'Samsung TV' };
+      var msg = { t: 'manage', code: Store.s.syncPass, dev: FA.Cloud.publicId(), name: 'Samsung TV' };
       return FA.Cloud.relayPut(ids.id, FA.Cloud.seal(msg, ids.key)).then(function () { return code; }, function (e) {
         if (e && e.code === 409 && n < 3) return attempt(n + 1);
         FA.Log.w('sync', 'offer: ' + why(e));

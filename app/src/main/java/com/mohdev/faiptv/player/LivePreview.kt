@@ -67,6 +67,8 @@ fun LivePreview(acc: Account, ch: Live, onOpen: () -> Unit) {
         engine.pause()
         delay(800)
         engine.setVolume(if (Prefs.s.previewSound) 1f else 0f)
+        // no licence: no stream is opened (the logo stays, OK opens the player, which explains it)
+        if (!com.mohdev.faiptv.core.License.canPlay()) { failed = true; return@LaunchedEffect }
         engine.load(Repo.playLive(acc, ch))
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

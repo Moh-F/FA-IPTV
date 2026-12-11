@@ -240,6 +240,7 @@
       { id: 'parental', icon: 'lock', title: 'set_parental', hint: 'cat_parental_hint' },
       { id: 'data', icon: 'refresh', title: 'set_data', hint: 'cat_data_hint' },
       { id: 'sync', icon: 'cloud', title: 'set_sync', hint: 'cat_sync_hint' },
+      FA.Lic && FA.Lic.enabled() ? { id: 'license', icon: 'lock', title: 'set_license', hint: 'cat_license_hint' } : null,
       { id: 'about', icon: 'info', title: 'set_about', hint: 'cat_about_hint' }
     ];
 
@@ -354,6 +355,7 @@
           action(t('set_clear_cache'), function () { FA.Cache.clear().then(function () { var x = Store.active(); if (x) FA.Repo.activate(x, true); UI.toast(t('splash_library')); }); })
         ];
         case 'sync': return syncRows();
+        case 'license': return S.licRows(draw);
         case 'about': return [
           action('FA IPTV', function () { UI.alert('FA IPTV', t('about_text') + '\n\n' + t('privacy_text')); }, function () { return 'v' + FA.VERSION; }),
           action(t('stats_engine'), function () { }, function () { return FA.Player.engine() + (g.tizen ? ' · Tizen' : ' · Browser'); }),
@@ -388,8 +390,8 @@
       }
       var rows = [];
       if (Cloud && Cloud.available()) {
-        rows.push(local(action(t('device_id'), function () { UI.alert(t('device_id'), Cloud.deviceLabel(Cloud.deviceId()) + '\n\n' + t('device_id_hint')); },
-          function () { return Cloud.deviceLabel(Cloud.deviceId()); })));
+        rows.push(local(action(t('device_id'), function () { UI.alert(t('device_id'), Cloud.publicId() + '\n\n' + t('device_id_hint')); },
+          function () { return Cloud.publicId(); })));
         rows.push(local(action('☁ ' + t('sync_code'), function () {
           UI.guarded(true, function () {
             var code = Store.s.syncPass;
@@ -422,7 +424,7 @@
               if (!code) { UI.alert(t('manage_code_title'), t('manage_code_fail')); return; }
               var box = h('div', { style: { textAlign: 'center' } }, h('div.sync-code', { text: code, dir: 'ltr' }),
                 h('div', { text: Cloud.base().replace(/^https?:\/\//, '') + '/m', dir: 'ltr' }),
-                h('div', { text: t('device_id') + ': ' + Cloud.deviceLabel(Cloud.deviceId()) }));
+                h('div', { text: t('device_id') + ': ' + Cloud.publicId() }));
               UI.dialog({ title: t('manage_code_title'), msg: t('manage_code_hint'), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
             });
           });
@@ -545,6 +547,7 @@
     var topicGroup = new FA.F.Group({ el: topicsEl, onFocus: function (e) { if (e._topic !== topic) { topic = e._topic; draw(); } } });
     var bodyGroup = new FA.F.Group({ el: bodyEl, margin: 100 });
     var zones = new FA.F.Zones([topicGroup, bodyGroup]);
+    TOPICS = TOPICS.filter(Boolean);
     TOPICS.forEach(function (tp) {
       var row = h('div.set-topic.f', FA.Theme.icon(tp.icon), h('div', h('div', { text: t(tp.title) }), h('div.h', { text: t(tp.hint) })));
       row._topic = tp.id;
@@ -609,5 +612,68 @@
         return zones.key(k);
       }
     };
+  };
+  // ---------------------------------------------------------------- licence (js/license.js)
+  function licError(e) {
+    e = e || {};
+    var m = { code: 'lic_err_code', used: 'lic_err_used', key: 'lic_err_key', wait: 'lic_err_wait', sign: 'lic_err_sign' }[e.error];
+    if (e.error === 'limit') return t('lic_err_limit', e.limit);
+    return t(m || 'lic_err_net');
+  }
+  function fmtKey(k) { return String(k || '').replace(/(.{4})(?=.)/g, '$1-'); }
+  /** Enter code / licence key; after() runs when it worked */
+  function licAsk(kind, after) {
+    UI.prompt({
+      title: t(kind === 'code' ? 'lic_redeem' : 'lic_transfer'), msg: t(kind === 'code' ? 'lic_redeem_hint' : 'lic_transfer_hint'), ltr: true, okLabel: t('action_ok'),
+      onOk: function (v) {
+        UI.toast('…', 1500);
+        (kind === 'code' ? FA.Lic.redeem(v) : FA.Lic.transfer(v)).then(function () {
+          UI.toast(t('lic_ok')); if (after) after();
+        }, function (e) {
+          if (e && e.error === 'limit') {
+            UI.dialog({ title: t('lic_transfer'), msg: licError(e), buttons: [{ label: t('lic_request_move'), primary: true, ok: function () { licRequest('transfer'); } }, { label: t('action_close') }] });
+          } else UI.alert(t(kind === 'code' ? 'lic_redeem' : 'lic_transfer'), licError(e));
+        });
+      }
+    });
+  }
+  function licRequest(kind) {
+    FA.Lic.request(kind).then(function () { UI.toast(t('lic_request_sent')); }, function (e) { UI.alert(t('lic_request'), licError(e)); });
+  }
+
+  /** Rows of Settings → Licence */
+  S.licRows = function (draw) {
+    var L = FA.Lic;
+    L.canPlay();
+    var p = L.p;
+    function row(label, fn, value, hint) { return { label: label, ok: fn, value: value, hint: hint, sync: 'off' }; }
+    return [
+      row(t('lic_device'), function () { }, function () { return L.pub; }),
+      row(t('lic_state'), function () { S.licDialog(false); }, function () { return L.label(); }),
+      row(t('lic_redeem'), function () { licAsk('code', draw); }, null, t('lic_redeem_hint')),
+      p && p.key && L.st !== 'off' ? row(t('lic_key'), function () { UI.alert(t('lic_key'), fmtKey(p.key) + '\n\n' + t('lic_key_hint')); }, function () { return fmtKey(p.key); }, t('lic_key_hint')) : null,
+      row(t('lic_transfer'), function () { licAsk('key', draw); }, null, t('lic_transfer_hint')),
+      L.st === 'trial' || L.st === 'expired' ? row(t('lic_request'), function () { licRequest('trial'); }) : null,
+      row(t('lic_check_now'), function () {
+        L.check().then(function () { UI.toast(t('lic_ok')); draw(); }, function (e) { UI.alert(t('set_license'), licError(e)); });
+      })
+    ];
+  };
+
+  var licShownAt = 0;
+  /** Why playback stopped + what to do. From the player at most once a minute. */
+  S.licDialog = function (fromPlayer) {
+    if (fromPlayer && U.now() - licShownAt < 60000) return;
+    licShownAt = U.now();
+    var L = FA.Lic;
+    L.canPlay();
+    var buttons = [{ label: t('lic_redeem'), primary: true, ok: function () { licAsk('code'); } }];
+    if (L.st === 'trial' || L.st === 'expired') buttons.push({ label: t('lic_request'), ok: function () { licRequest('trial'); } });
+    if (L.st === 'needcheck' || L.st === 'unknown') buttons.push({ label: t('lic_check_now'), ok: function () { L.check().then(function () { UI.toast(L.label()); }, function (e) { UI.alert(t('set_license'), licError(e)); }); } });
+    buttons.push({ label: t('lic_transfer'), ok: function () { licAsk('key'); } });
+    buttons.push({ label: t('action_close') });
+    var key = L.p && L.p.key && L.st !== 'off' ? '\n' + t('lic_key') + ': ' + fmtKey(L.p.key) : '';
+    var msg = L.allowed ? L.label() + '\n\n' + t('lic_device') + ': ' + L.pub + key : t('lic_blocked_msg', L.label(), L.pub);
+    UI.dialog({ title: t(L.allowed ? 'set_license' : 'lic_blocked_title'), msg: msg, buttons: buttons });
   };
 })(typeof window !== 'undefined' ? window : global);

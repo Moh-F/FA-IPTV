@@ -49,6 +49,11 @@ object Cloud {
      * Public number of this installation, shaped like a MAC address ("FA-3B9C-2D7E"): shown in the settings, in
      * "My devices" of the online page and for support; the base for a per-device licence later. It opens nothing.
      */
+    /**
+     * The device number people see: from the licence fingerprint (core/License.kt, hash of the Widevine id), so it is
+     * the same after a reinstall or a factory reset and equals the number in the licence panel. Falls back to deviceId.
+     */
+    val publicId: String get() = deviceLabel(License.fp.ifBlank { Prefs.s.deviceId })
     fun deviceLabel(id: String): String = "FA-" + id.uppercase(java.util.Locale.US).filter { it.isLetterOrDigit() }.take(8).chunked(4).joinToString("-")
 
     /** Where the encrypted document of this pass phrase / sync code lives (does not reveal it). */

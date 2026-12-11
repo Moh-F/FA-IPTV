@@ -23,12 +23,14 @@ class App : Application(), ImageLoaderFactory {
         Prefs.init(this)
         Repo.init(this)
         com.mohdev.faiptv.core.Sync.init(this)
+        runCatching { com.mohdev.faiptv.core.License.init(this) }.onFailure { AppLog.e("init", "licence", it) }
         runCatching { com.mohdev.faiptv.core.NetCheck.start(this) }
         side.forEach { it.join() }
         // not needed for the first screen: off the main thread
         Thread({
             runCatching { com.mohdev.faiptv.record.Nightly.schedule(this) }
             runCatching { com.mohdev.faiptv.core.Telemetry.start(this) }
+            runCatching { com.mohdev.faiptv.core.License.start(this) }
             // warm up the network stack (TLS, DNS over HTTPS client) so the first list / channel opens sooner
             runCatching { Net.client.connectionPool }
         }, "fa-warm").start()

@@ -36,6 +36,8 @@ android {
         buildConfigField("String", "GITHUB_REPO", "\"${prop("GITHUB_REPO")}\"")
         // shared statistics / remote-control server of all apps (empty = off)
         buildConfigField("String", "DASH_URL", "\"${(findProperty("DASH_URL") as String?).orEmpty()}\"")
+        // Ed25519 public key of the licence server (raw, base64; core/License.kt). Empty = licences are not checked.
+        buildConfigField("String", "LIC_PUB", "\"${(findProperty("LIC_PUB") as String?).orEmpty()}\"")
     }
 
     val storePath = signValue("storeFile", "KEYSTORE_PATH")
@@ -121,6 +123,7 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.7.3")
     implementation("com.google.zxing:core:3.5.4")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.80")   // Ed25519 licence check (lightweight API, no JCA provider)
     implementation("com.squareup.okhttp3:okhttp:4.12.1")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.1")
     implementation("io.coil-kt:coil-compose:2.7.0")

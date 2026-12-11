@@ -15,3 +15,4 @@
 -dontwarn org.videolan.**
 # zxing (QR codes)
 -dontwarn com.google.zxing.**
+-dontwarn org.bouncycastle.**
