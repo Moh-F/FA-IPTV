@@ -86,11 +86,11 @@ async function aesKey(env) {
   const raw = await crypto.subtle.digest("SHA-256", te.encode("totp:" + env.AUTH_SECRET));
   return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
-async function seal(env, text) {
+export async function seal(env, text) {
   const iv = rand(12);
   return { iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(env), te.encode(text))) };
 }
-async function unseal(env, box) {
+export async function unseal(env, box) {
   const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, await aesKey(env), unb64(box.ct));
   return new TextDecoder().decode(pt);
 }

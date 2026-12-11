@@ -16,6 +16,18 @@ env.DB.raw.prepare("INSERT INTO devices (app,id,first_seen,last_seen,ver,build,k
 env.DB.raw.prepare("INSERT INTO devices (app,id,first_seen,last_seen,ver,build,kind,model,android,country,lang) VALUES ('fa-iptv','1111aaaa2222bbbb',?,?,'1.15.0',115,'tv','AFTMM','7','DE','ar')").run(now - 86_400_000, now);
 env.DB.raw.prepare("INSERT INTO issues (app,hash,first_seen,last_seen,level,msg,device) VALUES ('fa-iptv','h1',?,?,'error','Player failed','abcdef12')").run(now, now);
 
+// GitHub: the last fetch hit the shared rate limit (data from 5 h ago kept); the fake GitHub accepts one token
+const GHT = "github_pat_" + "e2eE2e1234".repeat(6);
+env.DB.raw.prepare("INSERT INTO meta (k,v,t) VALUES ('github',?,?)").run(JSON.stringify({ apps: {}, at: now, okAt: now - 5 * 3_600_000, problem: "rate", authed: false,
+  until: now + 3_600_000, errors: ["GitHub يسمح بدون مفتاح بـ 60 طلباً في الساعة فقط"], rate: { limit: 60, remaining: 0 } }), now);
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, o = {}) => {
+  if (!String(u).startsWith("https://api.github.com/")) return realFetch(u, o);
+  const ok = (o.headers || {}).authorization === "Bearer " + GHT;
+  if (String(u).endsWith("/rate_limit")) return new Response(ok ? '{"resources":{"core":{"limit":5000,"remaining":5000}}}' : "{}", { status: ok ? 200 : 401 });
+  return new Response(String(u).includes("/actions/") ? '{"workflow_runs":[]}' : "[]", { headers: { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "4990" } });
+};
+
 const srv = http.createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -97,6 +109,24 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#sessBox .sess").length === 1);
   await p2.reload();
   await p2.waitForSelector('input[name="password"]');
+
+  // GitHub: friendly text instead of a list of 403s, token card with the steps, save → refreshed with the token
+  await page.click("#tabs .tab:has-text('النظام')");
+  await page.waitForSelector("#health >> text=60 طلباً");
+  assert.ok(!(await page.textContent("#health")).includes("403"));
+  await page.waitForSelector("#ghtok >> text=Public repositories");
+  if (SHOTS) await page.screenshot({ path: SHOTS + "/github-token.png", fullPage: true });
+  await page.fill("#ghToken", "github_pat_" + "x".repeat(40));
+  await page.click("#ghtok button:has-text('حفظ')");
+  await page.waitForSelector("#ghMsg:has-text('رفض')");
+  await page.fill("#ghToken", GHT);
+  await page.click("#ghtok button:has-text('حفظ')");
+  await page.waitForSelector("#ghtok >> text=" + GHT.slice(-4), { timeout: 10_000 });
+  await page.click("button:has-text('تحديث بيانات GitHub الآن')");
+  await page.waitForSelector("#health >> text=✓ محدّث");
+  await page.waitForSelector("#health >> text=من 5000");
+  assert.ok(!(await page.content()).includes(GHT), "the token never reaches the page");
+  if (SHOTS) await page.screenshot({ path: SHOTS + "/github-ok.png", fullPage: true });
   assert.deepEqual(errors, []);
   console.log("panel e2e ok");
 } finally {

@@ -42,7 +42,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card2)}
 .pill.g{background:rgba(74,222,128,.15);color:var(--good)}.pill.w{background:rgba(255,209,102,.15);color:var(--warn)}.pill.r{background:rgba(255,122,138,.15);color:var(--bad)}
 .flag{display:flex;gap:8px;align-items:center;margin:6px 0}.flag input[type=text]{flex:1}.flag input[type=checkbox]{width:auto}
 .login{max-width:360px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
-.ok{color:var(--acc);font-size:13px;margin-inline-start:10px}.err{color:var(--bad)}.mut{color:var(--mut);font-size:12px}
+.ok{color:var(--acc);font-size:13px;margin-inline-start:10px}.err{color:var(--bad)}.warn{color:var(--warn)}.steps{margin:6px 0 10px;padding-inline-start:20px;line-height:1.9;font-size:13px}span.ltr,b.ltr{direction:ltr;unicode-bidi:isolate}.mut{color:var(--mut);font-size:12px}
 .dirty{color:var(--warn)}
 button.ic{padding:6px 12px;font-size:16px;line-height:1}button.ic.spin{opacity:.6;cursor:wait}
 label.auto{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--mut);cursor:pointer;white-space:nowrap}label.auto input{width:auto;margin:0}
@@ -102,6 +102,7 @@ ${loggedIn ? `
       <div class="card"><h2>صحة النظام</h2><dl class="kv" id="health"></dl>
         <div class="acts"><button class="sec" onclick="ghRefresh(this)">⟳ تحديث بيانات GitHub الآن</button></div></div>
       <div class="card"><h2>الإشعارات على الجوال</h2><div id="notif"></div></div>
+      <div class="card"><h2>مفتاح GitHub</h2><div id="ghtok"></div></div>
       <div class="card"><h2>الأمان</h2><div id="secBox" class="mut">…</div></div>
     </div>
     <div class="card"><h2>الأجهزة المسجّل دخولها إلى اللوحة</h2><div id="sessBox"></div>
@@ -229,16 +230,33 @@ function bytes(n){if(n==null)return "—";return n>1e6?(n/1e6).toFixed(1)+" MB":
 function renderSys(){const h=OV.health;const r=h.rows||{};const g=h.github;const c=h.cron;
   $("health").innerHTML='<dt>الخادم</dt><dd>✓ يعمل</dd><dt>قاعدة البيانات</dt><dd>'+bytes(h.dbBytes)+" · "+(r.devices||0)+" جهاز · "+(r.daily||0)+" يوم نشاط · "+(r.issues||0)+" خطأ</dd>"+
     "<dt>الفحص كل ساعة</dt><dd>"+(c?ago(c.at)+" · "+c.alerts+" تنبيه"+(c.pushed?" · أُرسل "+c.pushed:""):"لم يعمل بعد")+"</dd>"+
-    "<dt>GitHub</dt><dd>"+(g?ago(g.at)+(g.errors.length?' · <span class="err">'+esc(g.errors.join(" · "))+"</span>":" ✓"):"لم يُجلب بعد")+"</dd>"+
-    "<dt>مفتاح GitHub</dt><dd>"+(h.token?"✓ موجود":"غير موجود (الحد 60 طلباً/ساعة)")+"</dd>";
+    "<dt>GitHub</dt><dd>"+(!g?"لم يُجلب بعد":!g.problem?"✓ محدّث "+ago(g.at):'<span class="warn">'+esc(g.errors[0]||"")+"</span>"+(g.okAt?'<br><span class="mut">البيانات المعروضة من آخر جلب ناجح '+ago(g.okAt)+"</span>":""))+"</dd>"+
+    "<dt>مفتاح GitHub</dt><dd>"+(h.token?"✓ موجود"+(h.tokenSrc==="secret"?" (سرّ في المستودع)":" (…"+esc(h.tokenHint||"")+")"):"غير موجود (الحد 60 طلباً/ساعة مشتركة)")+
+    (g&&g.rate&&g.rate.limit?' <span class="mut">· متبقٍ '+g.rate.remaining+" من "+g.rate.limit+"</span>":"")+"</dd>";
+  renderGhTok(h);
   $("notif").innerHTML=(h.notify?'<p>✓ مفعّلة. التنبيهات العاجلة الجديدة تصل لجوالك عبر تطبيق ntfy مرة واحدة لكل تنبيه.</p>':
     '<p class="mut">غير مفعّلة. ثبّت تطبيق <b>ntfy</b> على جوالك، واشترك في اسم موضوع سري طويل، واكتب الاسم نفسه هنا.</p>')+
     (h.notifyFromSecret?"":'<label>اسم الموضوع في ntfy</label><input id="ntfyTopic" dir="ltr" maxlength="64" placeholder="'+(h.notify?"•••••• (محفوظ؛ اكتب اسماً جديداً للتغيير، أو اتركه فارغاً واحفظ للإيقاف)":"مثال: my-secret-topic-123")+'">'+
     '<div class="acts" style="margin-top:8px"><button onclick="saveTopic(this)">حفظ</button>')+(h.notify?'<button class="sec" onclick="testNotify(this)">إرسال إشعار تجريبي</button>':"")+(h.notifyFromSecret?"":"</div>");
   loadAudit();loadSec()}
-const ACT={note:"ملاحظة على جهاز","lic-note":"ملاحظة على جهاز (تراخيص)",password:"تغيير كلمة المرور","2fa-on":"تفعيل التحقق بخطوتين","2fa-off":"إيقاف التحقق بخطوتين","2fa-recovery":"رموز احتياطية جديدة","session-end":"إنهاء جلسة","auth-reset":"إعادة ضبط الدخول",config:"تعديل التحكم",block:"حظر جهاز",unblock:"إلغاء حظر","issue-resolve":"خطأ تم حله","issue-reopen":"إعادة فتح خطأ","issue-delete":"حذف خطأ",login:"دخول","notify-config":"إعداد الإشعارات","login-fail":"محاولة دخول خاطئة","logout-all":"خروج من كل الأجهزة"};
+const ACT={note:"ملاحظة على جهاز","lic-note":"ملاحظة على جهاز (تراخيص)",password:"تغيير كلمة المرور","2fa-on":"تفعيل التحقق بخطوتين","2fa-off":"إيقاف التحقق بخطوتين","2fa-recovery":"رموز احتياطية جديدة","session-end":"إنهاء جلسة","auth-reset":"إعادة ضبط الدخول",config:"تعديل التحكم",block:"حظر جهاز",unblock:"إلغاء حظر","issue-resolve":"خطأ تم حله","issue-reopen":"إعادة فتح خطأ","issue-delete":"حذف خطأ",login:"دخول","notify-config":"إعداد الإشعارات","github-token":"مفتاح GitHub","login-fail":"محاولة دخول خاطئة","logout-all":"خروج من كل الأجهزة"};
 async function loadAudit(){const d=await api("/api/audit");$("audit").innerHTML=d.length?d.map(x=>'<tr><td class="ltr">'+fmt(x.t)+"</td><td>"+(x.action==="login-fail"||x.action==="2fa-off"||x.action==="auth-reset"?'<span class="pill r">':"<span>")+esc(ACT[x.action]||x.action)+"</span></td><td>"+esc(NAMES[x.app]||x.app||"")+'</td><td style="white-space:normal">'+esc(x.detail)+"</td></tr>").join(""):'<tr><td colspan="4" class="mut">لا يوجد شيء بعد</td></tr>'}
-async function ghRefresh(b){b.disabled=true;const o=b.textContent;b.textContent="…";try{const r=await post("/api/github/refresh");b.textContent=r.ok&&!(r.errors||[]).length?"✓ تم":"⚠ "+(r.error||(r.errors||[]).join(" · "))}finally{b.disabled=false;setTimeout(()=>b.textContent=o,3000);loadOverview()}}
+async function ghRefresh(b){b.disabled=true;const o=b.textContent;b.textContent="…";try{const r=await post("/api/github/refresh");b.textContent=r.ok&&!r.problem?"✓ تم":r.problem==="rate"?"⚠ حد GitHub مستهلك، التفاصيل بالأعلى":r.problem==="auth"?"⚠ المفتاح مرفوض":"⚠ لم يكتمل، التفاصيل بالأعلى"}finally{b.disabled=false;setTimeout(()=>b.textContent=o,4000);loadOverview()}}
+function renderGhTok(h){const el=$("ghtok");if(!el)return;
+  if(h.tokenSrc==="secret"){el.innerHTML='<p>✓ المفتاح موجود كسرّ في المستودع (DASH_GITHUB_TOKEN) ويُستخدم تلقائياً.</p>';return}
+  el.innerHTML=(h.token?'<p>✓ محفوظ (ينتهي بـ <b class="ltr">'+esc(h.tokenHint||"")+"</b>"+(h.tokenAt?"، أُضيف "+ago(h.tokenAt):"")+'). يرفع الحد إلى 5000 طلب/ساعة خاصة باللوحة. لا يُعرض المفتاح نفسه أبداً.</p>':
+    '<p class="mut">بدون مفتاح يسمح GitHub بـ 60 طلباً في الساعة فقط، مشتركة مع مواقع أخرى على خوادم Cloudflare، فتظهر أحياناً «بيانات غير محدّثة». المفتاح مجاني ويُنشأ مرة واحدة:</p>'+
+    '<ol class="steps"><li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح في GitHub</a> (Fine-grained token).</li>'+
+    '<li><b>Token name</b>: <span class="ltr">apps-dashboard</span> · <b>Expiration</b>: أطول مدة متاحة (سنة).</li>'+
+    '<li><b>Repository access</b>: اختر <b>Public repositories</b> (قراءة فقط). لا تضف أي صلاحية في <b>Permissions</b>.</li>'+
+    '<li>اضغط <b>Generate token</b>، انسخ المفتاح (يبدأ بـ <span class="ltr">github_pat_</span>) والصقه هنا ثم «حفظ».</li></ol>')+
+    (h.canSaveToken?'<input id="ghToken" type="password" dir="ltr" autocomplete="off" maxlength="300" placeholder="'+(h.token?"الصق مفتاحاً جديداً للتغيير":"github_pat_…")+'">'+
+    '<div class="acts" style="margin-top:8px"><button onclick="saveGhTok(this)">حفظ</button>'+(h.token?'<button class="sec" onclick="delGhTok(this)">حذف المفتاح</button>':"")+'<span id="ghMsg" class="mut"></span></div>':
+    '<p class="mut">الحفظ يعمل بعد النشر التالي (المفتاح AUTH_SECRET لم يُنشأ بعد).</p>')}
+const GTERR={format:"⚠ هذا لا يشبه مفتاح GitHub (يبدأ بـ github_pat_)",bad:"⚠ GitHub رفض المفتاح (منتهٍ أو غير صحيح)",network:"⚠ تعذّر الوصول إلى GitHub، جرّب لاحقاً","not-ready":"⚠ AUTH_SECRET غير موجود بعد",secret:"⚠ المفتاح محدد كسرّ في المستودع"};
+async function saveGhTok(b){const t=$("ghToken").value.trim();if(!t)return;b.disabled=true;$("ghMsg").textContent="…";const r=await post("/api/github/token",{token:t});b.disabled=false;
+  $("ghMsg").textContent=r.ok?"✓ حُفظ، جاري جلب البيانات…":(GTERR[r.error]||"⚠ لم يُحفظ");if(r.ok){$("ghToken").value="";setTimeout(loadOverview,3000)}}
+async function delGhTok(b){if(!confirm("حذف مفتاح GitHub؟ ستعود اللوحة إلى حد 60 طلباً/ساعة."))return;const r=await post("/api/github/token",{token:""});b.textContent=r.ok?"✓ حُذف":"⚠";if(r.ok)setTimeout(loadOverview,600)}
 async function saveTopic(b){const t=$("ntfyTopic").value.trim();if(!t&&!confirm("إيقاف الإشعارات؟"))return;const r=await post("/api/notify/config",{topic:t});
   b.textContent=r.ok?"✓ تم الحفظ":"⚠ الاسم: حروف إنجليزية وأرقام و - و _ فقط (6 أحرف على الأقل)";if(r.ok)setTimeout(loadOverview,600)}
 async function testNotify(b){const r=await post("/api/notify/test");b.textContent=r.ok?"✓ أُرسل، تفقّد جوالك":"⚠ لم يُرسل"}
