@@ -80,6 +80,8 @@ data class AppSettings(
     val userAgent: String = "",
     val pinHash: String = "",              // parental PIN (device)
     val autoLockAdult: Boolean = true,
+    /** servers need the PIN to add / edit / delete (synced, also settable from the online page /m) */
+    val srvLock: Boolean = false,
     val checkUpdates: Boolean = true,
     val updateMode: String = "silent",     // ask | auto | silent (installs in the background, Android 12+)
     val showRibbon: Boolean = true,
@@ -571,6 +573,8 @@ object Prefs {
 
     // ---------------------------------------------------------------- parental lock
     fun hasPin() = s.pinHash.isNotBlank()
+    /** Servers protected with the PIN: adding, editing, deleting and showing passwords ask for it first. */
+    val serversLocked get() = s.srvLock && hasPin()
     fun checkPin(pin: String) = hash(pin) == s.pinHash
     fun setPin(pin: String) = update { it.copy(pinHash = if (pin.isBlank()) "" else hash(pin)) }
     fun hash(pin: String): String =

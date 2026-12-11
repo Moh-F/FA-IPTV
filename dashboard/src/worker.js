@@ -22,6 +22,8 @@
 import { PAGE } from "./page.js";
 import { syncRoute, syncCleanup, CORS } from "./sync.js";
 import { weatherRoute } from "./weather.js";
+import { manageRoute } from "./manage.js";
+import { managePage } from "./manage-page.js";
 
 const APP_RX = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const ID_RX = /^[A-Za-z0-9_-]{8,64}$/;
@@ -458,6 +460,10 @@ export default {
       const r = await syncRoute(req, env, url);
       if (r) return r;
     }
+
+    // FA IPTV online subscription management: page /m + manager accounts and personal links (see manage.js)
+    if (p === "/m" || p === "/m/") return managePage();
+    if (p.startsWith("/v1/mgr/") || p.startsWith("/v1/share/")) return manageRoute(req, env, url);
 
     if (p === "/v1/ping" && req.method === "POST") return ping(req, env);
     if (p === "/v1/report" && req.method === "POST") return report(req, env);

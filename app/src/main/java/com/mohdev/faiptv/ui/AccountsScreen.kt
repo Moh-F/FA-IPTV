@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -171,8 +172,8 @@ fun PhoneSetupCard(modifier: Modifier = Modifier) {
 private fun fromPhone(o: org.json.JSONObject, scope: kotlinx.coroutines.CoroutineScope) {
     fun f(k: String) = o.optString(k).trim()
     when (o.optString("t")) {
-        "xtream" -> Nav.push(Route.AccountEdit(null, AccountType.XTREAM, Account(UUID.randomUUID().toString(), f("name"), AccountType.XTREAM, server = f("server"), username = f("user"), password = o.optString("pass"))))
-        "m3u" -> Nav.push(Route.AccountEdit(null, AccountType.M3U, Account(UUID.randomUUID().toString(), f("name"), AccountType.M3U, m3uUrl = f("url"), epgUrl = f("epg"))))
+        "xtream" -> Nav.guarded(Prefs.serversLocked) { Nav.push(Route.AccountEdit(null, AccountType.XTREAM, Account(UUID.randomUUID().toString(), f("name"), AccountType.XTREAM, server = f("server"), username = f("user"), password = o.optString("pass")))) }
+        "m3u" -> Nav.guarded(Prefs.serversLocked) { Nav.push(Route.AccountEdit(null, AccountType.M3U, Account(UUID.randomUUID().toString(), f("name"), AccountType.M3U, m3uUrl = f("url"), epgUrl = f("epg")))) }
         "sync" -> scope.launch { linkWith(f("code")) }
     }
 }
@@ -233,10 +234,10 @@ fun LinkDeviceDialog(onDismiss: () -> Unit) {
 @Composable
 private fun AddButtons() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth()) {
-        Button(onClick = { Nav.push(Route.AccountEdit(null, AccountType.XTREAM)) }, Modifier.fillMaxWidth().height(52.dp)) {
+        Button(onClick = { Nav.guarded(Prefs.serversLocked) { Nav.push(Route.AccountEdit(null, AccountType.XTREAM)) } }, Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.acc_add_xtream))
         }
-        OutlinedButton(onClick = { Nav.push(Route.AccountEdit(null, AccountType.M3U)) }, Modifier.fillMaxWidth().height(52.dp)) {
+        OutlinedButton(onClick = { Nav.guarded(Prefs.serversLocked) { Nav.push(Route.AccountEdit(null, AccountType.M3U)) } }, Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.acc_add_m3u))
         }
     }
@@ -301,10 +302,17 @@ fun AccountsScreen() {
                         else OutlinedButton(onClick = { scope.launch { Repo.refresh(a) } }, enabled = !Repo.loading) {
                             if (Repo.loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.refresh))
                         }
-                        OutlinedButton(onClick = { Nav.push(Route.AccountEdit(a, a.type)) }) { Text(stringResource(R.string.action_edit)) }
-                        OutlinedButton(onClick = { confirmDelete = a }) { Text(stringResource(R.string.action_delete)) }
+                        OutlinedButton(onClick = { Nav.guarded(Prefs.serversLocked) { Nav.push(Route.AccountEdit(a, a.type)) } }) { Text(stringResource(R.string.action_edit)) }
+                        OutlinedButton(onClick = { Nav.guarded(Prefs.serversLocked) { confirmDelete = a } }) { Text(stringResource(R.string.action_delete)) }
                     }
                 }
+            }
+        }
+        if (Prefs.serversLocked) item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.srv_locked), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item { Spacer(Modifier.height(8.dp)); AddButtons() }

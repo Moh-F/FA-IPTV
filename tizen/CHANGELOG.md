@@ -1,5 +1,9 @@
 # Changelog (Samsung Tizen)
 
+## 1.10.0
+- Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for the page /m; there this TV's servers and M3U lists can be added, edited and deleted from anywhere, end-to-end encrypted with the sync code. The TV takes the change at its next sync (about 3 minutes, or when the app comes to the front)
+- Protect servers with the PIN (Settings → Parental control, synced with Android and switchable from the online page): adding, editing and deleting servers need the parental PIN
+
 ## 1.9.0
 - Long text scrolls while focused, so all of it can be read: channel names, the programme now on, programme titles in the guide, group names, settings names, hints and values, and menu items. Arabic moves to the right and Latin to the left, whatever the language of the menus; unfocused it ends in "…"
 - Each text lines up with the menus (right in Arabic, left in English / German) and keeps its own reading direction; the channel name above the guide and menu titles now line up the same way

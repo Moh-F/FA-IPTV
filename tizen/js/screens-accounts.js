@@ -31,8 +31,8 @@
     logo.style.width = logo.style.height = '170px';
     var bx = h('div.btn.f.primary', { text: t('acc_add_xtream') });
     var bm = h('div.btn.f', { text: t('acc_add_m3u') });
-    bx._ok = function () { UI.push(S.accountEdit(null, 'XTREAM')); };
-    bm._ok = function () { UI.push(S.accountEdit(null, 'M3U')); };
+    bx._ok = function () { UI.guarded(FA.Store.serversLocked(), function () { UI.push(S.accountEdit(null, 'XTREAM')); }); };
+    bm._ok = function () { UI.guarded(FA.Store.serversLocked(), function () { UI.push(S.accountEdit(null, 'M3U')); }); };
     var link = h('div.btn.f', { text: '☁ ' + t('link_title') });
     link._ok = function () { S.linkDialog(); };
     var rs = h('div.btn.f.small', { text: t('restore_title') + ' (GitHub)' });
@@ -85,8 +85,9 @@
 
   /** What the phone page sent: {t: 'xtream'|'m3u'|'sync', …} */
   S.fromPhone = function (o) {
-    if (o.t === 'xtream') UI.push(S.accountEdit(null, 'XTREAM', { name: o.name, server: o.server, username: o.user, password: o.pass }));
-    else if (o.t === 'm3u') UI.push(S.accountEdit(null, 'M3U', { name: o.name, m3uUrl: o.url, epgUrl: o.epg }));
+    var locked = FA.Store.serversLocked();
+    if (o.t === 'xtream') UI.guarded(locked, function () { UI.push(S.accountEdit(null, 'XTREAM', { name: o.name, server: o.server, username: o.user, password: o.pass })); });
+    else if (o.t === 'm3u') UI.guarded(locked, function () { UI.push(S.accountEdit(null, 'M3U', { name: o.name, m3uUrl: o.url, epgUrl: o.epg })); });
     else if (o.t === 'sync') S.linkWith(o.code);
   };
 
@@ -280,8 +281,8 @@
       U.clear(list);
       var bx = h('div.btn.f.primary', FA.Theme.icon('add'), ' ' + t('acc_add_xtream'));
       var bm = h('div.btn.f', FA.Theme.icon('add'), ' ' + t('acc_add_m3u'));
-      bx._ok = function () { UI.push(S.accountEdit(null, 'XTREAM')); };
-      bm._ok = function () { UI.push(S.accountEdit(null, 'M3U')); };
+      bx._ok = function () { UI.guarded(FA.Store.serversLocked(), function () { UI.push(S.accountEdit(null, 'XTREAM')); }); };
+      bm._ok = function () { UI.guarded(FA.Store.serversLocked(), function () { UI.push(S.accountEdit(null, 'M3U')); }); };
       list.appendChild(h('div', { style: { marginBottom: '16px' } }, bx, bm));
       var active = FA.Store.active();
       FA.Store.accounts().forEach(function (a) {
@@ -316,8 +317,8 @@
           { label: t('acc_use'), icon: 'check', ok: function () { FA.App.useAccount(a); shell.go('home'); } },
           { label: t('action_refresh'), icon: 'refresh', ok: function () { FA.App.useAccount(a, true).then(function () { UI.toast(t('refresh_done')); draw(); }, function (e) { UI.alert(a.name, loginError(e)); }); } },
           { label: t('acc_test'), icon: 'info', ok: function () { test(a); } },
-          { label: t('action_edit'), icon: 'settings', ok: function () { UI.push(S.accountEdit(a, a.type)); } },
-          { label: t('action_delete'), icon: 'close', ok: function () { UI.confirm(t('action_delete'), t('acc_delete_confirm', a.name), t('action_delete'), function () { FA.Store.deleteAccount(a.id); var n = FA.Store.active(); if (n) FA.App.useAccount(n); else { FA.Repo.clear(); UI.reset(S.welcome()); } draw(); }, true); } }
+          { label: t('action_edit'), icon: 'settings', ok: function () { UI.guarded(FA.Store.serversLocked(), function () { UI.push(S.accountEdit(a, a.type)); }); } },
+          { label: t('action_delete'), icon: 'close', ok: function () { UI.guarded(FA.Store.serversLocked(), function () { UI.confirm(t('action_delete'), t('acc_delete_confirm', a.name), t('action_delete'), function () { FA.Store.deleteAccount(a.id); var n = FA.Store.active(); if (n) FA.App.useAccount(n); else { FA.Repo.clear(); UI.reset(S.welcome()); } draw(); }, true); }); } }
         ]
       });
     }

@@ -258,6 +258,9 @@ test('sync shape, colours, settings, key, encryption', function () {
   var offS = FA.U.extend({}, s, { subSize: 30, syncOff: ['subSize'] });
   eq(JSON.parse(Y.settingsJson(offS, '{"subSize":24,"infoSize":"m"}')).subSize, 24, 'setting kept on this TV: the others keep their value');
   eq(Y.settingsPatch('{"subSize":28,"infoSize":"l"}', null, ['subSize']), { infoSize: 'l' }, 'setting kept on this TV: not taken from others');
+  // the online page /m (and Android) switch the server protection on: same key on both apps
+  eq(Y.settingsPatch('{"srvLock":true,"pinHash":"ab12"}'), { pinHash: 'ab12', srvLock: true }, 'server protection is synced');
+  eq(JSON.parse(Y.settingsJson(FA.U.extend({}, s, { srvLock: true }), '')).srvLock, true, 'server protection goes out');
   eq(Y.repoName('https://github.com/Moh-F/sync.git'), 'Moh-F/sync', 'repo name from link');
   var key = Buffer.from('Moh-F/sync\ntok\npass phrase').toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   eq(Y.parseKey(key), { repo: 'Moh-F/sync', token: 'tok', pass: 'pass phrase' }, 'restore key of the Android app');

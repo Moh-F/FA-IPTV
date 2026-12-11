@@ -1,7 +1,5 @@
-## FA IPTV 1.12.2
-- Fix: watch position. "Previous episode" and "next episode" continue where you left that episode (no longer from the beginning); the position is saved every 10 s, on pause, on every episode switch, on Back and on leaving the app
-- Connection check (Settings → Connection check): this device's network, ping to the internet and to every server, login state and connections in use
-- Internet speed test and server speed test, with what the speed is enough for (SD / HD / Full HD / 4K)
-- Immediate notice at the top when the network or the internet drops or the server does not answer; "Connection restored" when it is back
-- When a channel does not play, the likely cause is shown (no network, no internet, server down, slow internet …)
-- Settings that can never sync (language, layout, display / audio output, external player …) now show a device with a lock instead of the grey struck cloud, so they are not mistaken for settings you switched off by hand
+## FA IPTV 1.13.0
+- Manage subscriptions online: Settings → Sync → "Manage subscriptions online" shows a QR code for a web page where this device's servers and M3U lists can be added, edited and deleted from anywhere, on a phone or PC. The device takes the change within about 3 minutes, or right away when the app opens
+- "My devices": a manager account with a password keeps the list of your devices (family, friends, in other countries); each person can get their own link with their own password that opens only their device, and you can revoke it at any time
+- Everything is encrypted in the page itself before it is sent: the server never sees a name, password or playlist link
+- Protect servers with the PIN (Settings → Parental control, also from the web page): adding, editing and deleting servers need the PIN

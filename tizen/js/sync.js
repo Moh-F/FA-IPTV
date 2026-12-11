@@ -19,7 +19,7 @@
   /** Settings both apps know (Android's AppSettings minus the device keys). Type: b, s, i (Int), d (Double), m (map). */
   var SHARED = {
     theme: 's', palette: 's', textSize: 's', fontWeight: 's', fontWidth: 's', showRibbon: 'b', showTips: 'b', livePreview: 'b', previewSound: 'b',
-    liveFormat: 's', buffer: 's', autoNext: 'b', nextCountdown: 'i', introSkip: 'b', userAgent: 's', pinHash: 's', autoLockAdult: 'b',
+    liveFormat: 's', buffer: 's', autoNext: 'b', nextCountdown: 'i', introSkip: 'b', userAgent: 's', pinHash: 's', autoLockAdult: 'b', srvLock: 'b',
     refreshHours: 'i', epgShiftMin: 'i', infoSeconds: 'i', infoOpacity: 'i', overlayOpacity: 'i', showClock: 'b', clock24: 'b',
     zapDelayMs: 'i', askProfile: 'b', langFilter: 'm', langKeepUnknown: 'b', subWarnDays: 'i', stats: 'b', saverMin: 'i',
     saverWeather: 'b', saverPrayer: 'b', mawaqitUrl: 's', sunLat: 'd', sunLon: 'd', remindMin: 'i', smartRow: 'b', subSize: 'i',

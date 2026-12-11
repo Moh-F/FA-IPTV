@@ -536,4 +536,9 @@
     <string name="net_back">عاد الاتصال</string>
     <string name="net_cause">السبب المحتمل: %1$s</string>
     <string name="net_stop_player">أوقف التشغيل أولاً: كثير من الاشتراكات تسمح باتصال واحد فقط.</string>
+    <string name="set_srv_lock">حماية السيرفرات بالرمز السري</string>
+    <string name="set_srv_lock_hint">إضافة السيرفرات وتعديلها وحذفها تحتاج الرمز السري، وكلمات المرور تبقى مخفية. الرمز هو رمز قفل الأبوين نفسه.</string>
+    <string name="srv_locked">السيرفرات محمية بالرمز السري</string>
+    <string name="manage_online">إدارة الاشتراكات أونلاين</string>
+    <string name="manage_online_hint">افتح هذه الصفحة على جوال أو كمبيوتر لإضافة سيرفرات هذا الجهاز وتعديلها من أي مكان: %1$s</string>
 </resources>
