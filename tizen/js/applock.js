@@ -64,9 +64,9 @@
     var msg = h('div.msg', { style: { textAlign: 'center', minHeight: '40px', margin: '0' } });
     var pad = h('div.pin-pad');
     function waitLeft() { return Math.max(0, Math.ceil(((FA.Store.s.appLockUntil || 0) - U.now()) / 1000)); }
+    var len = FA.Store.s.pinLen >= 4 ? FA.Store.s.pinLen : 0;   // as many boxes as the PIN has digits, checked at the last one
     function draw() {
-      U.clear(dots);
-      for (var i = 0; i < Math.max(4, pin.length); i++) dots.appendChild(h('span' + (i < pin.length ? '.on' : '')));
+      UI.pinDots(dots, pin.length, len);
       var w = waitLeft();
       if (w > 0) msg.textContent = t('app_lock_wait', w);
     }
@@ -83,12 +83,8 @@
       msg.textContent = t('app_lock_wrong');
       draw(); tick();
     }
-    function add(d) { if (pin.length < 8 && !waitLeft()) { pin += d; if (msg.textContent === t('app_lock_wrong')) msg.textContent = ''; draw(); } }
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].forEach(function (d) {
-      var b = h('div.btn.f', { text: d });
-      b._ok = function () { if (d === '⌫') { pin = pin.slice(0, -1); draw(); } else if (d === '✓') submit(); else add(d); };
-      pad.appendChild(b);
-    });
+    function add(d) { if (pin.length < (len || 8) && !waitLeft()) { pin += d; if (msg.textContent === t('app_lock_wrong')) msg.textContent = ''; draw(); if (len && pin.length === len) submit(); } }
+    UI.pinKeys(pad, function (d) { if (d === 'del') { pin = pin.slice(0, -1); draw(); } else if (d === 'ok') submit(); else add(d); });
     var box = h('div.dialog.applock-box',
       h('h2', { text: '🔒 ' + t('app_lock_title'), dir: 'auto' }),
       h('div.msg', { text: t('pin_enter'), dir: 'auto', style: { textAlign: 'center', marginBottom: '6px' } }),

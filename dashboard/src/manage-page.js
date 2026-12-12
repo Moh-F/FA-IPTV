@@ -388,7 +388,7 @@ function protectCard(d){var c=h("details",{cls:"card",style:"margin-top:14px"}),
  c.appendChild(h("div",{style:"margin-top:12px"},h("button",{cls:"go",text:t("apply"),onclick:function(){var p=pin.input.value.trim();
   if(p&&!/^[0-9]{4,8}$/.test(p)){say(m,t("pin_bad"),"err");return}
   if(box.checked&&!hasPin&&!p){say(m,t("pin_need"),"err");return}
-  (p?pinHash(p):Promise.resolve(null)).then(function(ph){var set=Object.assign({},d.set||{});set.srvLock=box.checked;if(ph)set.pinHash=ph;
+  (p?pinHash(p):Promise.resolve(null)).then(function(ph){var set=Object.assign({},d.set||{});set.srvLock=box.checked;if(ph){set.pinHash=ph;set.pinLen=p.length}
    // nothing different from the device: no change to send
    if(set.srvLock===!!o.srvLock&&(!set.pinHash||set.pinHash===o.pinHash))d.set=null;else d.set=set;render()})}})));
  c.appendChild(m);if(d.set)c.open=true;return c}

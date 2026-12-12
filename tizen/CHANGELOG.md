@@ -1,5 +1,10 @@
 # Changelog (Samsung Tizen)
 
+## 1.15.0
+- PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
+- All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
+- PIN entry shows as many boxes as your PIN has digits and opens as soon as the last digit is typed (a PIN set before is learnt at the next right entry)
+
 ## 1.14.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays and on every seek, plus on pause, episode switch, Back and leaving the app
 - Simpler film / series player: only previous episode, pause, +30 s, next episode, speed and "⋯". The "⋯" button opens a see-through menu at the side with audio, subtitles, subtitles from the internet, picture size, back 30 s and info (each with its current value)

@@ -88,6 +88,7 @@
     introSkip: true,
     userAgent: '',
     pinHash: '',
+    pinLen: 0,   // digits of that PIN (0 = not known yet, learnt at the next right entry): the PIN pad shows that many boxes
     autoLockAdult: true,
     srvLock: false,
     // app lock of this TV (js/applock.js; never synced): 'off' | 'pin', minutes in the background before it comes back
@@ -444,8 +445,12 @@
   Store.hasPin = function () { return !!Store.s.pinHash; };
   /** Servers protected with the PIN (Android Prefs.serversLocked): adding, editing and deleting ask for it. */
   Store.serversLocked = function () { return !!Store.s.srvLock && Store.hasPin(); };
-  Store.checkPin = function (pin) { return Store.hash(pin) === Store.s.pinHash; };
-  Store.setPin = function (pin) { Store.update({ pinHash: pin ? Store.hash(pin) : '' }); };
+  Store.checkPin = function (pin) {
+    var ok = Store.hash(pin) === Store.s.pinHash;
+    if (ok && Store.s.pinLen !== pin.length) Store.update({ pinLen: pin.length });   // PIN from before Tizen 1.15.0, or set on the page /m
+    return ok;
+  };
+  Store.setPin = function (pin) { Store.update({ pinHash: pin ? Store.hash(pin) : '', pinLen: pin ? pin.length : 0 }); };
   Store.isLockedManually = function (acc, key) { var l = Store.pd().locked[acc]; return !!l && l.indexOf(key) >= 0; };
   Store.toggleLock = function (acc, key) {
     Store.editPd(function (p) {

@@ -19,7 +19,7 @@
   /** Settings both apps know (Android's AppSettings minus the device keys). Type: b, s, i (Int), d (Double), m (map). */
   var SHARED = {
     theme: 's', palette: 's', textSize: 's', fontWeight: 's', fontWidth: 's', showRibbon: 'b', showTips: 'b', livePreview: 'b', previewSound: 'b',
-    liveFormat: 's', buffer: 's', autoNext: 'b', nextCountdown: 'i', introSkip: 'b', userAgent: 's', pinHash: 's', autoLockAdult: 'b', srvLock: 'b',
+    liveFormat: 's', buffer: 's', autoNext: 'b', nextCountdown: 'i', introSkip: 'b', userAgent: 's', pinHash: 's', pinLen: 'i', autoLockAdult: 'b', srvLock: 'b',
     refreshHours: 'i', epgShiftMin: 'i', infoSeconds: 'i', infoOpacity: 'i', overlayOpacity: 'i', showClock: 'b', clock24: 'b',
     zapDelayMs: 'i', askProfile: 'b', langFilter: 'm', langKeepUnknown: 'b', subWarnDays: 'i', stats: 'b', saverMin: 'i',
     saverWeather: 'b', saverPrayer: 'b', mawaqitUrl: 's', sunLat: 'd', sunLon: 'd', remindMin: 'i', smartRow: 'b', subSize: 'i',
@@ -51,7 +51,7 @@
   }
   function exportProfile(p) {
     var c = int(p.color);
-    return U.extend({}, p, { id: str(p.id), name: str(p.name), color: c >= 0 && c < COLORS.length ? COLORS[c] : c, kids: !!p.kids, pinHash: str(p.pinHash), updated: int(p.updated) });
+    return U.extend({}, p, { id: str(p.id), name: str(p.name), color: c >= 0 && c < COLORS.length ? COLORS[c] : c, kids: !!p.kids, pinHash: str(p.pinHash), pinLen: int(p.pinLen), updated: int(p.updated) });
   }
   function importProfile(p) {
     var c = int(p.color), i = COLORS.indexOf(c);
@@ -138,7 +138,7 @@
     var e = exportDoc(d);
     function pick(o, keys) { var r = {}; keys.forEach(function (k) { r[k] = o[k]; }); return r; }
     e.accounts = e.accounts.map(function (x) { return pick(x, ['id', 'name', 'type', 'server', 'username', 'password', 'm3uUrl', 'epgUrl', 'userAgent', 'expires', 'maxConnections', 'status', 'timezone', 'updated', 'owner']); });
-    e.profiles = e.profiles.map(function (x) { return pick(x, ['id', 'name', 'color', 'kids', 'pinHash', 'updated']); });
+    e.profiles = e.profiles.map(function (x) { return pick(x, ['id', 'name', 'color', 'kids', 'pinHash', 'pinLen', 'updated']); });
     Object.keys(e.pdata).forEach(function (id) {
       var r = e.pdata[id].resume;
       Object.keys(r).forEach(function (k) { r[k] = pick(r[k], ['key', 'accountId', 'kind', 'title', 'poster', 'posMs', 'durMs', 'updated', 'seriesId', 'episodeId', 'itemId']); });
@@ -543,8 +543,9 @@
   Sync.isSynced = function (key) { return !!SHARED[key] && (Store.s.syncOff || []).indexOf(key) < 0; };
   /** Tapped: off = this TV keeps its own value; on again = this TV's value goes to the other devices. */
   Sync.setSynced = function (key, on) {
-    var off = (Store.s.syncOff || []).filter(function (k) { return k !== key; });
-    if (!on) off.push(key);
+    var keys = key === 'pinHash' ? ['pinHash', 'pinLen'] : [key];   // the PIN and its length go together
+    var off = (Store.s.syncOff || []).filter(function (k) { return keys.indexOf(k) < 0; });
+    if (!on) off = off.concat(keys);
     Store.update({ syncOff: off });
     if (on) { Store.data.settingsAt = U.now(); Store.flush(); Sync.schedule(); }
   };

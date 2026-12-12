@@ -79,6 +79,8 @@ data class AppSettings(
     val autoNext: Boolean = true,
     val userAgent: String = "",
     val pinHash: String = "",              // parental PIN (device)
+    /** digits of that PIN (0 = not known yet, learnt at the next right entry): the PIN pads show that many boxes */
+    val pinLen: Int = 0,
     val autoLockAdult: Boolean = true,
     /** servers need the PIN to add / edit / delete (synced, also settable from the online page /m) */
     val srvLock: Boolean = false,
@@ -195,6 +197,7 @@ data class Profile(
     val color: Int = 0,
     val kids: Boolean = false,
     val pinHash: String = "",
+    val pinLen: Int = 0,
     val updated: Long = 0,
 )
 
@@ -332,7 +335,8 @@ object Prefs {
 
     /** The cloud after a setting: off = this device keeps its own value; on again = this device's value goes to the others. */
     fun setSynced(key: String, on: Boolean) {
-        update { it.copy(syncOff = if (on) it.syncOff - key else (it.syncOff - key) + key) }
+        val keys = if (key == "pinHash") setOf(key, "pinLen") else setOf(key)   // the PIN and its length go together
+        update { it.copy(syncOff = if (on) it.syncOff - keys else (it.syncOff - keys) + keys) }
         if (on) edit { it.copy(settingsAt = now()) }
     }
 
@@ -575,8 +579,12 @@ object Prefs {
     fun hasPin() = s.pinHash.isNotBlank()
     /** Servers protected with the PIN: adding, editing, deleting and showing passwords ask for it first. */
     val serversLocked get() = s.srvLock && hasPin()
-    fun checkPin(pin: String) = hash(pin) == s.pinHash
-    fun setPin(pin: String) = update { it.copy(pinHash = if (pin.isBlank()) "" else hash(pin)) }
+    fun checkPin(pin: String): Boolean {
+        val ok = hash(pin) == s.pinHash
+        if (ok && s.pinLen != pin.length) update { it.copy(pinLen = pin.length) }   // PIN from before 1.18.0, or set on the page /m
+        return ok
+    }
+    fun setPin(pin: String) = update { it.copy(pinHash = if (pin.isBlank()) "" else hash(pin), pinLen = if (pin.isBlank()) 0 else pin.length) }
     fun hash(pin: String): String =
         MessageDigest.getInstance("SHA-256").digest("fa-iptv:$pin".toByteArray()).joinToString("") { "%02x".format(java.util.Locale.US, it) }
 
