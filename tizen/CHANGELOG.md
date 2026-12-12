@@ -1,9 +1,14 @@
 # Changelog (Samsung Tizen)
 
-## 1.15.0
+## 1.16.0
 - PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
 - All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
 - PIN entry shows as many boxes as your PIN has digits and opens as soon as the last digit is typed (a PIN set before is learnt at the next right entry)
+
+## 1.15.0
+- Buy or renew the licence: Settings → Licence and the licence window show a QR code for the phone with this TV's buy page
+- "Manage subscription" (cancel the renewal, card, invoices) with an active licence
+- Licences stay switched off until turned on in the dashboard
 
 ## 1.14.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays and on every seek, plus on pause, episode switch, Back and leaving the app

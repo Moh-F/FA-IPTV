@@ -8,6 +8,7 @@
 //         /v1/vault/:id, /v1/relay/:id, /p   FA IPTV cloud sync and phone set-up (sync.js, end-to-end encrypted)
 //         GET  /v1/weather?type=current|forecast&q=&lang=   OpenWeatherMap proxy for Mawaqit-byty (weather.js)
 //         POST /v1/lic/check|redeem|transfer|request   per-device app licences (license.js)
+//         GET  /buy · /v1/pay/*   buying licences: Stripe, crypto, manual transfer, codes; webhooks (pay.js, buy-page.js)
 // Admin:  GET  /          dashboard; POST /login (password + optional TOTP code, see auth.js), GET /logout
 //         GET  /api/security · POST /api/security/password|2fa/start|2fa/confirm|2fa/recovery|2fa/off|session/end|sessions/end-others
 //         GET  /api/overview · /api/apps · /api/stats?app= · /api/devices?app=&q= · /api/device?app=&id= · /api/audit
@@ -15,6 +16,7 @@
 //         GET  /api/issues?app=&resolved=0|1 · POST /api/issues/resolve {app, hash, resolved} · POST /api/issues/delete {app, hash}
 //         POST /api/github/refresh · /api/github/token {token} · /api/notify/test · /api/logout-all
 //         /api/lic/*   licences: overview, config, devices, trial, grant, revoke, block, answer, codes (license.js)
+//         /api/pay/*   payments: overview (finance), config (plans, prices, rails, legal), confirm, reject, refund (pay.js)
 // Hourly: GitHub releases + CI status are cached, alerts are computed, new ones are pushed (ntfy, optional).
 //
 // No personal data: the id is random per installation, the IP address is never stored
@@ -29,6 +31,8 @@ import { weatherRoute } from "./weather.js";
 import { manageRoute } from "./manage.js";
 import { managePage } from "./manage-page.js";
 import { licRoute, licAdmin } from "./license.js";
+import { payRoute, payClaim, payAdmin } from "./pay.js";
+import { buyPage } from "./buy-page.js";
 import { refreshGithub as ghRefresh, summarizeRuns, ghToken, saveToken } from "./github.js";
 import { handleLogin, getSession, logout, clearCookies, csrfOk, csrfToken, twoFactorOn, securityRoute, authCleanup, loadAuth } from "./auth.js";
 
@@ -422,6 +426,19 @@ async function route(req, env, ctx) {
     // Per-device app licences: trial, signed licence, activation codes (see license.js)
     if (p.startsWith("/v1/lic/")) return licRoute(req, env, url);
 
+    // Payments for licences: buy page, Stripe / crypto / manual transfer, webhooks (see pay.js). A paid order and a
+    // claimed manual transfer are pushed to the owner's phone (ntfy, when set up).
+    if (p === "/buy" || p === "/buy/") return buyPage();
+    if (p.startsWith("/v1/pay/")) {
+      const penv = Object.assign(Object.create(env), {
+        onPaid: (o) => { ctx.waitUntil(push(env, "💶 " + (o.amount / 100).toFixed(2) + " " + o.cur, o.app + " · " + o.rail + " · " + o.plan, "info", url.origin).catch(() => {})); },
+        onClaim: (o) => { ctx.waitUntil(push(env, "🏦 تحويل بانتظار التأكيد", o.app + " · " + o.id + " · " + (o.amount / 100).toFixed(2) + " " + o.cur, "warn", url.origin).catch(() => {})); },
+      });
+      if (p === "/v1/pay/claim" && req.method === "POST") return payClaim(req, penv);
+      try { return await payRoute(req, penv, url); }
+      catch (e) { return json({ error: "server", detail: String(e.message || e).slice(0, 200) }, 502, CORS); }
+    }
+
     if (p === "/v1/ping" && req.method === "POST") return ping(req, env);
     if (p === "/v1/report" && req.method === "POST") return report(req, env);
     if (p === "/v1/health") return json({ ok: true });
@@ -461,6 +478,7 @@ async function route(req, env, ctx) {
       const body = async () => (req.method === "POST" ? await req.json().catch(() => null) : null);
 
       if (p.startsWith("/api/lic/")) return licAdmin(req, env, url, (a, ap, d) => audit(env, a, ap, d));
+      if (p.startsWith("/api/pay/")) return payAdmin(req, Object.assign(Object.create(env), { onPaid: null }), url, (a, ap, d) => audit(env, a, ap, d));
       if (p === "/api/overview") {
         // GitHub data older than 2 hours (or never fetched): refresh in the background
         const g = await getMeta(env, "github");

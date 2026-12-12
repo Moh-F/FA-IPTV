@@ -46,6 +46,8 @@ object Nav {
     var showLog by mutableStateOf(false)
     /** licence dialog: 0 = none, 1 = state and actions, 2 = enter activation code, 3 = enter licence key */
     var lic by mutableStateOf(0)
+    /** the buy page shown as a QR code (Nav.lic == 4, see LicenseUi.licBuy) */
+    var licUrl by mutableStateOf("")
     var toast by mutableStateOf<String?>(null)
     /** account id to channel id that should start now (reminder / automatic start) */
     var pendingPlay by mutableStateOf<Pair<String, String>?>(null)
