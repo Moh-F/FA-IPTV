@@ -1,1 +1,1 @@
-{"name": "apps-dashboard", "private": true, "type": "module", "scripts": {"test": "node --test test/*.test.js"}, "devDependencies": {"wrangler": "^3.99.0"}}
+{"name":"apps-dashboard","private":true,"type":"module","scripts":{"test":"node --test test/*.test.js"},"devDependencies":{"hls.js":"1.7.5","mpegts.js":"1.8.2","wrangler":"^3.99.0"}}
