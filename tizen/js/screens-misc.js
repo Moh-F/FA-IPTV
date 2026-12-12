@@ -508,23 +508,65 @@
       }, function (e) { UI.alert(t('backup_title'), e.message); });
     }
 
-    /** Place for sunrise/sunset and the screen saver: "lat, lon", empty = from the time zone. */
+    /**
+     * Place for sunrise/sunset and the screen saver: automatic from the internet address (IP), a city typed by name,
+     * or coordinates. The chosen place (sunLat/sunLon/sunCity) syncs; the automatic one is found on each device.
+     */
     function placeRow() {
-      return action(t('sun_place'), function () {
+      function done() { FA.SaverData.reset(); FA.Theme.apply(); draw(); }
+      function setPlace(lat, lon, city) { Store.update({ sunLat: lat, sunLon: lon, sunCity: city || '' }); done(); }
+      function auto() {
+        Store.update({ sunLat: 999, sunLon: 999, sunCity: '' });
+        UI.toast('…');
+        FA.Sun.refreshIp(true).then(function (n) {
+          UI.toast(n ? '✓ ' + (n.city || n.lat.toFixed(2) + ', ' + n.lon.toFixed(2)) : t('sun_ip_failed'), n ? 2500 : 5000);
+          done();
+        });
+      }
+      function city() {
         UI.prompt({
-          title: t('sun_place'), msg: t('sun_place_hint'), ltr: true, value: FA.Sun.auto() ? '' : Store.s.sunLat.toFixed(4) + ', ' + Store.s.sunLon.toFixed(4),
+          title: t('sun_city'), msg: t('sun_city_hint'), value: Store.s.sunCity || '',
           onOk: function (v) {
-            var p = String(v).replace(/;/g, ',').split(/[,\s]+/).map(parseFloat).filter(function (x) { return !isNaN(x); });
-            if (p.length >= 2 && p[0] >= -90 && p[0] <= 90 && p[1] >= -180 && p[1] <= 180) Store.update({ sunLat: p[0], sunLon: p[1] });
-            else Store.update({ sunLat: 999, sunLon: 999 });
-            FA.SaverData.reset();
-            draw();
+            if (U.trim(v).length < 2) return;
+            UI.toast('…', 15000);
+            FA.Sun.search(v, FA.I18n.lang).then(function (list) {
+              UI.toast('…', 1);
+              if (!list.length) { UI.alert(t('sun_city'), t('sun_city_none')); return; }
+              UI.menu({
+                title: t('sun_city'),
+                items: list.map(function (c) {
+                  return { label: c.name, value: c.where, ok: function () { setPlace(c.lat, c.lon, c.name); } };
+                })
+              });
+            }, function () { UI.toast('…', 1); UI.alert(t('sun_city'), t('acc_err_net')); });
           }
         });
+      }
+      function coords() {
+        UI.prompt({
+          title: t('sun_coords'), msg: t('sun_place_hint'), ltr: true, value: FA.Sun.auto() ? '' : Store.s.sunLat.toFixed(4) + ', ' + Store.s.sunLon.toFixed(4),
+          onOk: function (v) {
+            var p = String(v).replace(/;/g, ',').split(/[,\s]+/).map(parseFloat).filter(function (x) { return !isNaN(x); });
+            if (p.length >= 2 && p[0] >= -90 && p[0] <= 90 && p[1] >= -180 && p[1] <= 180) setPlace(p[0], p[1], '');
+            else auto();
+          }
+        });
+      }
+      var r = action(t('sun_place'), function () {
+        var a = FA.Sun.auto();
+        UI.menu({
+          title: t('sun_place'),
+          items: [
+            { label: t('sun_auto_ip'), checked: a, ok: auto },
+            { label: t('sun_city') + '…', checked: !a && !!Store.s.sunCity, value: !a && Store.s.sunCity ? Store.s.sunCity : null, ok: city },
+            { label: t('sun_coords') + '…', checked: !a && !Store.s.sunCity, ok: coords }
+          ]
+        });
       }, function () {
-        var pl = FA.Sun.place(), tm = FA.Sun.times(U.now(), pl[0], pl[1]);
-        return (FA.Sun.auto() ? t('sun_auto') + ' · ' : '') + pl[0].toFixed(2) + ', ' + pl[1].toFixed(2) + (tm ? '  ☀ ' + U.hhmm(tm[0], Store.s.clock24) + ' – ' + U.hhmm(tm[1], Store.s.clock24) : '');
+        var pl = FA.Sun.place(), tm = FA.Sun.times(U.now(), pl[0], pl[1]), name = FA.Sun.placeName();
+        return (FA.Sun.auto() ? t('sun_auto') + ' · ' : '') + (name || pl[0].toFixed(2) + ', ' + pl[1].toFixed(2)) + (tm ? '  ☀ ' + U.hhmm(tm[0], Store.s.clock24) + ' – ' + U.hhmm(tm[1], Store.s.clock24) : '');
       });
+      return r;
     }
 
     function langFilter(a) {

@@ -32,6 +32,8 @@ class App : Application(), ImageLoaderFactory {
             runCatching { com.mohdev.faiptv.record.Nightly.schedule(this) }
             runCatching { com.mohdev.faiptv.core.Telemetry.start(this) }
             runCatching { com.mohdev.faiptv.core.License.start(this) }
+            // automatic place for the sun times (only while no city is chosen; once a day)
+            runCatching { if (com.mohdev.faiptv.core.SunPlace.auto()) kotlinx.coroutines.runBlocking { com.mohdev.faiptv.core.SunPlace.refreshIp() } }
             // warm up the network stack (TLS, DNS over HTTPS client) so the first list / channel opens sooner
             runCatching { Net.client.connectionPool }
         }, "fa-warm").start()

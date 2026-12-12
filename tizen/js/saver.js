@@ -66,13 +66,53 @@
     if (!z) { try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e2) { /* old engine */ } }
     return z;
   };
-  /** Place from the settings, else from the time zone (city table, else latitude 50° and the zone's longitude). */
+  function okPair(lat, lon) { return typeof lat === 'number' && typeof lon === 'number' && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180; }
+  /**
+   * Place for the sun times: a city / coordinates chosen in the settings (sunLat/sunLon, synced), else automatic:
+   * the place of this TV's internet address (sunIp, local, renewed once a day), else the time zone
+   * (city table, else latitude 50° and the zone's longitude).
+   */
   Sun.place = function () {
-    var s = FA.Store.s;
-    if (s.sunLat >= -90 && s.sunLat <= 90 && s.sunLon >= -180 && s.sunLon <= 180) return [s.sunLat, s.sunLon];
+    var s = FA.Store.s, ip = s.sunIp;
+    if (okPair(s.sunLat, s.sunLon)) return [s.sunLat, s.sunLon];
+    if (ip && okPair(ip.lat, ip.lon)) return [ip.lat, ip.lon];
     return KNOWN[Sun.zone()] || [50, -new Date().getTimezoneOffset() / 60 * 15];
   };
-  Sun.auto = function () { var s = FA.Store.s; return !(s.sunLat >= -90 && s.sunLat <= 90); };
+  Sun.auto = function () { var s = FA.Store.s; return !okPair(s.sunLat, s.sunLon); };
+  /** Name shown for the place: the chosen city, the city of the internet address, or '' (coordinates / time zone). */
+  Sun.placeName = function () {
+    var s = FA.Store.s;
+    if (!Sun.auto()) return s.sunCity || '';
+    return s.sunIp && okPair(s.sunIp.lat, s.sunIp.lon) ? s.sunIp.city || '' : '';
+  };
+  /** Automatic place from the internet address (the app's own server asks Cloudflare; nothing is stored there). */
+  Sun.refreshIp = function (force) {
+    var s = FA.Store.s, ip = s.sunIp;
+    if (!FA.DASH_URL || (!force && ip && U.now() - (ip.at || 0) < 24 * 3600000)) return Promise.resolve(ip || null);
+    return FA.Net.get(FA.DASH_URL.replace(/\/$/, '') + '/v1/geo', { timeout: 10000 }).then(function (txt) {
+      var o = JSON.parse(txt);
+      if (!okPair(o.lat, o.lon)) return null;
+      var n = { lat: o.lat, lon: o.lon, city: String(o.city || o.region || ''), at: U.now() };
+      var moved = !ip || Math.abs(ip.lat - n.lat) > 0.05 || Math.abs(ip.lon - n.lon) > 0.05;
+      FA.Store.update({ sunIp: n });
+      if (moved && Sun.auto()) { if (FA.SaverData) FA.SaverData.reset(); if (FA.Theme) FA.Theme.apply(); }
+      return n;
+    }).then(null, function (e) { if (FA.Log) FA.Log.w('sun', 'place from the internet address: ' + (e && e.message)); return null; });
+  };
+  /** Cities by name (Open-Meteo geocoding, free, no key): [{ name, where, lat, lon }]. */
+  Sun.search = function (name, lang) {
+    var q = U.trim(String(name || ''));
+    if (q.length < 2) return Promise.resolve([]);
+    return FA.Net.get('https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=' + (lang || 'en') + '&name=' + encodeURIComponent(q), { timeout: 15000 }).then(function (txt) {
+      return Sun.parseSearch(txt);
+    });
+  };
+  Sun.parseSearch = function (txt) {
+    var o = typeof txt === 'string' ? JSON.parse(txt) : txt;
+    return ((o && o.results) || []).filter(function (r) { return okPair(r.latitude, r.longitude) && r.name; }).map(function (r) {
+      return { name: r.name, where: [r.admin1, r.country].filter(function (x) { return x && x !== r.name; }).join(', '), lat: Math.round(r.latitude * 1e4) / 1e4, lon: Math.round(r.longitude * 1e4) / 1e4 };
+    });
+  };
   FA.Sun = Sun;
 
   // ---------------------------------------------------------------- data (cached)

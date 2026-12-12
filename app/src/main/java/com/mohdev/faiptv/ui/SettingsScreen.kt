@@ -195,18 +195,54 @@ fun SettingsScreen() {
             }
             item { Row_(stringResource(R.string.set_theme), themes.first { it.first == s.theme }.second) { ask(ctx.getString(R.string.set_theme), themes, s.theme) { v -> set { it.copy(theme = v) } } } }
             if (s.theme == "sun") item {
+                // automatic (internet address, else time zone), a city found by its name, or coordinates; the same as the TV app
                 val (lat, lon) = sunPlace()
                 val t = com.mohdev.faiptv.core.Sun.times(System.currentTimeMillis(), lat, lon)
-                val auto = !(s.sunLat in -90.0..90.0)
+                val auto = com.mohdev.faiptv.core.SunPlace.auto(s)
+                val name = com.mohdev.faiptv.core.SunPlace.name(s)
                 Row_(
                     stringResource(R.string.sun_place),
-                    (if (auto) stringResource(R.string.sun_auto) + " · " else "") + String.format(java.util.Locale.US, "%.2f, %.2f", lat, lon) +
+                    (if (auto) stringResource(R.string.sun_auto) + " · " else "") + name.ifBlank { String.format(java.util.Locale.US, "%.2f, %.2f", lat, lon) } +
                         (t?.let { "  ☀ " + fmtTime(it.first) + " – " + fmtTime(it.second) } ?: ""),
                 ) {
-                    textEdit = Triple(ctx.getString(R.string.sun_place_hint), if (auto) "" else String.format(java.util.Locale.US, "%.4f, %.4f", s.sunLat, s.sunLon)) { v ->
-                        val p = v.replace(";", ",").split(",", " ").mapNotNull { it.trim().toDoubleOrNull() }
-                        if (p.size >= 2 && p[0] in -90.0..90.0 && p[1] in -180.0..180.0) set { it.copy(sunLat = p[0], sunLon = p[1]) }
-                        else set { it.copy(sunLat = 999.0, sunLon = 999.0) }
+                    fun toast(m: String) = android.widget.Toast.makeText(ctx, m, android.widget.Toast.LENGTH_LONG).show()
+                    val modes = listOf(
+                        "ip" to ctx.getString(R.string.sun_auto_ip),
+                        "city" to ctx.getString(R.string.sun_city) + "…",
+                        "coords" to ctx.getString(R.string.sun_coords) + "…",
+                    )
+                    val cur = if (auto) "ip" else if (s.sunCity.isNotBlank()) "city" else "coords"
+                    ask(ctx.getString(R.string.sun_place), modes, cur) { m ->
+                        when (m) {
+                            "ip" -> {
+                                set { it.copy(sunLat = 999.0, sunLon = 999.0, sunCity = "") }
+                                scope.launch {
+                                    val ok = com.mohdev.faiptv.core.SunPlace.refreshIp(force = true)
+                                    if (ok) toast("✓ " + com.mohdev.faiptv.core.SunPlace.name().ifBlank { String.format(java.util.Locale.US, "%.2f, %.2f", Prefs.s.sunIpLat, Prefs.s.sunIpLon) })
+                                    else toast(ctx.getString(R.string.sun_ip_failed))
+                                }
+                            }
+                            "city" -> textEdit = Triple(ctx.getString(R.string.sun_city_hint), s.sunCity) { v ->
+                                scope.launch {
+                                    val lang = com.mohdev.faiptv.core.Locales.current().ifBlank { java.util.Locale.getDefault().language }
+                                    val list = runCatching { com.mohdev.faiptv.core.SunPlace.search(v, lang) }.getOrNull()
+                                    when {
+                                        list == null -> toast(ctx.getString(R.string.acc_err_net))
+                                        list.isEmpty() -> toast(ctx.getString(R.string.sun_city_none))
+                                        else -> ask(ctx.getString(R.string.sun_city), list.map { c -> c to (if (c.where.isBlank()) c.name else c.name + " — " + c.where) }, null) { c ->
+                                            set { it.copy(sunLat = c.lat, sunLon = c.lon, sunCity = c.name) }
+                                            com.mohdev.faiptv.data.SaverData.reset()
+                                        }
+                                    }
+                                }
+                            }
+                            else -> textEdit = Triple(ctx.getString(R.string.sun_place_hint), if (auto) "" else String.format(java.util.Locale.US, "%.4f, %.4f", s.sunLat, s.sunLon)) { v ->
+                                val p = v.replace(";", ",").split(",", " ").mapNotNull { it.trim().toDoubleOrNull() }
+                                if (p.size >= 2 && p[0] in -90.0..90.0 && p[1] in -180.0..180.0) set { it.copy(sunLat = p[0], sunLon = p[1], sunCity = "") }
+                                else set { it.copy(sunLat = 999.0, sunLon = 999.0, sunCity = "") }
+                                com.mohdev.faiptv.data.SaverData.reset()
+                            }
+                        }
                     }
                 }
             }
@@ -735,7 +771,7 @@ val LocalSyncMarks = androidx.compose.runtime.staticCompositionLocalOf<Map<Strin
 private fun syncMarks(): Map<String, List<String>> {
     val synced = listOf(
         R.string.set_saver to "saverMin", R.string.set_saver_weather to "saverWeather", R.string.set_saver_prayer to "saverPrayer",
-        R.string.set_mawaqit to "mawaqitUrl", R.string.set_theme to "theme", R.string.sun_place to "sunLat,sunLon",
+        R.string.set_mawaqit to "mawaqitUrl", R.string.set_theme to "theme", R.string.sun_place to "sunLat,sunLon,sunCity",
         R.string.set_palette to "palette", R.string.set_text_size to "textSize", R.string.set_font_weight to "fontWeight",
         R.string.set_font_width to "fontWidth", R.string.set_tips to "showTips", R.string.set_ask_profile to "askProfile",
         R.string.set_live_preview to "livePreview", R.string.set_preview_sound to "previewSound", R.string.set_player_default to "player",
