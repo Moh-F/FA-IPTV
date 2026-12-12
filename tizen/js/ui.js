@@ -188,6 +188,7 @@
     var initial = null;
     var box = h('div.menu', opts.title ? h('h3', { text: opts.title, dir: 'auto' }) : null, wrap);
     if (opts.width) box.style.width = opts.width + 'px';
+    if (opts.glass) box.classList.add('glass'); // see-through (player menus: the picture stays visible)
     var l;
     (opts.items || []).forEach(function (it) {
       if (!it) return;
@@ -209,6 +210,7 @@
     var group = new FA.F.Group({ el: wrap, margin: 80 });
     l = dialogLayer(h('div', { style: { display: 'flex' } }, box), group, { initial: initial, onClose: opts.onClose, onKey: opts.onKey });
     l.el.firstChild.style.display = 'block';
+    if (opts.glass) l.el.classList.add('clear');
     if (opts.side) {
       l.el.style.justifyContent = (opts.side === 'end') === FA.I18n.rtl() ? 'flex-start' : 'flex-end';
       l.el.style.padding = '0 60px';

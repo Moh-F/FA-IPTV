@@ -230,7 +230,7 @@
     function drawButtons() {
       U.clear(btns);
       var r = Store.resume(key);
-      var resumable = r && r.posMs > 30000 && !Store.isFinished(r);
+      var resumable = r && r.posMs >= 1000 && !Store.isFinished(r);
       var play = h('div.btn.f.primary', FA.Theme.icon('play'), ' ' + (resumable ? t('action_resume', U.dur(r.posMs)) : t('action_play')));
       play._ok = function () { UI.push(S.player(FA.Repo.playMovie(a, m, ext), {})); };
       btns.appendChild(play);

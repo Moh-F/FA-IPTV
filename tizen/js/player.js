@@ -149,7 +149,7 @@
       av.prepareAsync(function () {
         if (token !== openToken) return;
         try {
-          if (req.startAtMs > 5000) av.seekTo(req.startAtMs, function () {}, function () {});
+          if (req.startAtMs >= 1000) av.seekTo(req.startAtMs, function () {}, function () {});
           av.play();
           setState('playing');
           P.emit('ready');
@@ -168,7 +168,7 @@
     video.src = req.url;
     var go = function () {
       video.removeEventListener('loadedmetadata', go);
-      if (req.startAtMs > 5000) { try { video.currentTime = req.startAtMs / 1000; } catch (e) { /* ignore */ } }
+      if (req.startAtMs >= 1000) { try { video.currentTime = req.startAtMs / 1000; } catch (e) { /* ignore */ } }
       P.emit('ready');
       P.emit('tracks');
     };

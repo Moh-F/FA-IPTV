@@ -255,7 +255,7 @@ private fun PlayerContent(req: PlayRequest) {
     }
     DisposableEffect(engine) { onDispose { engine.release() } }
 
-    // Watch position: saved every 10 s, on pause, on every episode switch, on Back and when the app goes to the
+    // Watch position: saved every 3 s from the first second, on pause, on every episode switch, on Back and when the app goes to the
     // background. [resumeGuard] holds the request the engine really plays and the saved point it must reach first:
     // until it is reached (the seek at the start can be slow or ignored) nothing is written, so a resume point is
     // never overwritten with "a few seconds in" or with the position of the episode played just before.
@@ -267,7 +267,7 @@ private fun PlayerContent(req: PlayRequest) {
         val d = engine.duration()
         if (d <= 0) return
         val p = engine.position()
-        if (p < 5_000) return
+        if (p < 1_000) return
         Prefs.saveResume(
             Resume(
                 key = r.key, accountId = acc.id, kind = r.kind.name, title = r.title, poster = r.poster,
@@ -509,6 +509,8 @@ private fun PlayerContent(req: PlayRequest) {
             }
             // paused by the user: the position at once
             if (isVod && !engine.isPlaying() && !engine.playWhenReady() && pos != resumeGuard.savedPausedAt) { resumeGuard.savedPausedAt = pos; saveResume() }
+            // the position at once at any point: every 3 s while it plays
+            if (isVod && tick % 6 == 5) saveResume()
             if (++tick % 20 == 0) { saveResume(); if (isLive && rateKbps > 0) Quality.rate(cur.key, rateKbps) }
             if (pausedAt > 0) behindMs = System.currentTimeMillis() - pausedAt + behindMsBase[0]
             val idle = now - lastInput

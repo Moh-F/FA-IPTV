@@ -1,4 +1,5 @@
 {
+  "rew_30": { "en": "Back 30 s", "ar": "رجوع 30 ث", "de": "30 s zurück" },
   "acc_tv_keyboard": { "en": "OK on a field opens the TV keyboard; Done or ▲ ▼ leaves it.", "ar": "زر OK على أي حقل يفتح لوحة مفاتيح التلفزيون، وزر Done أو ▲ ▼ للخروج منها.", "de": "OK auf einem Feld öffnet die TV-Tastatur; Fertig oder ▲ ▼ verlässt es." },
   "app_exit": { "en": "Exit the app", "ar": "الخروج من التطبيق", "de": "App beenden" },
   "aspect_auto": { "en": "Original", "ar": "الأصلي", "de": "Original" },
