@@ -1,3 +1,2 @@
-## FA IPTV 1.17.1
-- Wiedergabeposition wird sofort an jeder Stelle gespeichert (ab der ersten Sekunde bis zum Ende): alle 3 s während der Wiedergabe, bei Pause, Folgenwechsel, Zurück und Verlassen der App
-- App-Sperre (Einstellungen → Kindersicherung → App-Sperre): PIN, Passwort oder Muster bei jedem Öffnen und erneut nach dem Verlassen (sofort oder nach 1–30 Minuten), optional mit Fingerabdruck / Gesicht. Vergessen? Mit der Bildschirmsperre des Telefons entsperren. Nur dieses Gerät, nie synchronisiert
+## FA IPTV 1.17.2
+- „Auf einen sicheren Sync-Code umstellen“ nimmt alle Geräte mit: das erste Gerät hinterlässt am alten Ort einen verschlüsselten Hinweis, und jedes Gerät mit der alten Passphrase übernimmt beim nächsten Sync von selbst denselben neuen Code. Umstellen auf einem zweiten Gerät ergibt denselben Code, keinen anderen

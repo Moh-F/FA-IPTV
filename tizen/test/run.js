@@ -531,6 +531,33 @@ later('cloud sync flow', function () {
       eq(Store.s.syncPass, code2, 'code taken in its written form');
       eq(vaultDoc(id2, code2).accounts.map(function (a) { return a.id; }).sort(), ['a1', 'a2', 'b1', 'c1'], 'merged into the joined code');
     });
+  }).then(function () {
+    // upgrade from an own pass phrase: the old vault points to the new code, and a second device on the phrase follows
+    var old = 'our family phrase', oid = K.vaultId(old);
+    global.__vault[oid] = { rev: 2, data: FA.Crypto.toBase64(Y.seal(Y.exportDoc({ accounts: [{ id: 'd1', name: 'Kitchen', type: 'XTREAM', updated: 2 }], at: 2 }), old)) };
+    Store.update({ syncPass: old });
+    return Y.newCode().then(function (err) {
+      eq(err, null, 'upgraded: ' + err);
+      var code3 = Store.s.syncPass;
+      ok(K.isSyncCode(code3), 'now a sync code');
+      eq(vaultDoc(oid, old).moved, code3, 'old vault points to the new code');
+      ok(vaultDoc(K.vaultId(code3), code3).accounts.some(function (a) { return a.id === 'd1'; }), 'data of the phrase in the new code');
+      Store.update({ syncPass: old }); // a second device, still on the phrase
+      return Y.now(true).then(function () {
+        eq(Store.s.syncPass, code3, 'second device follows the same code');
+        Store.update({ syncPass: old });
+        return Y.newCode();
+      }).then(function (err2) {
+        eq(err2, null, 'upgrade on a device whose phrase was already upgraded');
+        eq(Store.s.syncPass, code3, 'takes the same code, no second one');
+        var before = global.__vault[K.vaultId(code3)].data;
+        return Y.newCode().then(function () {
+          ok(Store.s.syncPass !== code3, 'change code: a new one');
+          eq(vaultDoc(K.vaultId(code3), code3).moved, '', 'change code does not tell the old vault the new code');
+          ok(before, 'old code vault existed');
+        });
+      });
+    });
   });
 }).then(function () {
   console.log(passed + ' passed, ' + failed + ' failed');

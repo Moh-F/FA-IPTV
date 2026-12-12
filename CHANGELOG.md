@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.17.2
+- "Upgrade to a secure sync code" now moves all devices together: the first device that upgrades leaves a pointer in the old (encrypted) place, and every other device still on the old pass phrase takes over the same new code by itself at its next sync. Upgrading on a second device takes the same code instead of making a different one. GitHub sync (Advanced) keeps working right after the upgrade
+
 ## 1.17.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays, plus on pause, episode switch, Back and leaving the app
 
