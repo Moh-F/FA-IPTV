@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.16.0
+- App lock (Settings → Parental control → App lock): the app asks for a PIN (the parental PIN), a password or a pattern every time it opens, and again after leaving it (immediately or after 1–30 minutes). Fingerprint / face unlock can be added on top. Forgot it? Unlock with the phone's own screen lock. After 5 wrong tries there is a growing wait. Only on this device, never synced
+
 ## 1.15.0
 - App licences are ready (not switched on yet): Settings → Licence appears once they are switched on. Every device gets a free 7-day trial, then a yearly licence per device (activation code or later online payment). A licence survives a reset or reinstall of the same device and can be moved to a new device with its licence key
 - This device's number (FA-XXXX-XXXX) now comes from the device itself, so it stays the same after a reset or reinstall; it changes once with this update

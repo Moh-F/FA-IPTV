@@ -291,6 +291,7 @@ body.fwd-wide { letter-spacing: .06em; }
 .menu-item .side-val { font-size: 22px; margin: 0 0 0 16px; }
 .pin-dots { direction: ltr; text-align: center; margin: 10px 0 24px; }
 .pin-dots span { display: inline-block; width: 30px; height: 30px; border-radius: 15px; margin: 0 12px; }
+.applock-box { width: 760px; text-align: center; }
 .pin-pad { direction: ltr; width: 420px; margin: 0 auto; }
 .pin-pad .btn { width: 116px; margin: 0 10px 14px; text-align: center; padding: 0; }
 .toast { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); padding: 20px 40px; border-radius: 40px; font-size: 26px; max-width: 1400px; text-align: center; transition: opacity .25s; }

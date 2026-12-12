@@ -105,7 +105,12 @@ fun FaRoot() {
     var ready by remember { mutableStateOf(false) }
     FaTheme {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            if (!ready) Splash { ready = true } else Main()
+            when {
+                !ready -> Splash { ready = true }
+                // app lock (Settings → Parental control): nothing behind it is built until it is unlocked
+                com.mohdev.faiptv.core.AppLock.locked -> LockScreen()
+                else -> Main()
+            }
         }
     }
 }

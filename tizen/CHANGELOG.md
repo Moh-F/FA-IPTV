@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.13.0
+- App lock (Settings → Parental control → App lock): the app asks for the PIN (the parental PIN) every time it opens and again after it was in the background (immediately or after 1–30 minutes). Back on the lock hides the app. After 5 wrong tries there is a growing wait. Only on this TV, never synced
+
 ## 1.12.0
 - App licences are ready (not switched on yet): Settings → Licence appears once they are switched on. 7-day free trial, then a yearly licence per TV (activation code or later online payment); it survives a reset of the TV and can be moved with its licence key
 - This TV's number (FA-XXXX-XXXX) now comes from the TV itself and stays the same after a reset; it changes once with this update

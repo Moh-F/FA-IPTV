@@ -592,4 +592,31 @@
     <string name="manage_code_hint">Auf der Online-Seite: Meine Geräte → Gerät hinzufügen, diesen Code eingeben. Er gilt einmal und 15 Minuten.</string>
     <string name="manage_code_fail">Code konnte nicht erstellt werden. Internet prüfen und erneut versuchen.</string>
     <string name="manage_open">Seite öffnen</string>
+    <!-- app lock -->
+    <string name="set_app_lock">App-Sperre</string>
+    <string name="set_app_lock_hint">Wird bei jedem Öffnen der App abgefragt. Nur auf diesem Gerät (nie synchronisiert).</string>
+    <string name="app_lock_pin">PIN (die Kindersicherungs-PIN der App)</string>
+    <string name="app_lock_password">Passwort (Buchstaben und Ziffern)</string>
+    <string name="app_lock_pattern">Muster</string>
+    <string name="app_lock_bio">Mit Fingerabdruck / Gesicht entsperren</string>
+    <string name="app_lock_bio_none">Auf diesem Gerät ist kein Fingerabdruck / Gesicht eingerichtet</string>
+    <string name="app_lock_bio_title">FA IPTV entsperren</string>
+    <string name="app_lock_use_secret">PIN / Passwort verwenden</string>
+    <string name="app_lock_use_bio">Fingerabdruck / Gesicht verwenden</string>
+    <string name="app_lock_after">Erneut sperren nach Verlassen der App</string>
+    <string name="app_lock_now_opt">Sofort</string>
+    <string name="app_lock_lock_now">App jetzt sperren</string>
+    <string name="app_lock_title">FA IPTV ist gesperrt</string>
+    <string name="app_lock_wrong">Falsch, bitte erneut versuchen</string>
+    <string name="app_lock_wait">Zu viele Versuche. Warte %1$d s</string>
+    <string name="app_lock_new_password">Passwort wählen (mind. 4 Zeichen)</string>
+    <string name="app_lock_repeat_password">Passwort noch einmal eingeben</string>
+    <string name="app_lock_new_pattern">Muster zeichnen (mind. 4 Punkte)</string>
+    <string name="app_lock_repeat_pattern">Muster noch einmal zeichnen</string>
+    <string name="app_lock_mismatch">Stimmt nicht überein. Bitte neu beginnen.</string>
+    <string name="app_lock_draw">Muster zeichnen</string>
+    <string name="app_lock_enter_password">Passwort eingeben</string>
+    <string name="app_lock_forgot">Vergessen? Mit der Bildschirmsperre des Geräts entsperren</string>
+    <string name="app_lock_forgot_short">Vergessen?</string>
+    <string name="app_lock_forgot_help">Die Sperre lässt sich hier nicht aufheben. App-Daten löschen (oder neu installieren) und das Gerät mit dem Sync-Code neu verknüpfen: alles Synchronisierte kommt zurück.</string>
 </resources>

@@ -90,6 +90,11 @@
     pinHash: '',
     autoLockAdult: true,
     srvLock: false,
+    // app lock of this TV (js/applock.js; never synced): 'off' | 'pin', minutes in the background before it comes back
+    appLock: 'off',
+    appLockAfter: 0,
+    appLockFails: 0,
+    appLockUntil: 0,
     refreshHours: 12,
     epgShiftMin: 0,
     activeAccount: '',

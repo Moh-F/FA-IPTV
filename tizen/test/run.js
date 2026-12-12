@@ -10,7 +10,7 @@ var zlib = require('zlib');
 
 global.window = undefined;
 global.nacl = require(path.join(__dirname, '..', 'js', 'nacl.js'));
-['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'netcheck', 'subs', 'crypto', 'cloud', 'sync', 'theme', 'ota', 'license'].forEach(function (m) {
+['util', 'i18n', 'log', 'store', 'inflate', 'net', 'xtream', 'm3u', 'catchup', 'xmltv', 'langfilter', 'saver', 'health', 'netcheck', 'subs', 'crypto', 'cloud', 'sync', 'theme', 'ota', 'license', 'applock'].forEach(function (m) {
   require(path.join(__dirname, '..', 'js', m + '.js'));
 });
 var FA = global.FA;
@@ -22,6 +22,31 @@ function eq(a, b, msg) {
 }
 function ok(v, msg) { eq(!!v, true, msg); }
 function test(name, fn) { try { fn(); } catch (e) { failed++; console.error('FAIL ' + name + ': ' + (e && e.stack || e)); } }
+
+// ---------------------------------------------------------------- app lock (AppLockMathTest.kt)
+test('app lock rules', function () {
+  var A = FA.AppLock, M = A.M, S = FA.Store;
+  var w = []; for (var i = 0; i <= 12; i++) w.push(M.waitSeconds(i));
+  eq(w, [0, 0, 0, 0, 0, 30, 60, 120, 240, 480, 900, 900, 900], 'waiting after wrong tries');
+  eq(M.graceMs(0), 10000, 'immediately = 10 s grace');
+  eq(M.graceMs(5), 300000, '5 min');
+  var keep = { pinHash: S.s.pinHash, appLock: S.s.appLock };
+  S.update({ pinHash: '', appLock: 'pin' });
+  ok(!A.enabled(), 'no PIN = no lock');
+  S.setPin('2468');
+  ok(A.enabled(), 'PIN + pin kind = lock');
+  S.update({ appLockFails: 0, appLockUntil: 0 });
+  for (var j = 0; j < 4; j++) ok(!A.check('0000'), 'wrong ' + j);
+  eq(S.s.appLockUntil, 0, 'four wrong tries are free');
+  ok(!A.check('0000'), 'fifth wrong');
+  ok(S.s.appLockUntil > FA.U.now() + 25000, 'then a wait');
+  ok(!A.check('2468'), 'right PIN refused while waiting');
+  S.update({ appLockUntil: 0 });
+  ok(A.check('2468'), 'right PIN after the wait');
+  eq(S.s.appLockFails, 0, 'counter reset');
+  ok(!FA.Sync.SHARED.appLock && !FA.Sync.SHARED.appLockAfter, 'never synced');
+  S.update(keep);
+});
 
 // ---------------------------------------------------------------- app licence (LicenseTest.kt, dashboard/test/license.test.js)
 test('licence token and rules', function () {
