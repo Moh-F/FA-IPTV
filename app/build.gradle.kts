@@ -123,6 +123,7 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.7.3")
     implementation("com.google.zxing:core:3.5.4")
+    implementation("androidx.biometric:biometric:1.1.0")      // app lock: fingerprint / face, device screen lock
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")   // Ed25519 licence check (lightweight API, no JCA provider)
     implementation("com.squareup.okhttp3:okhttp:4.12.1")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.1")

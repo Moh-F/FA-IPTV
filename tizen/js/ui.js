@@ -138,6 +138,9 @@
   // ---------------------------------------------------------------- layers
   /** layer: { el, key(k) → bool, onClose } */
   UI.openLayer = function (l) {
+    // the app lock stays in front: anything opened while it shows (messages, reminders) goes behind it
+    var lk = FA.AppLock && FA.AppLock.layer, li = lk ? layers.indexOf(lk) : -1;
+    if (li >= 0 && l !== lk) { layers.splice(li, 0, l); UI.layersEl().insertBefore(l.el, lk.el); return l; }
     layers.push(l);
     UI.layersEl().appendChild(l.el);
     var s = UI.top();

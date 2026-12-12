@@ -93,6 +93,7 @@ import com.mohdev.faiptv.core.LanServer
 import com.mohdev.faiptv.core.SilentUpdate
 import com.mohdev.faiptv.core.Sync
 import androidx.compose.foundation.layout.size
+import com.mohdev.faiptv.core.AppLock
 import com.mohdev.faiptv.core.Prefs
 import com.mohdev.faiptv.core.License
 import com.mohdev.faiptv.core.Updater
@@ -122,6 +123,10 @@ fun SettingsScreen() {
     var codeDialog by remember { mutableStateOf(false) }
     var manageDialog by remember { mutableStateOf(false) }
     var addCodeDialog by remember { mutableStateOf(false) }
+    // app lock: check the current lock first, a new password / pattern, a new PIN for the lock
+    var lockVerify by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var lockCreate by remember { mutableStateOf<String?>(null) }
+    var pinForLock by remember { mutableStateOf(false) }
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
 
     @Suppress("UNCHECKED_CAST")
@@ -330,6 +335,52 @@ fun SettingsScreen() {
 
         }
         if (sec == R.string.set_parental) {
+            // app lock (this device only, never synced): PIN, password, pattern (touch), fingerprint / face on top
+            item {
+                val on = AppLock.enabled
+                val kinds = buildList {
+                    add("off" to stringResource(R.string.player_off))
+                    add("pin" to stringResource(R.string.app_lock_pin))
+                    add("password" to stringResource(R.string.app_lock_password))
+                    if (!UiEnv.isTv) add("pattern" to stringResource(R.string.app_lock_pattern))
+                }
+                val cur = if (on) AppLock.kind else "off"
+                Column {
+                    Row_(stringResource(R.string.set_app_lock), kinds.firstOrNull { it.first == cur }?.second ?: "") {
+                        ask(ctx.getString(R.string.set_app_lock), kinds, cur) { v ->
+                            val apply: () -> Unit = {
+                                when (v) {
+                                    "off" -> AppLock.set("off")
+                                    "pin" -> { if (Prefs.hasPin()) AppLock.set("pin") else { pinForLock = true } }
+                                    else -> { lockCreate = v }
+                                }
+                            }
+                            if (v != cur) { if (on) { lockVerify = apply } else apply() }
+                        }
+                    }
+                    Text(stringResource(R.string.set_app_lock_hint), fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.widthIn(max = 760.dp).padding(horizontal = 16.dp, vertical = 2.dp))
+                }
+            }
+            if (AppLock.enabled) {
+                if (AppLock.bio || AppLock.bioAvailable(ctx)) item {
+                    Toggle(stringResource(R.string.app_lock_bio), AppLock.bio) { v ->
+                        val act = ctx as? androidx.fragment.app.FragmentActivity
+                        when {
+                            !v -> { lockVerify = { AppLock.changeBio(false) } }
+                            !AppLock.bioAvailable(ctx) -> { Nav.toast = ctx.getString(R.string.app_lock_bio_none) }
+                            act != null -> AppLock.prompt(act, ctx.getString(R.string.app_lock_bio_title), ctx.getString(R.string.action_cancel), screenLock = false) { AppLock.changeBio(true) }
+                        }
+                    }
+                }
+                item {
+                    val opts = listOf(0 to stringResource(R.string.app_lock_now_opt), 1 to "1 min", 5 to "5 min", 15 to "15 min", 30 to "30 min")
+                    Row_(stringResource(R.string.app_lock_after), opts.firstOrNull { it.first == AppLock.after }?.second ?: "${AppLock.after} min") {
+                        ask(ctx.getString(R.string.app_lock_after), opts, AppLock.after) { v -> AppLock.changeAfter(v) }
+                    }
+                }
+                item { Row_(stringResource(R.string.app_lock_lock_now), "") { AppLock.lock() } }
+            }
             item {
                 if (!Prefs.hasPin()) Row_(stringResource(R.string.pin_set), "") { pinStep = 2 }
                 else Column {
@@ -651,6 +702,13 @@ fun SettingsScreen() {
             Repo.rebuild()
         }
     }
+    lockVerify?.let { then ->
+        LockPadDialog(AppLock.kind, create = false, onDismiss = { lockVerify = null }) { v -> AppLock.check(v).also { if (it) { lockVerify = null; then() } } }
+    }
+    lockCreate?.let { k ->
+        LockPadDialog(k, create = true, onDismiss = { lockCreate = null }) { v -> AppLock.set(k, v); lockCreate = null; Nav.toast = "🔒"; true }
+    }
+    if (pinForLock) PinDialog(onDismiss = { pinForLock = false }, onOk = { pinForLock = false; AppLock.set("pin") }, forceCreate = true)
     when (pinStep) {
         1 -> PinDialog(onDismiss = { pinStep = 0 }, onOk = { pinStep = 2 })
         2 -> PinDialog(onDismiss = { pinStep = 0 }, onOk = { pinStep = 0 }, forceCreate = true)
@@ -704,6 +762,7 @@ private fun syncMarks(): Map<String, List<String>> {
     val local = listOf(
         R.string.set_language, R.string.set_layout, R.string.set_external_app, R.string.set_tunneling, R.string.set_passthrough,
         R.string.set_afr, R.string.set_afr_fallback, R.string.set_lan,
+        R.string.set_app_lock, R.string.app_lock_bio, R.string.app_lock_after,
     )
     val ctx = LocalContext.current
     return remember(com.mohdev.faiptv.core.Locales.current()) {

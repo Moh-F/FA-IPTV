@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.14.0
+- App lock (Settings → Parental control → App lock): the app asks for the PIN (the parental PIN) every time it opens and again after it was in the background (immediately or after 1–30 minutes). Back on the lock hides the app. After 5 wrong tries there is a growing wait. Only on this TV, never synced
+
 ## 1.13.0
 - Smarter code fields: the shape of the code is shown right away (for example 1234-____), the dash is already in place, only the allowed characters can be typed, letters become capitals. For the temporary code, the sync code, the activation code and the licence key
 - The temporary code ("Add this device to My devices" and "Link a new device") is now 8 digits: easier to type with the remote or on the phone

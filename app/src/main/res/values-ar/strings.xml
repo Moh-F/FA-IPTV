@@ -592,4 +592,31 @@
     <string name="manage_code_hint">في صفحة الإدارة: أجهزتي ← إضافة جهاز، اكتب هذا الرمز. يعمل مرة واحدة ولمدة 15 دقيقة.</string>
     <string name="manage_code_fail">تعذر إنشاء الرمز. تحقق من الإنترنت وحاول مرة أخرى.</string>
     <string name="manage_open">فتح الصفحة</string>
+    <!-- app lock -->
+    <string name="set_app_lock">قفل التطبيق</string>
+    <string name="set_app_lock_hint">يُطلب في كل مرة يُفتح فيها التطبيق. على هذا الجهاز فقط (لا يُزامَن).</string>
+    <string name="app_lock_pin">الرمز السري (نفس رمز الرقابة الأبوية)</string>
+    <string name="app_lock_password">كلمة سر (حروف وأرقام)</string>
+    <string name="app_lock_pattern">نمط</string>
+    <string name="app_lock_bio">الفتح بالبصمة أو الوجه</string>
+    <string name="app_lock_bio_none">لا توجد بصمة أو فتح بالوجه مُعدّ على هذا الجهاز</string>
+    <string name="app_lock_bio_title">فتح FA IPTV</string>
+    <string name="app_lock_use_secret">استخدام الرمز أو كلمة السر</string>
+    <string name="app_lock_use_bio">استخدام البصمة أو الوجه</string>
+    <string name="app_lock_after">القفل من جديد بعد مغادرة التطبيق</string>
+    <string name="app_lock_now_opt">فوراً</string>
+    <string name="app_lock_lock_now">قفل التطبيق الآن</string>
+    <string name="app_lock_title">FA IPTV مقفل</string>
+    <string name="app_lock_wrong">خطأ، حاول مرة أخرى</string>
+    <string name="app_lock_wait">محاولات كثيرة. انتظر %1$d ث</string>
+    <string name="app_lock_new_password">اختر كلمة سر (4 أحرف على الأقل)</string>
+    <string name="app_lock_repeat_password">أدخل كلمة السر مرة أخرى</string>
+    <string name="app_lock_new_pattern">ارسم نمطاً (4 نقاط على الأقل)</string>
+    <string name="app_lock_repeat_pattern">ارسم النمط مرة أخرى</string>
+    <string name="app_lock_mismatch">غير متطابق. ابدأ من جديد.</string>
+    <string name="app_lock_draw">ارسم النمط</string>
+    <string name="app_lock_enter_password">أدخل كلمة السر</string>
+    <string name="app_lock_forgot">نسيته؟ افتح بقفل شاشة الجهاز</string>
+    <string name="app_lock_forgot_short">نسيته؟</string>
+    <string name="app_lock_forgot_help">لا يمكن إزالة القفل من هنا. امسح بيانات التطبيق (أو أعد تثبيته)، ثم اربط هذا الجهاز من جديد برمز المزامنة: كل ما هو متزامن يعود.</string>
 </resources>

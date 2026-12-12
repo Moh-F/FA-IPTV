@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (UiEnv.isTv) setBarsHidden(true)
         handlePlayIntent(intent)
+        com.mohdev.faiptv.core.AppLock.onCreate()
         setContent { FaRoot() }
     }
 
@@ -54,6 +55,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         com.mohdev.faiptv.core.Sync.onForeground()
+        com.mohdev.faiptv.core.AppLock.onStart()
         UiEnv.foreground = true
     }
 
@@ -89,6 +91,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         UiEnv.foreground = false
+        com.mohdev.faiptv.core.AppLock.onStop(isChangingConfigurations || UiEnv.inPip)
         Prefs.flush()
         com.mohdev.faiptv.core.SilentUpdate.onBackground(this)
         // PiP window closed by the user -> leave the player

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.17.0
+- App lock (Settings → Parental control → App lock): the app asks for a PIN (the parental PIN), a password or a pattern every time it opens, and again after leaving it (immediately or after 1–30 minutes). Fingerprint / face unlock can be added on top. Forgot it? Unlock with the phone's own screen lock. After 5 wrong tries there is a growing wait. Only on this device, never synced
+
 ## 1.16.0
 - Smarter code fields: the shape of the code is shown right away (for example 1234-____), the dash is already in place, only the allowed characters can be typed (digits only where it is digits), letters become capitals by themselves. For the temporary code, the sync code, the activation code and the licence key
 - The temporary code ("Add this device to My devices" and "Link a new device") is now 8 digits: much easier to type on a phone or with a remote. It still lasts 15 minutes and the server blocks guessing
