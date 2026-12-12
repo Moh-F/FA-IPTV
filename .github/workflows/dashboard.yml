@@ -105,6 +105,20 @@ jobs:
           if [ -n "$GHT" ]; then printf '%s' "$GHT" | npx wrangler secret put GITHUB_TOKEN; else echo "DASH_GITHUB_TOKEN not set: GitHub without token"; fi
           if [ -n "$OWM" ]; then printf '%s' "$OWM" | npx wrangler secret put OWM_API_KEY; else echo "OWM_API_KEY not set here: keeping the Worker secret as it is"; fi
 
+      # Optional: selling licences (pay.js). Missing = that payment way stays off, nothing fails.
+      # STRIPE_SECRET_KEY (restricted key: Checkout Sessions + Customer portal write, Subscriptions read),
+      # STRIPE_WEBHOOK_SECRET (whsec_… of the endpoint <dashboard>/v1/pay/stripe), NOWPAY_API_KEY + NOWPAY_IPN_SECRET.
+      - if: steps.sec.outputs.ok == 'true'
+        name: Payment secrets
+        env:
+          SSK: ${{ secrets.STRIPE_SECRET_KEY }}
+          SWH: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          NPK: ${{ secrets.NOWPAY_API_KEY }}
+          NPI: ${{ secrets.NOWPAY_IPN_SECRET }}
+        run: |
+          put() { if [ -n "$2" ]; then printf '%s' "$2" | npx wrangler secret put "$1"; else echo "$1 not set here: keeping the Worker secret as it is"; fi; }
+          put STRIPE_SECRET_KEY "$SSK"; put STRIPE_WEBHOOK_SECRET "$SWH"; put NOWPAY_API_KEY "$NPK"; put NOWPAY_IPN_SECRET "$NPI"
+
       - if: steps.sec.outputs.ok == 'true'
         name: Address
         run: |

@@ -159,6 +159,8 @@ ${loggedIn ? `
       <div><label>العدد</label><input id="cN" type="number" min="1" max="500" value="10"></div>
       <div><label>المدة (أيام)</label><input id="cDays" type="number" min="1" max="3650" value="365"></div>
       <div><label>اسم الدفعة (مثلاً اسم الموزّع)</label><input id="cBatch" maxlength="40"></div>
+      <div><label>سعر الكود (اختياري، للمالية)</label><input id="cPrice" type="number" min="0" step="0.01" placeholder="0.00"></div>
+      <div><label>العملة</label><select id="cCur"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>AED</option><option>SAR</option><option>QAR</option></select></div>
     </div>
     <div class="acts"><button onclick="licCodes()">إنشاء أكواد</button><span class="mut">الأكواد تظهر مرة واحدة فقط، انسخها فوراً.</span></div>
     <textarea id="cOut" dir="ltr" readonly style="display:none;height:120px"></textarea>
@@ -166,6 +168,36 @@ ${loggedIn ? `
     <h3>أجهزة التراخيص</h3>
     <input id="lq" placeholder="بحث: FA-XXXX-XXXX أو الطراز أو ملاحظتك…" oninput="clearTimeout(window.lqt);window.lqt=setTimeout(licDevices,300)">
     <div class="tw"><table><thead><tr><th>رقم الجهاز</th><th>ملاحظتك</th><th>الحالة</th><th>ينتهي</th><th>المنصة</th><th>الطراز</th><th>النسخة</th><th>آخر ظهور</th></tr></thead><tbody id="licDevs"></tbody></table></div>
+  </div>
+  <div class="card" id="payCard"><h2>البيع والمالية <span class="mut">— الأسعار، طرق الدفع، الطلبات، الإيرادات</span></h2>
+    <div id="payWarn"></div>
+    <div class="grid" id="payTiles"></div>
+    <p class="mut">صفحة الشراء لهذا التطبيق: <a id="buyLink" target="_blank" rel="noopener"></a> (التطبيق يفتحها برقم الجهاز)</p>
+    <h3>الخطط والأسعار <span class="mut">— السعر شامل الضريبة كما يراه الزبون؛ عملة فارغة = غير متاحة بها</span></h3>
+    <div class="tw"><table><thead><tr><th>المعرّف</th><th>الاسم عربي</th><th>English</th><th>Deutsch</th><th>أيام</th><th>أجهزة</th><th>تجديد تلقائي</th><th>EUR</th><th>USD</th><th>GBP</th><th>CHF</th><th>AED</th><th>SAR</th><th>QAR</th><th></th></tr></thead><tbody id="plans"></tbody></table></div>
+    <div class="acts"><button class="sec" onclick="planAdd()">+ خطة</button><span class="mut">باقة عدة أجهزة تُدفع مرة واحدة (بلا تجديد) وتعطي أكواداً للأجهزة الأخرى.</span></div>
+    <div class="row">
+      <div><label class="auto"><input type="checkbox" id="pCard"> بطاقات عبر Stripe (Apple Pay و Google Pay ضمنها)</label></div>
+      <div><label class="auto"><input type="checkbox" id="pTax"> حساب الضريبة في Stripe (Stripe Tax، +0.5%)</label></div>
+      <div><label class="auto"><input type="checkbox" id="pCrypto"> عملات مشفّرة (NOWPayments)</label></div>
+      <div><label class="auto"><input type="checkbox" id="pManual"> تحويل يدوي (أؤكده بنفسي)</label></div>
+    </div>
+    <label>تعليمات التحويل اليدوي (IBAN، عنوان USDT/USDC والشبكة…) — تظهر للزبون مع رقم الطلب</label><textarea id="pManualText" dir="auto"></textarea>
+    <div class="row">
+      <div><label>اسم التطبيق في صفحة الشراء</label><input id="pName" maxlength="40" dir="auto"></div>
+      <div><label>البائع (الاسم كما في Impressum)</label><input id="pSeller" maxlength="120" dir="auto"></div>
+      <div><label>رابط الدعم/التبرع (اختياري)</label><input id="pDonate" dir="ltr" placeholder="https://…"></div>
+    </div>
+    <div class="row">
+      <div><label>شروط البيع</label><input id="pTerms" dir="ltr" placeholder="https://…"></div>
+      <div><label>الخصوصية</label><input id="pPrivacy" dir="ltr" placeholder="https://…"></div>
+      <div><label>Impressum</label><input id="pImpressum" dir="ltr" placeholder="https://…"></div>
+      <div><label>الدعم (رابط أو mailto:)</label><input id="pSupport" dir="ltr" placeholder="mailto:…"></div>
+    </div>
+    <div class="acts"><button onclick="paySave()">حفظ إعدادات البيع</button><span class="ok" id="pSaved"></span></div>
+    <h3>الطلبات</h3>
+    <div class="acts"><select id="pState" onchange="loadPay()"><option value="">الكل</option><option value="claimed">تحويل بانتظار التأكيد</option><option value="open">مفتوح</option><option value="paid">مدفوع</option><option value="refunded">مُعاد</option><option value="failed">فشل</option><option value="canceled">مرفوض</option></select></div>
+    <div class="tw"><table><thead><tr><th>التاريخ</th><th>رقم الجهاز</th><th>الخطة</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th>بريد / ملاحظة</th><th>الدولة</th><th></th></tr></thead><tbody id="orders"></tbody></table></div>
   </div>
   <div class="card"><h2>الأجهزة (آخر 300) <span class="mut">— اضغط على جهاز لرؤية تفاصيله، و ✎ لكتابة اسم له</span></h2>
     <input id="q" placeholder="بحث: ملاحظتك (مثل «جوال أخي»)، نسخة، طراز، دولة…" oninput="clearTimeout(window.qt);window.qt=setTimeout(loadDevices,300)">
@@ -416,7 +448,7 @@ const EVERY=300;let LEFT=EVERY,AUTO=true,BUSY=false;
 try{AUTO=localStorage.getItem("autoRefresh")!=="0"}catch(e){}
 function setAuto(v){AUTO=v;LEFT=EVERY;try{localStorage.setItem("autoRefresh",v?"1":"0")}catch(e){}tick(true)}
 function typing(){const a=document.activeElement;return !!a&&a.matches("textarea,select,input:not([type=checkbox])")}
-function loaders(){return APP===SYS?[loadOverview()]:[loadOverview(),loadStats(),loadDevices(),loadIssues(),DIRTY?null:loadCfg(),APP?loadLic():null]}
+function loaders(){return APP===SYS?[loadOverview()]:[loadOverview(),loadStats(),loadDevices(),loadIssues(),DIRTY?null:loadCfg(),APP?loadLic():null,APP?loadPay():null]}
 async function refreshNow(){if(BUSY)return;BUSY=true;$("rf").classList.add("spin");
   try{await loadApps();await Promise.all(loaders())}
   catch(e){$("upd").textContent="⚠ تعذّر التحديث — سيُعاد المحاولة"}
@@ -449,7 +481,7 @@ async function licSave(){if($("lOn").checked&&!LIC.config.on&&!confirm("تشغي
   $("lSaved").textContent="✓ تم الحفظ";setTimeout(()=>$("lSaved").textContent="",3000);loadLic()}
 async function licAnswer(id,ok){const d=$("rd"+id);await post("/api/lic/answer?app="+APP,{id,ok:!!ok,days:d?+d.value:7});loadLic()}
 async function licCodes(){const n=+$("cN").value;if(!confirm("إنشاء "+n+" كود، كل كود "+$("cDays").value+" يوم؟"))return;
-  const r=await post("/api/lic/codes?app="+APP,{n,days:+$("cDays").value,batch:$("cBatch").value.trim()});
+  const r=await post("/api/lic/codes?app="+APP,{n,days:+$("cDays").value,batch:$("cBatch").value.trim(),price:Math.round((+$("cPrice").value||0)*100),cur:$("cCur").value});
   const o=$("cOut");o.style.display="";o.value=r.codes.join("\\n");o.select();loadLic()}
 async function licBatch(batch,off){await post("/api/lic/codes/disable?app="+APP,{batch,disabled:!!off});loadLic()}
 async function licDevices(){if(!APP||APP===SYS)return;const r=await api("/api/lic/devices?app="+APP+"&q="+encodeURIComponent($("lq").value));LDEVS=r.devices;
@@ -477,6 +509,43 @@ async function licAct(a){const pub=window.LPUB,days=+$("ldDays").value;
   $("dlg").close();loadLic()}
 async function licNoteSave(){await post("/api/lic/note?app="+APP,{pub:window.LPUB,note:$("ldNote").value.trim()});$("dlg").close();licDevices()}
 async function licRevoke(id){if(!confirm("إلغاء هذا الترخيص؟"))return;await post("/api/lic/revoke?app="+APP,{id});$("dlg").close();loadLic()}
+// ---- sales and finance (see pay.js)
+let PAY=null;const PCURS=["EUR","USD","GBP","CHF","AED","SAR","QAR"];
+const PST={open:"مفتوح",claimed:"بانتظار التأكيد",paid:"مدفوع",refunded:"مُعاد",failed:"فشل",canceled:"مرفوض"};
+const PRAIL={card:"بطاقة",crypto:"عملات مشفرة",manual:"تحويل",codes:"أكواد"};
+const money=(a,c)=>(a/100).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c;
+const sums=l=>{const m={};for(const x of l||[])m[x.cur]=(m[x.cur]||0)+x.amount;return Object.entries(m).map(([c,a])=>money(a,c)).join(" + ")||"0"};
+async function loadPay(){if(!APP||APP===SYS)return;PAY=await api("/api/pay/overview?app="+APP+"&state="+encodeURIComponent($("pState").value));const c=PAY.config,R=PAY.revenue;
+  const w=[];if(!PAY.licOn)w.push("نظام التراخيص لهذا التطبيق مطفأ: الشراء ممكن لكن لا شيء يُقفل.");
+  if(c.card&&!PAY.ready.stripe)w.push("البطاقات مفعّلة لكن سرّا STRIPE_SECRET_KEY و STRIPE_WEBHOOK_SECRET غير موجودين في الـ Worker: الزر لا يظهر للزبون.");
+  if(c.crypto&&!PAY.ready.crypto)w.push("العملات المشفّرة مفعّلة لكن سرّا NOWPAY_API_KEY و NOWPAY_IPN_SECRET غير موجودين.");
+  $("payWarn").innerHTML=w.map(x=>'<p class="err">'+esc(x)+"</p>").join("");
+  const claimed=PAY.orders.filter(o=>o.state==="claimed").length;
+  $("payTiles").innerHTML=[["هذا الشهر",sums(R.month)],["هذه السنة",sums(R.year)],["الإجمالي",sums(R.all)],["اشتراكات تتجدد",PAY.subs.renewing],["أُلغي تجديدها",PAY.subs.ending],["مبالغ مُعادة",sums(R.refunds)],["تحويلات بانتظارك",claimed]]
+    .map(([l,v])=>'<div class="tile"><b style="font-size:20px"><bdi dir="ltr">'+esc(v)+"</bdi></b><span>"+l+"</span></div>").join("");
+  const u=location.origin+"/buy?app="+APP;$("buyLink").href=u;$("buyLink").textContent=u;
+  if(!typing()&&!window.PDIRTY){$("pCard").checked=c.card;$("pTax").checked=c.stripeTax;$("pCrypto").checked=c.crypto;$("pManual").checked=c.manual;$("pManualText").value=c.manualText||"";
+    $("pName").value=c.name||"";$("pSeller").value=c.seller||"";$("pDonate").value=c.donate||"";$("pTerms").value=c.terms||"";$("pPrivacy").value=c.privacy||"";$("pImpressum").value=c.impressum||"";$("pSupport").value=c.support||"";
+    $("plans").innerHTML=c.plans.map(planRow).join("")}
+  $("orders").innerHTML=PAY.orders.map(o=>'<tr><td class="ltr">'+fmt(o.created)+'</td><td class="ltr">'+esc(o.pub||"—")+"</td><td>"+esc(o.plan)+(o.devices>1?" ×"+o.devices:"")+(o.parent?' <span class="pill">تجديد</span>':"")+'</td><td class="ltr">'+money(o.amount,o.cur)+"</td><td>"+esc(PRAIL[o.rail]||o.rail)+(o.sub?" ↻":"")+
+    '</td><td><span class="pill '+(o.state==="paid"?"g":o.state==="claimed"?"":o.state==="refunded"||o.state==="failed"?"b":"")+'">'+esc(PST[o.state]||o.state)+'</span></td><td class="ltr">'+esc([o.email,o.note].filter(Boolean).join(" · "))+"</td><td>"+esc(o.country||"")+"</td><td>"+
+    (o.state==="claimed"||o.state==="open"&&o.rail==="manual"?'<button onclick="payAct(\\'confirm\\',\\''+o.id+'\\')">تأكيد الدفع</button><button class="sec" onclick="payAct(\\'reject\\',\\''+o.id+'\\')">رفض</button>':"")+
+    (o.state==="paid"&&o.rail!=="codes"?'<button class="sec" onclick="payAct(\\'refund\\',\\''+o.id+'\\')">إعادة المبلغ</button>':"")+"</td></tr>").join("")||'<tr><td colspan="9" class="mut">لا يوجد طلبات</td></tr>'}
+function planRow(p){const v=k=>esc(k==null?"":k);return '<tr class="pl"><td><input class="p-id" value="'+v(p.id)+'" maxlength="12" style="width:70px" dir="ltr"></td>'+
+  ["ar","en","de"].map(l=>'<td><input class="p-'+l+'" value="'+v(p.label&&p.label[l])+'" maxlength="40" style="width:90px"></td>').join("")+
+  '<td><input class="p-days" type="number" min="1" max="3650" value="'+v(p.days)+'" style="width:70px"></td><td><input class="p-dev" type="number" min="1" max="20" value="'+v(p.devices||1)+'" style="width:55px"></td>'+
+  '<td><input class="p-rec" type="checkbox"'+(p.recurring?" checked":"")+"></td>"+
+  PCURS.map(c=>'<td><input class="p-'+c+'" type="number" min="0" step="0.01" value="'+(p.prices&&p.prices[c]?(p.prices[c]/100).toFixed(2):"")+'" style="width:72px"></td>').join("")+
+  '<td><button class="bad" onclick="this.closest(\\'tr\\').remove();window.PDIRTY=1">✕</button></td></tr>'}
+function planAdd(){$("plans").insertAdjacentHTML("beforeend",planRow({id:"",days:365,devices:1,recurring:false,prices:{}}));window.PDIRTY=1}
+async function paySave(){const plans=[...document.querySelectorAll("#plans tr.pl")].map(r=>{const q=c=>r.querySelector(".p-"+c);const prices={};for(const c of PCURS){const x=parseFloat(q(c).value);if(x>0)prices[c]=Math.round(x*100)}
+    return {id:q("id").value.trim(),label:{ar:q("ar").value.trim(),en:q("en").value.trim(),de:q("de").value.trim()},days:+q("days").value,devices:+q("dev").value,recurring:q("rec").checked,prices}});
+  const r=await post("/api/pay/config?app="+APP,{plans,card:$("pCard").checked,stripeTax:$("pTax").checked,crypto:$("pCrypto").checked,manual:$("pManual").checked,manualText:$("pManualText").value,
+    name:$("pName").value.trim(),seller:$("pSeller").value.trim(),donate:$("pDonate").value.trim(),terms:$("pTerms").value.trim(),privacy:$("pPrivacy").value.trim(),impressum:$("pImpressum").value.trim(),support:$("pSupport").value.trim()});
+  window.PDIRTY=0;$("pSaved").textContent=r.ok?"✓ تم الحفظ (خطط ناقصة أو بسعر أقل من 0.50 تُحذف)":"✗ لم يُحفظ";setTimeout(()=>$("pSaved").textContent="",5000);loadPay()}
+async function payAct(a,id){const t={confirm:"تأكيد وصول هذا الدفع؟ يبدأ الترخيص فوراً.",reject:"رفض هذا الطلب؟",refund:"تسجيل إعادة المبلغ؟ تُخصم أيام هذا الطلب من الترخيص. (دفعات Stripe: أعد المبلغ في Stripe نفسه، وهذا يحدث تلقائياً.)"}[a];
+  if(!confirm(t))return;await post("/api/pay/"+a+"?app="+APP,{id});loadPay();loadLic()}
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#payCard"))window.PDIRTY=1});
 async function loadAll(){show();await loadApps();await Promise.all(loaders());LEFT=EVERY;tick(true)}
 $("auto").checked=AUTO;loadAll();setInterval(()=>tick(false),1000);
 </script>` : `
