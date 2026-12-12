@@ -570,6 +570,11 @@
     <string name="lic_request_move">Ask for one more move</string>
     <string name="lic_request_sent">Request sent. The answer appears here.</string>
     <string name="lic_check_now">Check now</string>
+    <string name="lic_buy">Buy / renew licence</string>
+    <string name="lic_buy_row">Card, Apple Pay, Google Pay, crypto or transfer</string>
+    <string name="lic_buy_hint">Scan with your phone to buy or renew the licence for this device. It shows here within a minute after paying.</string>
+    <string name="lic_manage">Manage subscription</string>
+    <string name="lic_manage_hint">Cancel the automatic renewal, change the card, invoices</string>
     <string name="lic_ok">Licence updated</string>
     <string name="lic_blocked_title">Playback needs a licence</string>
     <string name="lic_blocked_msg">%1$s\n\nDevice number: %2$s\nYour lists and settings stay saved. Enter an activation code or ask for a longer trial.</string>

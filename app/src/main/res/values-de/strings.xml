@@ -569,6 +569,11 @@
     <string name="lic_request_move">Eine weitere Übertragung anfragen</string>
     <string name="lic_request_sent">Anfrage gesendet. Die Antwort erscheint hier.</string>
     <string name="lic_check_now">Jetzt prüfen</string>
+    <string name="lic_buy">Lizenz kaufen / verlängern</string>
+    <string name="lic_buy_row">Karte, Apple Pay, Google Pay, Krypto oder Überweisung</string>
+    <string name="lic_buy_hint">Mit dem Handy scannen, um die Lizenz für dieses Gerät zu kaufen oder zu verlängern. Sie erscheint hier innerhalb einer Minute nach der Zahlung.</string>
+    <string name="lic_manage">Abo verwalten</string>
+    <string name="lic_manage_hint">Automatische Verlängerung kündigen, Karte ändern, Rechnungen</string>
     <string name="lic_ok">Lizenz aktualisiert</string>
     <string name="lic_blocked_title">Wiedergabe braucht eine Lizenz</string>
     <string name="lic_blocked_msg">%1$s\n\nGerätenummer: %2$s\nIhre Listen und Einstellungen bleiben gespeichert. Geben Sie einen Aktivierungscode ein oder fragen Sie nach einer längeren Testphase.</string>

@@ -1,7 +1,12 @@
 # Changelog
 
-## 1.18.0
+## 1.19.0
 - Place for sunrise / sunset (Settings → General, with the "by sun" theme): automatic from the internet address (city level, found by the app's own server through Cloudflare, nothing is stored), or type a city by name and pick it from the list, or enter coordinates as before. The setting shows the city name. Automatic falls back to the time zone when the internet address gives no place; it is renewed once a day and stays on each device, a chosen city syncs to all your devices
+
+## 1.18.0
+- Buy or renew the licence from the app (Settings → Licence, and in the licence window): opens this device's buy page in the browser (TV: QR code for the phone). Card, Apple Pay, Google Pay, crypto or bank transfer, as offered there; activation codes work there too
+- "Manage subscription" with an active licence: cancel the automatic yearly renewal, change the card, invoices
+- Licences are still switched off until they are turned on in the dashboard; nothing changes for users before that
 
 ## 1.17.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays, plus on pause, episode switch, Back and leaving the app

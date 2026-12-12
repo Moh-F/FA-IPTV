@@ -638,7 +638,9 @@ fun SettingsScreen() {
             // this device's app licence (core/License.kt); the dialogs live in LicenseUi.kt
             item { Row_(stringResource(R.string.lic_device), License.pubId) { } }
             item { Row_(stringResource(R.string.lic_state), licLabel(ctx)) { Nav.lic = 1 } }
+            if (License.state.st != "off" && License.state.st != "blocked") item { Row_(stringResource(R.string.lic_buy), stringResource(R.string.lic_buy_row)) { licBuy(ctx) } }
             item { Row_(stringResource(R.string.lic_redeem), "") { Nav.lic = 2 } }
+            if (License.state.st == "active" || License.state.st == "grace") item { Row_(stringResource(R.string.lic_manage), stringResource(R.string.lic_manage_hint)) { licBuy(ctx, manage = true) } }
             License.payload?.key?.takeIf { License.state.st != "off" }?.let { k ->
                 item { Row_(stringResource(R.string.lic_key), License.fmtKey(k)) { Nav.toast = ctx.getString(R.string.lic_key_hint) } }
             }

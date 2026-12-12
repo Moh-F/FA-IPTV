@@ -1,7 +1,12 @@
 # Changelog (Samsung Tizen)
 
-## 1.15.0
+## 1.16.0
 - Place for sunrise / sunset (Settings → General): automatic from the TV's internet address (city level, found by the app's own server through Cloudflare, nothing is stored), or type a city by name and pick it from the list, or enter coordinates as before. The setting shows the city name. Automatic falls back to the time zone when the internet address gives no place; a chosen city syncs to your other devices
+
+## 1.15.0
+- Buy or renew the licence: Settings → Licence and the licence window show a QR code for the phone with this TV's buy page
+- "Manage subscription" (cancel the renewal, card, invoices) with an active licence
+- Licences stay switched off until turned on in the dashboard
 
 ## 1.14.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays and on every seek, plus on pause, episode switch, Back and leaving the app

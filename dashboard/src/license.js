@@ -30,6 +30,9 @@ const FAIL_MAX = 10, FAIL_WINDOW = 15 * 60_000;
 const ALPHA = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 export const LIC_DEFAULTS = { on: false, trialDays: 7, graceDays: 7, transfersPerYear: 2, offlineDays: 14, refreshHours: 24 };
+// Letters in front of the public device number (FA-XXXX-XXXX). Must match the app's client (LIC_PREFIX in App-Template).
+const PREFIX = { "fa-iptv": "FA", "device-agent": "DA", "mawaqit-home": "MH", "mawaqit-alathan": "MA" };
+export const prefixOf = (app) => PREFIX[app] || app.split("-").map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "AP";
 
 import { CORS } from "./sync.js";
 
@@ -44,7 +47,7 @@ const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : null);
 const int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
 /** FA-XXXX-XXXX from the fingerprint hash (same rule as the apps) */
-export const pubId = (fp) => "FA-" + fp.slice(0, 4).toUpperCase() + "-" + fp.slice(4, 8).toUpperCase();
+export const pubId = (fp, prefix = "FA") => prefix + "-" + fp.slice(0, 4).toUpperCase() + "-" + fp.slice(4, 8).toUpperCase();
 /** what a person types: upper case, letters and digits only, the easily confused letters mapped */
 export const normCode = (s) => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/[IL]/g, "1").replace(/O/g, "0").replace(/U/g, "V");
 export function randCode(n) {
@@ -60,12 +63,12 @@ export async function licConfig(env, app) {
   const r = await env.DB.prepare("SELECT v FROM meta WHERE k = ?").bind("lic:" + app).first();
   let c = {};
   try { c = r ? JSON.parse(r.v) : {}; } catch {}
-  return { ...LIC_DEFAULTS, ...c };
+  return { ...LIC_DEFAULTS, prefix: prefixOf(app), ...c };
 }
 const saveConfig = (env, app, c) =>
   env.DB.prepare("INSERT INTO meta (k,v,t) VALUES (?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, t=excluded.t").bind("lic:" + app, JSON.stringify(c), Date.now()).run();
 
-const event = (env, app, fp, kind, detail) =>
+export const event = (env, app, fp, kind, detail) =>
   env.DB.prepare("INSERT INTO lic_event (t,app,fp,kind,detail) VALUES (?,?,?,?,?)").bind(Date.now(), app, fp, kind, detail == null ? null : String(detail).slice(0, 300)).run();
 
 // ---------------------------------------------------------------- signing
@@ -78,7 +81,7 @@ async function signKey(env) {
   keyCache = { src: env.LIC_PRIVATE_KEY, key };
   return key;
 }
-async function sign(env, payload) {
+export async function sign(env, payload) {
   const key = await signKey(env);
   if (!key) return null;
   const text = JSON.stringify(payload);
@@ -87,15 +90,15 @@ async function sign(env, payload) {
 }
 
 // ---------------------------------------------------------------- throttle (shared table with the admin login)
-async function ipKey(req, env, what) {
+export async function ipKey(req, env, what) {
   const k = await crypto.subtle.importKey("raw", enc.encode(env.ADMIN_PASSWORD || "lic"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return what + ":" + hex(await crypto.subtle.sign("HMAC", k, enc.encode("ip:" + (req.headers.get("cf-connecting-ip") || "")))).slice(0, 24);
 }
-async function isThrottled(env, k) {
+export async function isThrottled(env, k) {
   const r = await env.DB.prepare("SELECT n, until FROM throttle WHERE k = ?").bind(k).first();
   return !!(r && r.until > Date.now() && r.n >= FAIL_MAX);
 }
-const fail = (env, k) => {
+export const fail = (env, k) => {
   const now = Date.now();
   return env.DB.prepare(`INSERT INTO throttle (k,n,until) VALUES (?1,1,?2) ON CONFLICT(k) DO UPDATE SET
       n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = CASE WHEN until < ?3 THEN ?2 ELSE until END`).bind(k, now + FAIL_WINDOW, now).run();
@@ -131,12 +134,12 @@ async function device(env, app, fp, alt, info, cfg) {
 }
 
 /** the licence that counts for a device: the one that runs longest */
-const activeLicense = (env, app, fp) =>
+export const activeLicense = (env, app, fp) =>
   env.DB.prepare("SELECT * FROM license WHERE app = ? AND fp = ? AND revoked = 0 ORDER BY end DESC LIMIT 1").bind(app, fp).first();
 
 export async function stateOf(env, app, d, cfg, now = Date.now()) {
   const lic = await activeLicense(env, app, d.fp);
-  const base = { v: 1, app, fp: d.fp, pub: pubId(d.fp), grace: cfg.graceDays * DAY, iat: now, off: now + cfg.offlineDays * DAY, plan: null, feats: [], key: null };
+  const base = { v: 1, app, fp: d.fp, pub: pubId(d.fp, cfg.prefix), grace: cfg.graceDays * DAY, iat: now, off: now + cfg.offlineDays * DAY, plan: null, feats: [], key: null };
   if (!cfg.on) return { ...base, st: "off", exp: now + cfg.offlineDays * DAY };
   if (d.blocked) return { ...base, st: "blocked", exp: now };
   if (lic && lic.end > d.trial_end) {
@@ -175,17 +178,11 @@ export async function licRoute(req, env, url) {
   if (p === "/v1/lic/redeem") {
     const tk = await ipKey(req, env, "lic");
     if (await isThrottled(env, tk)) return out({ error: "wait" }, 429);
-    const code = normCode(b.code);
-    if (!CODE_RX.test(code)) { await fail(env, tk); return out({ error: "code" }, 404); }
-    const h = await sha("v:" + code);
-    const v = await env.DB.prepare("SELECT * FROM voucher WHERE hash = ? AND app = ?").bind(h, app).first();
-    if (!v || v.disabled) { await fail(env, tk); return out({ error: "code" }, 404); }
+    const v = await findVoucher(env, app, b.code);
+    if (!v) { await fail(env, tk); return out({ error: "code" }, 404); }
     if (v.used_at) return out({ error: "used" }, 409);
     const d = await device(env, app, fp, alt, info, cfg);
-    // mark first (a second device with the same code loses the race instead of getting a free licence)
-    const r = await env.DB.prepare("UPDATE voucher SET used_at = ?, used_fp = ? WHERE hash = ? AND used_at IS NULL").bind(Date.now(), fp, h).run();
-    if (!r.meta || !r.meta.changes) return out({ error: "used" }, 409);
-    await extend(env, app, fp, v.days, v.plan, "code", v.batch);
+    if (!(await useVoucher(env, app, fp, v))) return out({ error: "used" }, 409);
     return answer(env, app, d, cfg);
   }
 
@@ -201,7 +198,7 @@ export async function licRoute(req, env, url) {
     if (moves.length >= cfg.transfersPerYear) return out({ error: "limit", limit: cfg.transfersPerYear }, 403);
     moves.push(Date.now());
     await env.DB.prepare("UPDATE license SET fp = ?, moves = ? WHERE id = ?").bind(fp, JSON.stringify(moves), lic.id).run();
-    await event(env, app, fp, "transfer", "from " + pubId(lic.fp));
+    await event(env, app, fp, "transfer", "from " + pubId(lic.fp, cfg.prefix));
     return answer(env, app, d, cfg);
   }
 
@@ -218,6 +215,41 @@ export async function licRoute(req, env, url) {
     return out({ ok: true, id: r.id });
   }
   return out({ error: "not found" }, 404);
+}
+
+/** a live activation code (not disabled; may be used already: check used_at) or null */
+export async function findVoucher(env, app, raw) {
+  const code = normCode(raw);
+  if (!CODE_RX.test(code)) return null;
+  const v = await env.DB.prepare("SELECT * FROM voucher WHERE hash = ? AND app = ?").bind(await sha("v:" + code), app).first();
+  return v && !v.disabled ? v : null;
+}
+/** spends a code on a device; false when another device was faster */
+export async function useVoucher(env, app, fp, v) {
+  // mark first (a second device with the same code loses the race instead of getting a free licence)
+  const r = await env.DB.prepare("UPDATE voucher SET used_at = ?, used_fp = ? WHERE hash = ? AND used_at IS NULL").bind(Date.now(), fp, v.hash).run();
+  if (!r.meta || !r.meta.changes) return false;
+  await extend(env, app, fp, v.days, v.plan, "code", v.batch);
+  return true;
+}
+/** makes n codes of a batch; answers the codes as people type them (shown once, only hashes are stored) */
+export async function makeCodes(env, app, n, days, batch) {
+  const now = Date.now(), codes = [], stmts = [];
+  for (let i = 0; i < n; i++) {
+    const c = randCode(12);
+    codes.push(fmtCode(c));
+    stmts.push(env.DB.prepare("INSERT INTO voucher (hash,app,batch,days,plan,created,disabled) VALUES (?,?,?,?,?,?,0)").bind(await sha("v:" + c), app, batch, days, "std", now));
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+  return codes;
+}
+/** takes days off the licence a payment gave (refund, chargeback); never below now */
+export async function shorten(env, app, licId, days, why) {
+  const lic = await env.DB.prepare("SELECT * FROM license WHERE app = ? AND id = ?").bind(app, licId).first();
+  if (!lic) return;
+  const end = Math.max(Date.now(), lic.end - days * DAY);
+  await env.DB.prepare("UPDATE license SET end = ? WHERE id = ?").bind(end, lic.id).run();
+  await event(env, app, lic.fp, "shorten", why + " -" + days + "d");
 }
 
 /** adds days to the device's licence (from its end if it still runs, else from now), or creates one */
@@ -242,10 +274,12 @@ export async function extend(env, app, fp, days, plan, source, ref) {
 
 // ---------------------------------------------------------------- admin (/api/lic/*, after the cookie check in worker.js)
 /** a device by its public id (FA-1A2B-3C4D, case and dashes do not matter) or its full fingerprint */
-function findDevice(env, app, pub) {
+export function findDevice(env, app, pub) {
   const raw = String(pub || "").trim();
   if (FP_RX.test(raw)) return env.DB.prepare("SELECT * FROM lic_device WHERE app = ? AND fp = ?").bind(app, raw).first();
-  const h = raw.toUpperCase().replace(/^FA-?/, "").replace(/[^0-9A-F]/g, "").toLowerCase();
+  // the number is letters + 8 hex characters (FA-1A2B-3C4D); the letters may be hex too, so take the last 8
+  const all = raw.toUpperCase().replace(/^[A-Z]{1,4}-/, "").replace(/[^0-9A-F]/g, "");
+  const h = (all.length > 8 && all.length <= 12 ? all.slice(-8) : all).toLowerCase();
   if (h.length !== 8) return null;
   return env.DB.prepare("SELECT * FROM lic_device WHERE app = ? AND fp LIKE ? ORDER BY seen DESC LIMIT 1").bind(app, h + "%").first();
 }
@@ -273,7 +307,7 @@ export async function licAdmin(req, env, url, audit) {
     return out({
       config: cfg, keyReady: !!env.LIC_PRIVATE_KEY,
       counts: { devices: dev.n, trials: trial.n, active: act.n, endingIn30: soon.n, requests: open.n, codesFree: codes.n, codesUsed: used.n },
-      requests: reqs.results.map((r) => ({ ...r, pub: pubId(r.fp), fp: undefined })),
+      requests: reqs.results.map((r) => ({ ...r, pub: pubId(r.fp, cfg.prefix), fp: undefined })),
     });
   }
 
@@ -293,12 +327,12 @@ export async function licAdmin(req, env, url, audit) {
 
   if (p === "/api/lic/devices") {
     const q = String(url.searchParams.get("q") || "").trim();
-    const hexq = q.toUpperCase().replace(/^FA-?/, "").replace(/[^0-9A-F]/g, "").toLowerCase();
+    const hexq = q.toUpperCase().replace(/^[A-Z]{1,4}-/, "").replace(/^FA/, "").replace(/[^0-9A-F]/g, "").toLowerCase();
     const like = "%" + q.replace(/[%_]/g, "") + "%";
     const rows = await env.DB.prepare(`SELECT d.*, (SELECT MAX(end) FROM license l WHERE l.app = d.app AND l.fp = d.fp AND l.revoked = 0) AS lic_end
         FROM lic_device d WHERE d.app = ? AND (? = '' OR d.fp LIKE ? OR d.model LIKE ? OR IFNULL(d.note,'') LIKE ?) ORDER BY d.seen DESC LIMIT 200`)
       .bind(app, q, (hexq || "-") + "%", like, like).all();
-    return out({ devices: rows.results.map((d) => ({ pub: pubId(d.fp), platform: d.platform, model: d.model, ver: d.ver, first: d.first, seen: d.seen, trialEnd: d.trial_end, licEnd: d.lic_end, blocked: !!d.blocked, note: d.note })) });
+    return out({ devices: rows.results.map((d) => ({ pub: pubId(d.fp, cfg.prefix), platform: d.platform, model: d.model, ver: d.ver, first: d.first, seen: d.seen, trialEnd: d.trial_end, licEnd: d.lic_end, blocked: !!d.blocked, note: d.note })) });
   }
 
   // everything below works on one device, named by its public id
@@ -311,7 +345,7 @@ export async function licAdmin(req, env, url, audit) {
       env.DB.prepare("SELECT id, kind, msg, t, state, days FROM lic_request WHERE app = ? AND fp = ? ORDER BY t DESC LIMIT 50").bind(app, d.fp).all(),
     ]);
     const st = await stateOf(env, app, d, cfg);
-    return out({ device: { pub: pubId(d.fp), platform: d.platform, model: d.model, ver: d.ver, first: d.first, seen: d.seen, trialEnd: d.trial_end, blocked: !!d.blocked, note: d.note }, state: st.st, exp: st.exp, licenses: lics.results, events: evs.results, requests: reqs.results });
+    return out({ device: { pub: pubId(d.fp, cfg.prefix), platform: d.platform, model: d.model, ver: d.ver, first: d.first, seen: d.seen, trialEnd: d.trial_end, blocked: !!d.blocked, note: d.note }, state: st.st, exp: st.exp, licenses: lics.results, events: evs.results, requests: reqs.results });
   }
 
   if (p === "/api/lic/trial" && req.method === "POST") {
@@ -320,7 +354,7 @@ export async function licAdmin(req, env, url, audit) {
     const end = Math.max(d.trial_end, now) + days * DAY;
     await env.DB.prepare("UPDATE lic_device SET trial_end = ? WHERE app = ? AND fp = ?").bind(end, app, d.fp).run();
     await event(env, app, d.fp, "trial+", days + "d by admin");
-    await audit("lic-trial", app, pubId(d.fp) + " " + days + "d");
+    await audit("lic-trial", app, pubId(d.fp, cfg.prefix) + " " + days + "d");
     return out({ ok: true, trialEnd: end });
   }
 
@@ -329,7 +363,7 @@ export async function licAdmin(req, env, url, audit) {
     const owner = b.source === "owner";
     const days = owner ? 36500 : int(b.days, 1, 3650, 365);
     const id = await extend(env, app, d.fp, days, owner ? "owner" : "std", owner ? "owner" : "gift", str(b.note, 100));
-    await audit("lic-grant", app, pubId(d.fp) + " " + (owner ? "owner" : days + "d"));
+    await audit("lic-grant", app, pubId(d.fp, cfg.prefix) + " " + (owner ? "owner" : days + "d"));
     return out({ ok: true, id });
   }
 
@@ -343,7 +377,7 @@ export async function licAdmin(req, env, url, audit) {
     if (!d) return out({ error: "device" }, 404);
     await env.DB.prepare("UPDATE lic_device SET blocked = ?, note = COALESCE(?, note) WHERE app = ? AND fp = ?").bind(b.blocked ? 1 : 0, str(b.note, 200), app, d.fp).run();
     await event(env, app, d.fp, b.blocked ? "block" : "unblock", "admin");
-    await audit("lic-block", app, pubId(d.fp) + " " + !!b.blocked);
+    await audit("lic-block", app, pubId(d.fp, cfg.prefix) + " " + !!b.blocked);
     return out({ ok: true });
   }
 
@@ -351,7 +385,7 @@ export async function licAdmin(req, env, url, audit) {
     if (!d) return out({ error: "device" }, 404);
     const note = String(b.note == null ? "" : b.note).slice(0, 120).replace(/\s+/g, " ").trim() || null;
     await env.DB.prepare("UPDATE lic_device SET note = ? WHERE app = ? AND fp = ?").bind(note, app, d.fp).run();
-    await audit("lic-note", app, pubId(d.fp) + " · " + (note || "(حُذفت)"));
+    await audit("lic-note", app, pubId(d.fp, cfg.prefix) + " · " + (note || "(حُذفت)"));
     return out({ ok: true, note });
   }
 
@@ -370,21 +404,19 @@ export async function licAdmin(req, env, url, audit) {
       if (lic) { const m = JSON.parse(lic.moves || "[]"); m.shift(); await env.DB.prepare("UPDATE license SET moves = ? WHERE id = ?").bind(JSON.stringify(m), lic.id).run(); }
     }
     await env.DB.prepare("UPDATE lic_request SET state = ?, days = ?, decided = ? WHERE id = ?").bind(b.ok ? "ok" : "no", b.ok ? days : null, now, r.id).run();
-    await audit("lic-request", app, pubId(r.fp) + " " + r.kind + " " + (b.ok ? "+" + days + "d" : "no"));
+    await audit("lic-request", app, pubId(r.fp, cfg.prefix) + " " + r.kind + " " + (b.ok ? "+" + days + "d" : "no"));
     return out({ ok: true });
   }
 
   if (p === "/api/lic/codes" && req.method === "POST") {
     const n = int(b.n, 1, 500, 10), days = int(b.days, 1, 3650, 365);
     const batch = str(b.batch, 40) || new Date(now).toISOString().slice(0, 10);
-    const codes = [], stmts = [];
-    for (let i = 0; i < n; i++) {
-      const c = randCode(12);
-      codes.push(fmtCode(c));
-      stmts.push(env.DB.prepare("INSERT INTO voucher (hash,app,batch,days,plan,created,disabled) VALUES (?,?,?,?,?,?,0)").bind(await sha("v:" + c), app, batch, days, "std", now));
-    }
-    await env.DB.batch(stmts);
-    await audit("lic-codes", app, n + " × " + days + "d · " + batch);
+    const codes = await makeCodes(env, app, n, days, batch);
+    // optional: price per code (sold to a reseller or for cash) goes into the finance view as one order
+    const price = int(b.price, 0, 1e7, 0), cur = /^[A-Z]{3}$/.test(String(b.cur || "")) ? b.cur : "EUR";
+    if (price > 0) await env.DB.prepare("INSERT INTO pay_order (id,app,plan,days,devices,amount,cur,rail,state,created,paid_at,note) VALUES (?,?,?,?,?,?,?,'codes','paid',?,?,?)")
+      .bind(randCode(12), app, "codes", days, n, price * n, cur, now, now, batch).run();
+    await audit("lic-codes", app, n + " × " + days + "d · " + batch + (price ? " · " + (price / 100).toFixed(2) + " " + cur : ""));
     return out({ ok: true, batch, days, codes });
   }
   if (p === "/api/lic/codes") {

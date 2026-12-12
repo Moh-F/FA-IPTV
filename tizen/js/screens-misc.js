@@ -693,6 +693,13 @@
       }
     });
   }
+  /** Buy / renew (or manage the subscription with the key): QR code for the phone */
+  function licBuy(manage) {
+    var url = FA.Lic.buyUrl(FA.I18n ? FA.I18n.lang : 'en', !!manage);
+    var box = h('div', { style: { textAlign: 'center' } }, h('div.sync-code', { text: FA.Lic.pub, dir: 'ltr' }), FA.Cloud.qr(url, 340));
+    UI.dialog({ title: t(manage ? 'lic_manage' : 'lic_buy'), msg: t(manage ? 'lic_manage_hint' : 'lic_buy_hint'), content: box, width: 1300, buttons: [{ label: t('action_close'), primary: true }] });
+  }
+  S.licBuy = licBuy;
   function licRequest(kind) {
     FA.Lic.request(kind).then(function () { UI.toast(t('lic_request_sent')); }, function (e) { UI.alert(t('lic_request'), licError(e)); });
   }
@@ -706,7 +713,9 @@
     return [
       row(t('lic_device'), function () { }, function () { return L.pub; }),
       row(t('lic_state'), function () { S.licDialog(false); }, function () { return L.label(); }),
+      L.st !== 'off' && L.st !== 'blocked' ? row(t('lic_buy'), function () { licBuy(false); }, null, t('lic_buy_row')) : null,
       row(t('lic_redeem'), function () { licAsk('code', draw); }, null, t('lic_redeem_hint')),
+      L.st === 'active' || L.st === 'grace' ? row(t('lic_manage'), function () { licBuy(true); }, null, t('lic_manage_hint')) : null,
       p && p.key && L.st !== 'off' ? row(t('lic_key'), function () { UI.alert(t('lic_key'), fmtKey(p.key) + '\n\n' + t('lic_key_hint')); }, function () { return fmtKey(p.key); }, t('lic_key_hint')) : null,
       row(t('lic_transfer'), function () { licAsk('key', draw); }, null, t('lic_transfer_hint')),
       L.st === 'trial' || L.st === 'expired' ? row(t('lic_request'), function () { licRequest('trial'); }) : null,
@@ -723,7 +732,9 @@
     licShownAt = U.now();
     var L = FA.Lic;
     L.canPlay();
-    var buttons = [{ label: t('lic_redeem'), primary: true, ok: function () { licAsk('code'); } }];
+    var buttons = [];
+    if (L.st !== 'off' && L.st !== 'blocked') buttons.push({ label: t('lic_buy'), primary: true, ok: function () { licBuy(false); } });
+    buttons.push({ label: t('lic_redeem'), primary: !buttons.length, ok: function () { licAsk('code'); } });
     if (L.st === 'trial' || L.st === 'expired') buttons.push({ label: t('lic_request'), ok: function () { licRequest('trial'); } });
     if (L.st === 'needcheck' || L.st === 'unknown') buttons.push({ label: t('lic_check_now'), ok: function () { L.check().then(function () { UI.toast(L.label()); }, function (e) { UI.alert(t('set_license'), licError(e)); }); } });
     buttons.push({ label: t('lic_transfer'), ok: function () { licAsk('key'); } });
