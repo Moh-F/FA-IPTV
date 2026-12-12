@@ -1,5 +1,10 @@
 # Changelog (Samsung Tizen)
 
+## 1.15.0
+- PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
+- All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
+- PIN entry shows as many boxes as your PIN has digits and opens as soon as the last digit is typed (a PIN set before is learnt at the next right entry)
+
 ## 1.14.0
 - App lock (Settings → Parental control → App lock): the app asks for the PIN (the parental PIN) every time it opens and again after it was in the background (immediately or after 1–30 minutes). Back on the lock hides the app. After 5 wrong tries there is a growing wait. Only on this TV, never synced
 

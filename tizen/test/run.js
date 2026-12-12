@@ -338,6 +338,26 @@ test('sync shape, colours, settings, key, encryption', function () {
   ok(wrong, 'wrong pass phrase fails');
 });
 
+// ---------------------------------------------------------------- symbols the TV can draw
+test('every symbol in the TV texts is in the symbol fonts (no empty boxes on Tizen 3.0)', function () {
+  var dir = path.join(__dirname, '..');
+  var css = fs.readFileSync(path.join(dir, 'css', 'app.css'), 'utf8'), covered = {};
+  (css.match(/unicode-range:[^;]+/g) || []).forEach(function (r) { r.replace(/U\+([0-9A-F]+)/g, function (m, x) { covered[parseInt(x, 16)] = 1; }); });
+  ok(/body \{ font-family: 'FASym', 'FAEmoji'/.test(css), 'symbol fonts first in the body font');
+  var missing = {};
+  fs.readdirSync(path.join(dir, 'js')).forEach(function (f) {
+    if (!/\.js$/.test(f) || /^(qrcode|nacl)\.js$/.test(f)) return;
+    var text = fs.readFileSync(path.join(dir, 'js', f), 'utf8');
+    for (var i = 0; i < text.length; i++) {
+      var c = text.codePointAt(i);
+      if (c > 0xFFFF) i++;
+      // symbols (arrows, dingbats, shapes, emoji); punctuation such as · • … « » is in every font
+      if (c >= 0x2190 && /\p{S}/u.test(String.fromCodePoint(c)) && !covered[c]) missing[String.fromCodePoint(c) + ' U+' + c.toString(16).toUpperCase() + ' (' + f + ')'] = 1;
+    }
+  });
+  eq(Object.keys(missing), [], 'symbols without a glyph on the TV: add them in tools/symbol-font.py');
+});
+
 // ---------------------------------------------------------------- code fields (CodeMaskTest.kt, dashboard pages)
 test('code mask: characters, length, dashes, shape', function () {
   var M = FA.CodeMask;

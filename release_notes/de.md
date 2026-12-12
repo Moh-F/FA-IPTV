@@ -1,2 +1,2 @@
-## FA IPTV 1.17.0
-- App-Sperre (Einstellungen → Kindersicherung → App-Sperre): PIN, Passwort oder Muster bei jedem Öffnen und erneut nach dem Verlassen (sofort oder nach 1–30 Minuten), optional mit Fingerabdruck / Gesicht. Vergessen? Mit der Bildschirmsperre des Telefons entsperren. Nur dieses Gerät, nie synchronisiert
+## FA IPTV 1.18.0
+- Die PIN-Eingabe zeigt so viele Felder, wie deine PIN Ziffern hat (4 bei einer 4-stelligen PIN, 6 bei 6 …), und öffnet sofort nach der letzten Ziffer. Eine früher gesetzte PIN wird bei der nächsten richtigen Eingabe gelernt; die Länge wird mit der PIN synchronisiert

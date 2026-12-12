@@ -94,7 +94,7 @@
         var card = h('div.who-p.f', h('div.avatar', { text: name.charAt(0).toUpperCase(), style: { background: col } }), h('div.n', { text: name + (p.pinHash ? ' 🔒' : ''), dir: 'auto' }), p.kids ? h('div.muted.small', { text: t('profile_kids') }) : null);
         card._ok = function () {
           var go = function () { Store.selectProfile(p.id); var a = Store.active(); if (a && (!FA.Repo.lib || FA.Repo.lib.raw.accountId !== a.id)) FA.App.useAccount(a); UI.drop(s); if (!Store.active()) UI.reset(S.welcome()); };
-          if (p.pinHash && p.id !== Store.profileId) UI.pin({ title: name, onOk: function (pin) { if (Store.hash(pin) !== p.pinHash) return false; setTimeout(go, 0); return true; } });
+          if (p.pinHash && p.id !== Store.profileId) UI.pin({ title: name, len: p.pinLen, onOk: function (pin) { if (Store.hash(pin) !== p.pinHash) return false; setTimeout(go, 0); return true; } });
           else go();
         };
         card._long = function () { UI.guarded(true, function () { UI.push(S.profileEdit(p)); }); };
@@ -135,8 +135,8 @@
     pinRow._ok = function () {
       UI.menu({
         title: t('profile_pin_optional'), items: [
-          { label: t('pin_set'), ok: function () { UI.pin({ title: t('pin_new'), onOk: function (pin) { p.pinHash = Store.hash(pin); drawRows(); return true; } }); } },
-          { label: t('pin_remove'), ok: function () { p.pinHash = ''; drawRows(); } }
+          { label: t('pin_set'), ok: function () { UI.pin({ title: t('pin_new'), onOk: function (pin) { p.pinHash = Store.hash(pin); p.pinLen = pin.length; drawRows(); return true; } }); } },
+          { label: t('pin_remove'), ok: function () { p.pinHash = ''; p.pinLen = 0; drawRows(); } }
         ]
       });
     };
@@ -314,7 +314,7 @@
             label: t('set_app_lock'), hint: t('app_lock_tv_hint'), key: 'appLock', sync: 'off', sw: function () { return FA.AppLock.enabled(); },
             ok: function () {
               if (FA.AppLock.enabled()) {
-                UI.pin({ onOk: function (p) { if (!FA.AppLock.check(p)) return false; Store.update({ appLock: 'off' }); setTimeout(draw, 0); return true; } });
+                UI.pin({ len: Store.s.pinLen, onOk: function (p) { if (!FA.AppLock.check(p)) return false; Store.update({ appLock: 'off' }); setTimeout(draw, 0); return true; } });
                 return;
               }
               if (Store.hasPin()) { Store.update({ appLock: 'pin' }); UI.toast('🔒'); draw(); return; }

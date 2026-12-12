@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.18.0
+- PIN entry shows as many boxes as your PIN has digits (4 for a 4-digit PIN, 6 for 6 …) and opens as soon as the last digit is typed. A PIN set before this version is learnt the next time it is entered correctly; the length is synced with the PIN
+
 ## 1.17.0
 - App lock (Settings → Parental control → App lock): the app asks for a PIN (the parental PIN), a password or a pattern every time it opens, and again after leaving it (immediately or after 1–30 minutes). Fingerprint / face unlock can be added on top. Forgot it? Unlock with the phone's own screen lock. After 5 wrong tries there is a growing wait. Only on this device, never synced
 

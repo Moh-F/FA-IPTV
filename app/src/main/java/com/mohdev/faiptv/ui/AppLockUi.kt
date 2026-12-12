@@ -73,6 +73,7 @@ import androidx.fragment.app.FragmentActivity
 import com.mohdev.faiptv.R
 import com.mohdev.faiptv.core.AppLock
 import com.mohdev.faiptv.core.AppLockMath
+import com.mohdev.faiptv.core.Prefs
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
 
@@ -187,7 +188,7 @@ fun LockPad(kind: String, create: Boolean, onSecret: (String) -> Boolean) {
     when (kind) {
         "pattern" -> PatternPad { enter(AppLockMath.patternText(it)) }
         "password" -> PasswordEntry(first) { enter(it) }
-        else -> PinPad { enter(it) }
+        else -> PinPad(if (create) 0 else Prefs.s.pinLen) { enter(it) }
     }
 }
 
@@ -210,12 +211,13 @@ private fun PasswordEntry(step: String?, onEnter: (String) -> Boolean) {
 
 /** Digits on the screen (touch and remote) and from the remote's number keys. */
 @Composable
-private fun PinPad(onEnter: (String) -> Boolean) {
+private fun PinPad(len: Int, onEnter: (String) -> Boolean) {
     var pin by remember { mutableStateOf("") }
     val fr = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(120); runCatching { fr.requestFocus() } }
     fun submit() { if (pin.length >= 4) { onEnter(pin); pin = "" } }
-    fun add(d: Char) { if (pin.length < 8) pin += d }
+    // a PIN of known length: exactly that many boxes, checked as soon as the last digit is typed
+    fun add(d: Char) { if (pin.length < 8) { pin += d; if (len >= 4 && pin.length == len) submit() } }
     val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓")
     Column(
         Modifier.onPreviewKeyEvent { e ->
@@ -234,10 +236,10 @@ private fun PinPad(onEnter: (String) -> Boolean) {
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // dots: at least 4, one more for every digit typed (up to 8)
+        // dots: as many as the PIN has digits; not known yet: at least 4, one more for every digit typed (up to 8)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(18.dp)) {
-                repeat(maxOf(4, pin.length)) { i ->
+                repeat(if (len >= 4) len else maxOf(4, pin.length)) { i ->
                     val on = i < pin.length
                     Box(
                         Modifier.size(14.dp).clip(CircleShape)
