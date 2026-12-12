@@ -27,6 +27,9 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.route(/api\.opensubtitles\.com\/api\/v1\/download/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify({ link: 'https://dl.opensubtitles.test/77.srt', remaining: 19 }) }); });
   await page.route(/dl\.opensubtitles\.test/, function (route) { route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: '1\n00:00:00,000 --> 01:00:00,000\nترجمة من الإنترنت\nSubtitle from the internet\n' }); });
   // connection check: the app pings the internet from the start; never the real services from tests
+  // place for the sun times: the app's server answers with the city of the internet address, Open-Meteo finds cities by name
+  await page.route(/\/v1\/geo/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ city: 'Saarbrücken', region: 'Saarland', country: 'DE', lat: 49.234, lon: 6.997, tz: 'Europe/Berlin' }) }); });
+  await page.route(/geocoding-api\.open-meteo\.com/, function (route) { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ results: [{ name: 'Damascus', latitude: 33.5102, longitude: 36.2913, country: 'Syria', admin1: 'Damascus Governorate' }, { name: 'Damascus', latitude: 39.16, longitude: -77.2, country: 'United States', admin1: 'Maryland' }] }) }); });
   await page.route(/generate_204/, function (route) { route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
   page.on('pageerror', function (e) { errors.push(e.message); console.error('PAGE ERROR', e.message); });
   page.on('console', function (m) { if (m.type() === 'error' && !/webapis|Failed to load resource/.test(m.text())) { errors.push(m.text()); console.error('CONSOLE', m.text()); } });
@@ -251,6 +254,37 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   // settings that can never sync show a device with a lock, not the struck cloud of a setting switched off by hand
   var marks = await page.evaluate(function () { return { never: document.querySelectorAll('.set-body .sync-ic.never').length, paused: document.querySelectorAll('.set-body .sync-ic.paused').length }; });
   if (!marks.never || marks.paused) throw new Error('device-only marks wrong: ' + JSON.stringify(marks));
+
+  // place for sunrise / sunset: automatic from the internet address, or a city found by its name
+  await page.evaluate(function () { FA.Store.update({ theme: 'sun' }); return FA.Sun.refreshIp(true); });
+  var ipPlace = await page.evaluate(function () { return [FA.Sun.auto(), FA.Sun.placeName(), FA.Sun.place()]; });
+  if (!ipPlace[0] || ipPlace[1] !== 'Saarbrücken' || ipPlace[2][0] !== 49.234) throw new Error('place from the internet address: ' + JSON.stringify(ipPlace));
+  await page.evaluate(function () { FA.Screens.current.go('home', true); });
+  await page.waitForTimeout(400);
+  await page.evaluate(function () { FA.Screens.current.go('settings', true); });
+  await page.waitForTimeout(400);
+  await key('Enter');
+  for (var pi = 0; pi < 8 && !(await page.evaluate(function () { var c = document.querySelector('.set-row.focus'); return !!(c && c.textContent.indexOf(FA.t('sun_place')) >= 0); })); pi++) await key('ArrowDown');
+  await shot('18g-settings-sun-place-ip');
+  await key('Enter');
+  await page.waitForTimeout(300);
+  if ((await page.evaluate(function () { return document.querySelectorAll('.menu .menu-item').length; })) !== 3) throw new Error('place menu should offer automatic / city / coordinates');
+  await key('ArrowDown');
+  await key('Enter');
+  await page.waitForTimeout(300);
+  await page.keyboard.type('Damascus', { delay: 5 });   // the prompt opens with the field already in typing mode
+  await key('Enter');
+  await key('ArrowDown');
+  await key('Enter');
+  await page.waitForTimeout(800);
+  await shot('18h-settings-sun-city-results');
+  await key('Enter');
+  await page.waitForTimeout(300);
+  var cityPlace = await page.evaluate(function () { var s = FA.Store.s; return [s.sunLat, s.sunLon, s.sunCity, FA.Sun.auto()]; });
+  if (cityPlace[0] !== 33.5102 || cityPlace[2] !== 'Damascus' || cityPlace[3]) throw new Error('chosen city not saved: ' + JSON.stringify(cityPlace));
+  await shot('18i-settings-sun-city');
+  await page.evaluate(function () { FA.Store.update({ theme: 'dark', sunLat: 999, sunLon: 999, sunCity: '' }); });
+  await key('Escape');
 
   // statistics (watch time of the plays above)
   await page.evaluate(function () { FA.UI.push(FA.Screens.stats()); });

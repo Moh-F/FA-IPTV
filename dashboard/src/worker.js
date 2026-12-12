@@ -6,6 +6,7 @@
 //         POST /v1/report {app, id, ver, build, kind, model, android, reports: [{t, l, tag, m, st, ctx}]}
 //         → error details (already redacted on the device), grouped per distinct error
 //         /v1/vault/:id, /v1/relay/:id, /p   FA IPTV cloud sync and phone set-up (sync.js, end-to-end encrypted)
+//         GET  /v1/geo                            city / coordinates of the caller from Cloudflare (geo.js)
 //         GET  /v1/weather?type=current|forecast&q=&lang=   OpenWeatherMap proxy for Mawaqit-byty (weather.js)
 //         POST /v1/lic/check|redeem|transfer|request   per-device app licences (license.js)
 // Admin:  GET  /          dashboard; POST /login (password + optional TOTP code, see auth.js), GET /logout
@@ -26,6 +27,7 @@
 import { PAGE } from "./page.js";
 import { syncRoute, syncCleanup, CORS } from "./sync.js";
 import { weatherRoute } from "./weather.js";
+import { geoRoute } from "./geo.js";
 import { manageRoute } from "./manage.js";
 import { managePage } from "./manage-page.js";
 import { licRoute, licAdmin } from "./license.js";
@@ -407,6 +409,8 @@ async function route(req, env, ctx) {
     const p = url.pathname;
     // Weather proxy for static pages (key stays here, own origin allowlist, see weather.js)
     if (p === "/v1/weather") return weatherRoute(req, env, url);
+    // Rough place of the caller (city level, from Cloudflare) for the sun times of the apps, see geo.js
+    if (p === "/v1/geo") return geoRoute(req);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: p.startsWith("/v1/") ? CORS : {} });
 
     // FA IPTV cloud sync + phone set-up (end-to-end encrypted, see sync.js)

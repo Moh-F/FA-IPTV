@@ -1,2 +1,2 @@
-## FA IPTV 1.17.0
-- App lock (Settings → Parental control → App lock): PIN, password or pattern every time the app opens and again after leaving it (immediately or after 1–30 minutes), with optional fingerprint / face unlock. Forgot it? Unlock with the phone's screen lock. This device only, never synced
+## FA IPTV 1.18.0
+- Place for sunrise / sunset (Settings → General, with the "by sun" theme): automatic from the internet address, or type a city by name and pick it from the list, or enter coordinates. The setting shows the city name; a chosen city syncs to all your devices
