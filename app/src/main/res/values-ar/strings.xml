@@ -563,6 +563,11 @@
     <string name="lic_request_move">اطلب نقلاً إضافياً</string>
     <string name="lic_request_sent">أُرسل الطلب. ستظهر الإجابة هنا.</string>
     <string name="lic_check_now">تحقق الآن</string>
+    <string name="lic_buy">شراء / تجديد الترخيص</string>
+    <string name="lic_buy_row">بطاقة، Apple Pay، Google Pay، عملات مشفّرة أو تحويل</string>
+    <string name="lic_buy_hint">امسح الرمز بالجوال لشراء أو تجديد ترخيص هذا الجهاز. يظهر هنا خلال دقيقة بعد الدفع.</string>
+    <string name="lic_manage">إدارة الاشتراك</string>
+    <string name="lic_manage_hint">إلغاء التجديد التلقائي، تغيير البطاقة، الفواتير</string>
     <string name="lic_ok">تم تحديث الترخيص</string>
     <string name="lic_blocked_title">التشغيل يحتاج ترخيصاً</string>
     <string name="lic_blocked_msg">%1$s\n\nرقم الجهاز: %2$s\nقوائمك وإعداداتك محفوظة. أدخل كود التفعيل أو اطلب تمديد التجربة.</string>

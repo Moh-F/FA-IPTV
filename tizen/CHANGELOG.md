@@ -1,5 +1,10 @@
 # Changelog (Samsung Tizen)
 
+## 1.15.0
+- Buy or renew the licence: Settings → Licence and the licence window show a QR code for the phone with this TV's buy page
+- "Manage subscription" (cancel the renewal, card, invoices) with an active licence
+- Licences stay switched off until turned on in the dashboard
+
 ## 1.14.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays and on every seek, plus on pause, episode switch, Back and leaving the app
 - Simpler film / series player: only previous episode, pause, +30 s, next episode, speed and "⋯". The "⋯" button opens a see-through menu at the side with audio, subtitles, subtitles from the internet, picture size, back 30 s and info (each with its current value)
