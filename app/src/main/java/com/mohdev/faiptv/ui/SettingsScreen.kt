@@ -366,16 +366,16 @@ fun SettingsScreen() {
                     Toggle(stringResource(R.string.app_lock_bio), AppLock.bio) { v ->
                         val act = ctx as? androidx.fragment.app.FragmentActivity
                         when {
-                            !v -> { lockVerify = { AppLock.setBio(false) } }
+                            !v -> { lockVerify = { AppLock.changeBio(false) } }
                             !AppLock.bioAvailable(ctx) -> { Nav.toast = ctx.getString(R.string.app_lock_bio_none) }
-                            act != null -> AppLock.prompt(act, ctx.getString(R.string.app_lock_bio_title), ctx.getString(R.string.action_cancel), screenLock = false) { AppLock.setBio(true) }
+                            act != null -> AppLock.prompt(act, ctx.getString(R.string.app_lock_bio_title), ctx.getString(R.string.action_cancel), screenLock = false) { AppLock.changeBio(true) }
                         }
                     }
                 }
                 item {
                     val opts = listOf(0 to stringResource(R.string.app_lock_now_opt), 1 to "1 min", 5 to "5 min", 15 to "15 min", 30 to "30 min")
                     Row_(stringResource(R.string.app_lock_after), opts.firstOrNull { it.first == AppLock.after }?.second ?: "${AppLock.after} min") {
-                        ask(ctx.getString(R.string.app_lock_after), opts, AppLock.after) { v -> AppLock.setAfter(v) }
+                        ask(ctx.getString(R.string.app_lock_after), opts, AppLock.after) { v -> AppLock.changeAfter(v) }
                     }
                 }
                 item { Row_(stringResource(R.string.app_lock_lock_now), "") { AppLock.lock() } }

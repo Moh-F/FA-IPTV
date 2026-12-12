@@ -167,8 +167,8 @@ object AppLock {
         resetFails()
     }
 
-    fun setBio(on: Boolean) { bio = on; sp.edit().putBoolean("bio", on).apply() }
-    fun setAfter(min: Int) { after = min; sp.edit().putInt("after", min).apply() }
+    fun changeBio(on: Boolean) { bio = on; sp.edit().putBoolean("bio", on).apply() }
+    fun changeAfter(min: Int) { after = min; sp.edit().putInt("after", min).apply() }
 
     // ---------------------------------------------------------------- fingerprint / face, device screen lock
     fun bioAvailable(ctx: Context) =
