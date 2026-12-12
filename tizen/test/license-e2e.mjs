@@ -23,7 +23,9 @@ const W = "https://dash.test";
 const wf = (p, init) => worker.fetch(new Request(W + p, init), env, { waitUntil() {} });
 const form = new FormData(); form.set("password", "pw");
 const cookie = (await wf("/login", { method: "POST", body: form })).headers.get("set-cookie").split(";")[0];
-const admin = async (p, b) => (await wf(p + "?app=fa-iptv", { method: "POST", body: JSON.stringify(b), headers: { cookie, "content-type": "application/json", "sec-fetch-site": "same-origin" } })).json();
+// every admin POST needs the CSRF token of the page (dashboard/src/auth.js)
+const csrf = (await (await wf("/", { headers: { cookie } })).text()).match(/const CSRF="([0-9a-f]+)"/)[1];
+const admin = async (p, b) => (await wf(p + "?app=fa-iptv", { method: "POST", body: JSON.stringify(b), headers: { cookie, "x-csrf": csrf, "content-type": "application/json", "sec-fetch-site": "same-origin" } })).json();
 
 let failed = 0;
 const ok = (v, m) => { if (!v) { failed++; console.error("FAIL " + m); } else console.log("ok   " + m); };
@@ -79,8 +81,23 @@ await page.evaluate(() => FA.Lic.check());
 await page.evaluate(() => FA.Screens.licDialog(false));
 await shot("lic-01-blocked");
 const [code] = (await admin("/api/lic/codes", { n: 1, days: 365 })).codes;
-// "Enter activation code" is the first (primary) button: OK, type the code with the TV keyboard, OK
+// "Buy / renew" is the first (primary) button: a QR code for the phone with this TV's buy page
+const btns = await page.evaluate(() => [...document.querySelectorAll("#layers .dialog .btn")].map((b) => b.textContent));
+const buyLabel = await page.evaluate(() => FA.t("lic_buy"));
+ok(btns[0] === buyLabel, "dialog buttons: " + btns.join(" · "));
+const buyUrl = await page.evaluate(() => FA.Lic.buyUrl("de"));
+ok(/\/buy\?app=fa-iptv&fp=[0-9a-f]{64}&l=de$/.test(buyUrl), "buy page link: " + buyUrl.replace(/fp=.{8}.*&/, "fp=…&"));
 await page.keyboard.press("Enter");
+await page.waitForTimeout(500);
+ok(await page.evaluate(() => !!document.querySelector("#layers .dialog canvas.qr")), "buy: QR code shown");
+await shot("lic-01b-buy");
+await page.keyboard.press("Enter");   // close
+await page.waitForTimeout(300);
+await page.evaluate(() => FA.Screens.licDialog(false));
+await page.waitForTimeout(300);
+// "Enter activation code" is the second button: OK, type the code with the TV keyboard, OK
+await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowLeft");
+await page.evaluate(() => { const b = document.querySelectorAll("#layers .dialog .btn")[1]; if (b && b._ok) b._ok(); });
 await page.waitForTimeout(500);
 await page.keyboard.type(code.toLowerCase().replace(/-/g, ""), { delay: 5 });
 await shot("lic-02-code");

@@ -131,6 +131,11 @@
   L.check = function () { if (!PUB || !FA.DASH_URL) return Promise.resolve(refresh()); return post('/v1/lic/check').then(take); };
   L.redeem = function (code) { return post('/v1/lic/redeem', { code: code }).then(take); };
   L.transfer = function (key) { return post('/v1/lic/transfer', { key: key }).then(take); };
+  /** The buy page for this TV (dashboard /buy, pay.js); with the licence key it also offers "manage / cancel subscription". */
+  L.buyUrl = function (lang, withKey) {
+    var key = withKey && L.p && L.p.key && L.st !== 'off' ? '#k=' + L.p.key : '';
+    return base() + '/buy?app=' + APP + '&fp=' + L.fingerprint() + '&l=' + (/^(ar|en|de)$/.test(lang || '') ? lang : 'en') + key;
+  };
   L.request = function (kind, msg) { return post('/v1/lic/request', { kind: kind || 'trial', msg: msg || '' }); };
 
   /** At start and then every few hours (default once a day, the server can change it). */
