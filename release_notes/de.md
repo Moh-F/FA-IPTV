@@ -1,3 +1,4 @@
-## FA IPTV 1.17.1
-- Wiedergabeposition wird sofort an jeder Stelle gespeichert (ab der ersten Sekunde bis zum Ende): alle 3 s während der Wiedergabe, bei Pause, Folgenwechsel, Zurück und Verlassen der App
-- App-Sperre (Einstellungen → Kindersicherung → App-Sperre): PIN, Passwort oder Muster bei jedem Öffnen und erneut nach dem Verlassen (sofort oder nach 1–30 Minuten), optional mit Fingerabdruck / Gesicht. Vergessen? Mit der Bildschirmsperre des Telefons entsperren. Nur dieses Gerät, nie synchronisiert
+## FA IPTV 1.18.0
+- Lizenz für dieses Gerät kaufen oder verlängern unter Einstellungen → Lizenz (Fernseher: QR-Code fürs Handy). Karte, Apple Pay, Google Pay, Krypto oder Überweisung
+- Abo verwalten (Verlängerung kündigen, Karte, Rechnungen)
+- Lizenzen sind noch nicht eingeschaltet: die App läuft weiter ohne Einschränkung
