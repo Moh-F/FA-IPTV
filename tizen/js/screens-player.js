@@ -189,12 +189,16 @@
         times.el.appendChild(times.cur); times.el.appendChild(times.left);
         bottom.appendChild(seek.el);
         bottom.appendChild(times.el);
+        // films / series: only the main buttons; everything else is in the see-through "⋯" menu
         if (opts.episodes) ctrls.appendChild(btn('prev', t('player_prev_ep'), function () { episode(-1); }));
-        ctrls.appendChild(btn('rew', '-30 s', function () { jump(-30000); }));
         playBtn = btn('pause', t('player_pause'), function () { P.toggle(); });
         ctrls.appendChild(playBtn);
         ctrls.appendChild(btn('ff', '+30 s', function () { jump(30000); }));
         if (opts.episodes) ctrls.appendChild(btn('next', t('player_next_ep'), function () { episode(1); }));
+        ctrls.appendChild(btn('speed', t('player_speed'), function () { speedMenu(); }));
+        ctrls.appendChild(btn('more', t('player_more'), function () { moreMenu(); }));
+        bottom.appendChild(ctrls);
+        return;
       } else {
         ctrls.appendChild(btn('list', t('player_channels'), function () { openList(); }));
         ctrls.appendChild(btn('star', t('action_fav'), function () { toggleFav(); }));
@@ -204,7 +208,6 @@
       ctrls.appendChild(btn('audio', t('player_audio'), function () { trackMenu('AUDIO'); }));
       ctrls.appendChild(btn('subs', t('player_subtitles'), function () { trackMenu('TEXT'); }));
       ctrls.appendChild(btn('aspect', t('player_aspect'), function () { aspectMenu(); }));
-      if (!isLive) ctrls.appendChild(btn('more', t('player_speed'), function () { speedMenu(); }));
       ctrls.appendChild(btn('info', t('player_info'), function () { techInfo(); }));
       bottom.appendChild(ctrls);
     }
@@ -313,6 +316,7 @@
       if (ext) setSub(FA.Subs.at(ext.cues, ms));
       if (isLive) return;
       resumeCheck(ms);
+      if (U.now() - lastSave >= 3000) saveResume(false);
       var d = P.duration();
       if (d > 0) {
         var pct = ms / d * 100;
@@ -337,12 +341,13 @@
     }
 
     // ------------------------------------------------------------ resume points
-    // The watch position is saved every 10 s, on pause, on every episode switch, on Back / Stop and when the app
-    // goes to the background. Until the player has really reached the saved point (the seek at the start can be
+    // The watch position is saved at any point (from the first second to the very end): every 3 s while it plays,
+    // on every seek, on pause, on every episode switch, on Back / Stop and when the app goes to the background.
+    // Until the player has really reached the saved point (the seek at the start can be
     // slow or ignored), nothing is written, so a resume point is never overwritten with "a few seconds in".
     var resumeWant = 0, resumeOk = true, resumeTry = 0, resumeFrom = 0;
     function resumeArm(r) {
-      resumeWant = !isLive && r.startAtMs > 5000 ? r.startAtMs : 0;
+      resumeWant = !isLive && r.startAtMs >= 1000 ? r.startAtMs : 0;
       resumeOk = !resumeWant;
       resumeTry = 0;
       resumeFrom = U.now();
@@ -359,10 +364,12 @@
         P.seek(resumeWant);
       } else resumeOk = true; // the stream cannot seek: from here on the real position counts
     }
+    var lastSave = 0;
     function saveResume(flush) {
       if (isLive || !a || !req || !resumeOk) return;
       var d = P.duration(), pos = seekPending != null ? seekPending : P.time();
-      if (!(pos >= 5000)) return;
+      if (!(pos >= 1000)) return;
+      lastSave = U.now();
       if (!(d > 0)) d = 0; // some streams report no duration: the point is still kept
       Store.saveResume({
         key: req.key, accountId: a.id, kind: req.kind, title: req.title, subtitle: req.subtitle || '', poster: req.poster || '',
@@ -632,11 +639,32 @@
         });
       }, function (e) { UI.closeLayer(wait); UI.alert(t('subs_online'), e.message); });
     }
+    /** "⋯" of the film / series player: the other options in a see-through menu at the side. */
+    function moreMenu() {
+      var au = P.tracks('AUDIO').filter(function (x) { return x.selected; })[0];
+      var tx = P.tracks('TEXT').filter(function (x) { return x.selected; })[0];
+      var subVal = ext ? ext.lang.toUpperCase() : (!P.subsOff && tx) ? tx.label : t('player_off');
+      var aspVal = { fit: t('aspect_fit'), fill: t('aspect_fill'), auto: t('aspect_auto') }[P.aspect] || '';
+      UI.menu({
+        title: t('player_more'), side: 'end', glass: true,
+        items: [
+          { label: t('player_audio'), icon: 'audio', value: au ? au.label : '', ok: function () { trackMenu('AUDIO'); } },
+          { label: t('player_subtitles'), icon: 'subs', value: subVal, ok: function () { trackMenu('TEXT'); } },
+          { label: t('subs_online'), icon: 'search', ok: onlineSubs },
+          { label: t('player_aspect'), icon: 'aspect', value: aspVal, ok: aspectMenu },
+          { label: t('rew_30'), icon: 'rew', ok: function () { jump(-30000); } },
+          { label: t('player_info'), icon: 'info', ok: techInfo }
+        ]
+      });
+    }
     function aspectMenu() {
       UI.choose(t('player_aspect'), [['fit', t('aspect_fit')], ['fill', t('aspect_fill')], ['auto', t('aspect_auto')]], P.aspect, function (v) { P.setAspect(v); Store.update({ aspect: v }); });
     }
     function speedMenu() {
-      UI.choose(t('player_speed'), [[1, '1×'], [2, '2×'], [4, '4×']], P.speed, function (v) { P.setSpeed(v); });
+      UI.menu({
+        title: t('player_speed'), side: 'end', glass: true,
+        items: [[1, '1×'], [2, '2×'], [4, '4×']].map(function (o) { return { label: o[1], checked: o[0] === P.speed, ok: function () { P.setSpeed(o[0]); } }; })
+      });
     }
     function techInfo() {
       var lines = [req.title + (req.subtitle ? ' · ' + req.subtitle : '')];

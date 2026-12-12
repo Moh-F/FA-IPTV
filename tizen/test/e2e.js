@@ -207,6 +207,26 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   w = await pl();
   if (w.key !== w.eps[0] || w.t < 11000) throw new Error('previous episode started from the beginning: ' + JSON.stringify([w.key, w.t]));
   await shot('16b-episode-resume');
+  // simple film / series buttons: previous, pause, +30 s, next, speed, "⋯" (the rest in a see-through menu)
+  await page.evaluate(function () { FA.UI.key('ok'); });
+  await page.waitForTimeout(400);
+  var nb = await page.evaluate(function () { return document.querySelectorAll('.pl-bottom .ctrls .btn').length; });
+  if (nb !== 6) throw new Error('film/series player should show 6 buttons, shows ' + nb);
+  await shot('16c-player-simple-buttons');
+  await page.evaluate(function () { var b = document.querySelectorAll('.pl-bottom .ctrls .btn'); b[b.length - 1]._ok(); });
+  await page.waitForTimeout(400);
+  var menu = await page.evaluate(function () { var m = document.querySelector('.menu.glass'); return m ? m.querySelectorAll('.menu-item').length : 0; });
+  if (menu < 5) throw new Error('"more" menu missing or empty: ' + menu);
+  await shot('16d-player-more-menu');
+  await key('Escape');
+  await page.waitForTimeout(300);
+  // a position is saved at once, also in the first seconds of a new episode
+  await page.evaluate(function () { FA.Store.clearResume(window.__eps[1]); FA.UI.key('nexttrack'); });
+  await page.waitForTimeout(5000);
+  w = await pl();
+  if (!w.r1 || w.r1.posMs < 1000 || w.r1.posMs > 9000) throw new Error('early position not saved at once: ' + JSON.stringify(w.r1));
+  await page.evaluate(function () { FA.UI.key('prevtrack'); });
+  await page.waitForTimeout(2500);
   await page.evaluate(function () { FA.UI.key('stop'); });
   await page.waitForTimeout(500);
   w = await pl();

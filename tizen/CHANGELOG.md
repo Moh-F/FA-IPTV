@@ -3,6 +3,10 @@
 ## 1.15.0
 - Place for sunrise / sunset (Settings → General): automatic from the TV's internet address (city level, found by the app's own server through Cloudflare, nothing is stored), or type a city by name and pick it from the list, or enter coordinates as before. The setting shows the city name. Automatic falls back to the time zone when the internet address gives no place; a chosen city syncs to your other devices
 
+## 1.14.1
+- Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays and on every seek, plus on pause, episode switch, Back and leaving the app
+- Simpler film / series player: only previous episode, pause, +30 s, next episode, speed and "⋯". The "⋯" button opens a see-through menu at the side with audio, subtitles, subtitles from the internet, picture size, back 30 s and info (each with its current value)
+
 ## 1.14.0
 - App lock (Settings → Parental control → App lock): the app asks for the PIN (the parental PIN) every time it opens and again after it was in the background (immediately or after 1–30 minutes). Back on the lock hides the app. After 5 wrong tries there is a growing wait. Only on this TV, never synced
 
