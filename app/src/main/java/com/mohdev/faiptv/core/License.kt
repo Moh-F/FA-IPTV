@@ -191,5 +191,11 @@ object License {
     suspend fun transfer(ctx: Context, key: String) = withContext(Dispatchers.IO) { call(ctx, "/v1/lic/transfer", JSONObject().put("key", key)) }
     suspend fun request(ctx: Context, kind: String) = withContext(Dispatchers.IO) { call(ctx, "/v1/lic/request", JSONObject().put("kind", kind)) }
 
+    /** The buy page for this device (dashboard /buy, pay.js); with the licence key it also offers "manage / cancel subscription". */
+    fun buyUrl(lang: String, withKey: Boolean = false): String {
+        val key = payload?.key?.takeIf { withKey && state.st != "off" }
+        return Cloud.base + "/buy?app=" + APP + "&fp=" + fp + "&l=" + (if (lang in listOf("ar", "en", "de")) lang else "en") + (key?.let { "#k=$it" } ?: "")
+    }
+
     fun fmtKey(k: String?) = k.orEmpty().chunked(4).joinToString("-")
 }
