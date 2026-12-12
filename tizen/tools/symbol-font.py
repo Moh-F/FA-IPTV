@@ -16,7 +16,7 @@ import base64, io, sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-SYM = "←↑→↓⌫▢▲▶▼◀○●☀☁★☐☑⚠✓✗❄⟲⟳⬇✎✕✔↻"
+SYM = "←↑→↓⋯⌫▢▲▶▼◀○●☀☁★☐☑⚠✓✗❄⟲⟳⬇✎✕✔↻"
 EMOJI = "⏰⛈🌙🌡🌤🌦🌧🌫📱🔒🔓📺🎬"
 
 def build(src, chars):
