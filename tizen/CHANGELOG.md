@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.14.1
+- "Upgrade to a secure sync code" moves all devices together: other devices still on the old pass phrase take over the same new code by themselves; upgrading on a second device takes the same code. GitHub sync keeps working right after the upgrade
+
 ## 1.14.0
 - App lock (Settings → Parental control → App lock): the app asks for the PIN (the parental PIN) every time it opens and again after it was in the background (immediately or after 1–30 minutes). Back on the lock hides the app. After 5 wrong tries there is a growing wait. Only on this TV, never synced
 

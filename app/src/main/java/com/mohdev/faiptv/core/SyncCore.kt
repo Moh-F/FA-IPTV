@@ -22,6 +22,8 @@ data class SyncDoc(
     /** shared settings as JSON + time of their last change */
     val settings: String = "",
     val settingsAt: Long = 0,
+    /** Only in the vault of an old own pass phrase: the sync code that replaced it (devices still on the phrase follow). */
+    val moved: String = "",
 )
 
 /** Last-writer-wins merge per account, per profile, per favourites list and per resume point. Pure, unit-tested. */
@@ -46,7 +48,7 @@ object SyncMerge {
         // drop tombstones older than 90 days
         val cutoff = maxOf(a.at, b.at) - 90L * 86_400_000L
         val st = if (b.settingsAt > a.settingsAt) b else a
-        return SyncDoc(1, accounts, profiles, pdata, tomb.filterValues { it > cutoff }, maxOf(a.at, b.at), st.settings, st.settingsAt)
+        return SyncDoc(1, accounts, profiles, pdata, tomb.filterValues { it > cutoff }, maxOf(a.at, b.at), st.settings, st.settingsAt, b.moved.ifBlank { a.moved })
     }
 
     fun mergeProfile(x: ProfileData, y: ProfileData): ProfileData {

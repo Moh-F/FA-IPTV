@@ -210,7 +210,24 @@ object Sync {
      * device's data goes into the new place right away; the other devices join it with "Link a new device".
      */
     suspend fun newCode(): String? {
-        Prefs.update { it.copy(syncPass = Cloud.newCode(), syncCloud = true) }
+        val old = Prefs.s.syncPass
+        // upgrade from an own pass phrase: every device on that phrase moves to the same new code
+        val upgrade = old.isNotBlank() && !Cloud.isSyncCode(old) && Cloud.available
+        if (upgrade) {
+            Prefs.update { it.copy(syncCloud = true) }
+            syncNow(manual = true)   // takes over the code that another device already chose (syncCloud follows "moved")
+            if (Cloud.isSyncCode(Prefs.s.syncPass)) { start(); return null }
+        }
+        val code = Cloud.newCode()
+        if (upgrade) {
+            // the old vault points to the new code; only who knows the old phrase can read it. Not on "change code":
+            // that is used after the code got known, so the old vault must not tell the new one.
+            val marked = runCatching { withContext(Dispatchers.IO) { mutex.withLock { markMoved(old, code) } } }
+                .onFailure { AppLog.w("sync", "upgrade mark: ${why(it)}") }.isSuccess
+            if (!marked) return status.ifBlank { "☁ ?" }
+        }
+        prevPass = old
+        Prefs.update { it.copy(syncPass = code, syncCloud = true) }
         val ok = syncNow(manual = true)
         start()
         return if (ok) null else status.ifBlank { "?" }
@@ -293,11 +310,37 @@ object Sync {
     }
 
     /** Read, merge, write back only when something changed; another device in between = read and merge again. */
+    /** Old pass phrase of this session (after an upgrade): GitHub's file is still sealed with it until written again. */
+    @Volatile private var prevPass = ""
+
+    private fun markMoved(old: String, code: String) {
+        val id = Cloud.vaultId(old)
+        repeat(4) {
+            val v = Cloud.vaultGet(id)
+            val remote = v?.data?.takeIf { it.isNotBlank() }?.let { SyncCrypto.open(Base64.decode(it, Base64.DEFAULT), old) }
+            val doc = (remote?.let { SyncMerge.merge(mine(), it) } ?: localDoc()).copy(moved = code)
+            if (Cloud.vaultPut(id, v?.rev ?: 0, Base64.encodeToString(SyncCrypto.seal(doc, old), Base64.NO_WRAP))) return
+        }
+        throw IllegalStateException("busy, try again")
+    }
+
+    /** Another device upgraded this pass phrase to a sync code: take it over (only from an own pass phrase). */
+    private fun followMoved(pass: String, remote: SyncDoc?): Boolean {
+        val code = remote?.moved?.let { Cloud.normCode(it) } ?: return false
+        if (!Cloud.isSyncCode(code) || Cloud.isSyncCode(pass) || Prefs.s.syncPass != pass) return false
+        apply(SyncMerge.merge(mine(), remote))
+        prevPass = pass
+        Prefs.update { it.copy(syncPass = code) }
+        AppLog.i("sync", "pass phrase upgraded on another device: following")
+        return true
+    }
+
     private suspend fun syncCloud(pass: String) {
         val id = Cloud.vaultId(pass)
         repeat(4) {
             val v = Cloud.vaultGet(id)
             val remote = v?.data?.takeIf { it.isNotBlank() }?.let { SyncCrypto.open(Base64.decode(it, Base64.DEFAULT), pass) }
+            if (followMoved(pass, remote)) return syncCloud(Prefs.s.syncPass)
             if (remote == null && Prefs.pristine) return   // nothing of the user yet: nothing to keep
             val merged = remote?.let { SyncMerge.merge(mine(), it) } ?: localDoc()
             apply(merged)
@@ -338,13 +381,18 @@ object Sync {
     private suspend fun syncGitHub(pass: String) {
         var sha: String? = null
         var remote: SyncDoc? = null
+        var stale = false
         Net.client.newCall(gh(GH_PATH).get().build()).execute().use { r ->
             when (r.code) {
                 200 -> {
                     val o = JSONObject(r.body!!.string())
                     sha = o.getString("sha")
                     val bytes = Base64.decode(o.getString("content").replace("\n", ""), Base64.DEFAULT)
-                    remote = SyncCrypto.open(bytes, pass)
+                    // right after an upgrade the file is still sealed with the old pass phrase; written again with the new code
+                    remote = runCatching { SyncCrypto.open(bytes, pass) }.getOrElse { e ->
+                        stale = true
+                        prevPass.takeIf { it.isNotBlank() && it != pass }?.let { runCatching { SyncCrypto.open(bytes, it) }.getOrNull() } ?: throw e
+                    }
                 }
                 404 -> Unit   // first sync: file not there yet (or repository name wrong)
                 401 -> throw IllegalStateException("token invalid (HTTP 401)")
@@ -354,7 +402,7 @@ object Sync {
         }
         val merged = remote?.let { SyncMerge.merge(mine(), it) } ?: localDoc()
         apply(merged)
-        if (remote != null && same(remote!!, merged)) { AppLog.i("sync", "GitHub already up to date"); return }
+        if (!stale && remote != null && same(remote!!, merged)) { AppLog.i("sync", "GitHub already up to date"); return }
         val body = JSONObject()
             .put("message", "FA IPTV sync ${Build.MODEL}")
             .put("content", Base64.encodeToString(SyncCrypto.seal(merged, pass), Base64.NO_WRAP))

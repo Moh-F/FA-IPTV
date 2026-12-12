@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.17.1
+- "Upgrade to a secure sync code" now moves all devices together: the first device that upgrades leaves a pointer in the old (encrypted) place, and every other device still on the old pass phrase takes over the same new code by itself at its next sync. Upgrading on a second device takes the same code instead of making a different one. GitHub sync (Advanced) keeps working right after the upgrade
+
 ## 1.17.0
 - App lock (Settings → Parental control → App lock): the app asks for a PIN (the parental PIN), a password or a pattern every time it opens, and again after leaving it (immediately or after 1–30 minutes). Fingerprint / face unlock can be added on top. Forgot it? Unlock with the phone's own screen lock. After 5 wrong tries there is a growing wait. Only on this device, never synced
 

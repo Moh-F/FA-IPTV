@@ -84,7 +84,8 @@
       tomb: mapOf(d.tomb, int),
       at: int(d.at),
       settings: str(d.settings),
-      settingsAt: int(d.settingsAt)
+      settingsAt: int(d.settingsAt),
+      moved: str(d.moved) // only in the vault of an old own pass phrase: the sync code that replaced it
     };
   }
 
@@ -124,7 +125,7 @@
     var cutoff = at - 90 * DAY, keep = {};
     Object.keys(tomb).forEach(function (k) { if (tomb[k] > cutoff) keep[k] = tomb[k]; });
     var st = int(b.settingsAt) > int(a.settingsAt) ? b : a;
-    return { v: 1, accounts: accounts, profiles: profiles, pdata: pdata, tomb: keep, at: at, settings: str(st.settings), settingsAt: int(st.settingsAt) };
+    return { v: 1, accounts: accounts, profiles: profiles, pdata: pdata, tomb: keep, at: at, settings: str(st.settings), settingsAt: int(st.settingsAt), moved: str(b.moved) || str(a.moved) };
   }
 
   /** JSON with sorted keys: two documents are "the same" when their Android-shaped content is equal. */
@@ -324,10 +325,16 @@
   }
 
   function syncGitHub(pass, retry) {
-    var sha = null, remote = null;
+    var sha = null, remote = null, stale = false;
     return gh('GET', '/contents/' + GH_PATH).then(function (o) {
       sha = o.sha;
-      remote = open(FA.Crypto.fromBase64(o.content || ''), pass);
+      var bytes = FA.Crypto.fromBase64(o.content || '');
+      try { remote = open(bytes, pass); } catch (e) {
+        // right after an upgrade the file is still sealed with the old pass phrase; written again with the new code
+        if (!prevPass || prevPass === pass) throw e;
+        stale = true;
+        remote = open(bytes, prevPass);
+      }
     }, function (e) {
       var c = codeOf(e);
       if (c === 404) return null; // first sync: no file yet (or a wrong repository name; the upload tells)
@@ -337,7 +344,7 @@
     }).then(function () {
       var merged = remote ? merge(mine(), remote) : Sync.localDoc();
       apply(merged);
-      if (remote && same(remote, merged)) { FA.Log.i('sync', 'GitHub already up to date'); return; }
+      if (!stale && remote && same(remote, merged)) { FA.Log.i('sync', 'GitHub already up to date'); return; }
       var model = Sync.model || (g.tizen ? 'Samsung TV' : 'TV');
       var body = { message: 'FA IPTV sync ' + model, content: FA.Crypto.toBase64(seal(merged, pass)) };
       if (sha) body.sha = sha;
@@ -352,10 +359,38 @@
 
   // ---------------------------------------------------------------- cloud (the app's own server)
   /** Read, merge, write back only when something changed; another device in between = merge again. */
+  var prevPass = ''; // old pass phrase of this session after an upgrade (GitHub's file is still sealed with it)
+
+  /** The old vault points to the new code; only who knows the old phrase can read it. */
+  function markMoved(old, code, tries) {
+    var Cloud = FA.Cloud, id = Cloud.vaultId(old);
+    return Cloud.vaultGet(id).then(function (r) {
+      var remote = r && r.data ? open(FA.Crypto.fromBase64(r.data), old) : null;
+      var doc = remote ? merge(mine(), remote) : Sync.localDoc();
+      doc.moved = code;
+      return Cloud.vaultPut(id, r ? r.rev : 0, FA.Crypto.toBase64(seal(doc, old))).then(null, function (e) {
+        if (e && e.code === 409 && (tries || 0) < 3) return markMoved(old, code, (tries || 0) + 1);
+        throw e;
+      });
+    });
+  }
+
+  /** Another device upgraded this pass phrase to a sync code: take it over (only from an own pass phrase). */
+  function followMoved(pass, remote) {
+    var code = remote && remote.moved ? FA.Cloud.normCode(remote.moved) : '';
+    if (!code || !FA.Cloud.isSyncCode(code) || FA.Cloud.isSyncCode(pass) || Store.s.syncPass !== pass) return false;
+    apply(merge(mine(), remote));
+    prevPass = pass;
+    Store.update({ syncPass: code });
+    FA.Log.i('sync', 'pass phrase upgraded on another device: following');
+    return true;
+  }
+
   function syncCloud(pass, tries) {
     var Cloud = FA.Cloud, id = Cloud.vaultId(pass);
     return Cloud.vaultGet(id).then(function (r) {
       var remote = r && r.data ? open(FA.Crypto.fromBase64(r.data), pass) : null;
+      if (followMoved(pass, remote)) return syncCloud(Store.s.syncPass);
       if (!remote && Sync.pristine()) return; // nothing of the user yet: nothing to keep
       var merged = remote ? merge(mine(), remote) : Sync.localDoc();
       apply(merged);
@@ -455,9 +490,27 @@
 
   /** A new random sync code (upgrade from an own pass phrase, or after the code got known); resolves an error text or null. */
   Sync.newCode = function () {
-    Store.update({ syncPass: FA.Cloud.newCode(), syncCloud: true });
-    return Sync.now(true).then(function (ok) { Sync.start(); return ok ? null : (Sync.status || '?'); });
+    var old = str(Store.s.syncPass);
+    // upgrade from an own pass phrase: every device on that phrase moves to the same new code.
+    // Not on "change code": that is used after the code got known, so the old vault must not tell the new one.
+    var upgrade = !!old && !FA.Cloud.isSyncCode(old) && FA.Cloud.available();
+    function done(ok) { Sync.start(); return ok ? null : (Sync.status || '?'); }
+    function change() {
+      var code = FA.Cloud.newCode();
+      var mark = upgrade ? markMoved(old, code) : Promise.resolve();
+      return mark.then(function () {
+        prevPass = old;
+        Store.update({ syncPass: code, syncCloud: true });
+        return idle().then(function () { return Sync.now(true); }).then(done);
+      }, function (e) { FA.Log.w('sync', 'upgrade mark: ' + why(e)); return '☁ ' + why(e); });
+    }
+    if (!upgrade) return change();
+    Store.update({ syncCloud: true });
+    return idle().then(function () { return Sync.now(true); }).then(function () {   // takes over a code another device already chose
+      return FA.Cloud.isSyncCode(Store.s.syncPass) ? done(true) : change();
+    });
   };
+  function idle() { return queue ? queue.then(function () {}, function () {}) : Promise.resolve(); }
 
   Sync.sendLink = function (linkCode) {
     var c = FA.Cloud.normLink(linkCode);

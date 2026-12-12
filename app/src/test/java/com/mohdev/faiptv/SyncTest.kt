@@ -66,4 +66,12 @@ class SyncSettingsTest {
         org.junit.Assert.assertEquals("B", com.mohdev.faiptv.core.SyncMerge.merge(a, b).settings)
         org.junit.Assert.assertEquals("B", com.mohdev.faiptv.core.SyncMerge.merge(b, a).settings)
     }
+
+    @Test fun movedMarkerSurvivesMerge() {
+        val old = SyncDoc(accounts = listOf(acc("1", "a", 1)), moved = "ABCD-EFGH-JKLM-NPQR", at = 5)
+        val mine = SyncDoc(accounts = listOf(acc("2", "b", 2)), at = 6)
+        assertEquals("ABCD-EFGH-JKLM-NPQR", SyncMerge.merge(mine, old).moved)
+        assertEquals("ABCD-EFGH-JKLM-NPQR", SyncMerge.merge(old, mine).moved)
+        assertEquals("", SyncMerge.merge(mine, mine).moved)
+    }
 }
