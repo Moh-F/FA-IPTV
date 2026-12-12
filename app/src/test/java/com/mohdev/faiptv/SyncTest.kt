@@ -57,6 +57,14 @@ class SyncTest {
         val k = SyncCrypto.pbkdf2("password".toByteArray(), "salt".toByteArray(), 1, 32)
         assertEquals("120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b", k.joinToString("") { "%02x".format(it) })
     }
+
+    @Test fun movedMarkerSurvivesMerge() {
+        val old = SyncDoc(accounts = listOf(acc("1", "a", 1)), moved = "ABCD-EFGH-JKLM-NPQR", at = 5)
+        val mine = SyncDoc(accounts = listOf(acc("2", "b", 2)), at = 6)
+        assertEquals("ABCD-EFGH-JKLM-NPQR", SyncMerge.merge(mine, old).moved)
+        assertEquals("ABCD-EFGH-JKLM-NPQR", SyncMerge.merge(old, mine).moved)
+        assertEquals("", SyncMerge.merge(mine, mine).moved)
+    }
 }
 
 class SyncSettingsTest {
@@ -67,11 +75,4 @@ class SyncSettingsTest {
         org.junit.Assert.assertEquals("B", com.mohdev.faiptv.core.SyncMerge.merge(b, a).settings)
     }
 
-    @Test fun movedMarkerSurvivesMerge() {
-        val old = SyncDoc(accounts = listOf(acc("1", "a", 1)), moved = "ABCD-EFGH-JKLM-NPQR", at = 5)
-        val mine = SyncDoc(accounts = listOf(acc("2", "b", 2)), at = 6)
-        assertEquals("ABCD-EFGH-JKLM-NPQR", SyncMerge.merge(mine, old).moved)
-        assertEquals("ABCD-EFGH-JKLM-NPQR", SyncMerge.merge(old, mine).moved)
-        assertEquals("", SyncMerge.merge(mine, mine).moved)
-    }
 }
