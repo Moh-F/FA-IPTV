@@ -121,3 +121,23 @@ CREATE TABLE IF NOT EXISTS lic_event (
   t INTEGER NOT NULL, app TEXT NOT NULL, fp TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT
 );
 CREATE INDEX IF NOT EXISTS lic_event_fp ON lic_event (app, fp, t);
+-- Payments (see pay.js). One row per order: a purchase on the /buy page (card via Stripe, crypto, manual transfer),
+-- each yearly renewal of a subscription (parent = the first order), or a batch of codes sold (rail codes, no device).
+-- amount in the currency's smallest unit (cents). state: open | claimed (buyer says he paid) | paid | refunded | failed | canceled
+CREATE TABLE IF NOT EXISTS pay_order (
+  id TEXT PRIMARY KEY, app TEXT NOT NULL, fp TEXT, plan TEXT, days INTEGER NOT NULL DEFAULT 0, devices INTEGER NOT NULL DEFAULT 1,
+  amount INTEGER NOT NULL, cur TEXT NOT NULL, rail TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL, paid_at INTEGER,
+  ext_id TEXT, pi TEXT, sub_id TEXT, customer TEXT, email TEXT, lic_id TEXT, parent TEXT, consent_at INTEGER, codes TEXT, note TEXT, country TEXT
+);
+CREATE INDEX IF NOT EXISTS pay_order_state ON pay_order (app, state, created);
+CREATE INDEX IF NOT EXISTS pay_order_ext ON pay_order (ext_id);
+CREATE INDEX IF NOT EXISTS pay_order_pi ON pay_order (pi);
+CREATE INDEX IF NOT EXISTS pay_order_fp ON pay_order (app, fp);
+-- Yearly subscriptions (Stripe): renew by themselves until cancelled (state = Stripe status, cancel_at_end = runs out)
+CREATE TABLE IF NOT EXISTS pay_sub (
+  id TEXT PRIMARY KEY, app TEXT NOT NULL, fp TEXT NOT NULL, customer TEXT, order_id TEXT, state TEXT NOT NULL,
+  cancel_at_end INTEGER NOT NULL DEFAULT 0, period_end INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pay_sub_fp ON pay_sub (app, fp);
+-- Webhook events already handled (Stripe and the crypto gateway send some more than once)
+CREATE TABLE IF NOT EXISTS pay_event (id TEXT PRIMARY KEY, t INTEGER NOT NULL);

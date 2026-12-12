@@ -1,7 +1,12 @@
 # Changelog
 
-## 1.17.2
+## 1.18.1
 - "Upgrade to a secure sync code" now moves all devices together: the first device that upgrades leaves a pointer in the old (encrypted) place, and every other device still on the old pass phrase takes over the same new code by itself at its next sync. Upgrading on a second device takes the same code instead of making a different one. GitHub sync (Advanced) keeps working right after the upgrade
+
+## 1.18.0
+- Buy or renew the licence from the app (Settings → Licence, and in the licence window): opens this device's buy page in the browser (TV: QR code for the phone). Card, Apple Pay, Google Pay, crypto or bank transfer, as offered there; activation codes work there too
+- "Manage subscription" with an active licence: cancel the automatic yearly renewal, change the card, invoices
+- Licences are still switched off until they are turned on in the dashboard; nothing changes for users before that
 
 ## 1.17.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays, plus on pause, episode switch, Back and leaving the app

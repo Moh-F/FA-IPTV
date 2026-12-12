@@ -1,7 +1,12 @@
 # Changelog (Samsung Tizen)
 
-## 1.14.2
+## 1.15.1
 - "Upgrade to a secure sync code" moves all devices together: other devices still on the old pass phrase take over the same new code by themselves; upgrading on a second device takes the same code. GitHub sync keeps working right after the upgrade
+
+## 1.15.0
+- Buy or renew the licence: Settings → Licence and the licence window show a QR code for the phone with this TV's buy page
+- "Manage subscription" (cancel the renewal, card, invoices) with an active licence
+- Licences stay switched off until turned on in the dashboard
 
 ## 1.14.1
 - Watch position of films and episodes is saved at once at any point (from the first second to the end): every 3 s while it plays and on every seek, plus on pause, episode switch, Back and leaving the app
