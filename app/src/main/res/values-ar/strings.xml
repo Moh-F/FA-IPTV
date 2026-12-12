@@ -470,7 +470,7 @@
     <string name="link_expired">انتهت صلاحية الرمز، تم عرض رمز جديد.</string>
     <string name="link_enter_code">أدخل رمز المزامنة بدلاً من ذلك</string>
     <string name="link_new_device">ربط جهاز جديد</string>
-    <string name="link_new_device_hint">أدخل الرمز الظاهر على الجهاز الجديد</string>
+    <string name="link_new_device_hint">أدخل الرمز الظاهر على الجهاز الجديد (8 أرقام)</string>
     <string name="link_sent">✓ تم الإرسال. الجهاز الجديد يستلم كل شيء الآن.</string>
     <string name="link_bad_code">هذا الرمز غير صالح أو انتهت صلاحيته.</string>
     <string name="link_done">✓ تم الربط: %1$s سيرفر، %2$s ملف شخصي</string>

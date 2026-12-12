@@ -1,5 +1,9 @@
 # Changelog (Samsung Tizen)
 
+## 1.13.0
+- Smarter code fields: the shape of the code is shown right away (for example 1234-____), the dash is already in place, only the allowed characters can be typed, letters become capitals. For the temporary code, the sync code, the activation code and the licence key
+- The temporary code ("Add this device to My devices" and "Link a new device") is now 8 digits: easier to type with the remote or on the phone
+
 ## 1.12.0
 - App licences are ready (not switched on yet): Settings → Licence appears once they are switched on. 7-day free trial, then a yearly licence per TV (activation code or later online payment); it survives a reset of the TV and can be moved with its licence key
 - This TV's number (FA-XXXX-XXXX) now comes from the TV itself and stays the same after a reset; it changes once with this update

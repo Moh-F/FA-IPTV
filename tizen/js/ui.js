@@ -78,10 +78,41 @@
     if (opts.ltr) input.setAttribute('dir', 'ltr');
     input._ok = function () { UI.edit(input); };
     input.addEventListener('keydown', function (ev) { if (ev.keyCode === 13 && editing === input) { ev.preventDefault(); UI.endEdit(); if (opts.onDone) opts.onDone(input.value); } });
+    var inner = opts.mask ? UI.mask(input, opts.mask) : input;
     if (opts.onInput) input.addEventListener('input', function () { opts.onInput(input.value); });
-    var box = h('div.field', opts.label ? h('label', { text: opts.label }) : null, input);
+    var box = h('div.field', opts.label ? h('label', { text: opts.label }) : null, inner);
     box.input = input;
     return box;
+  };
+  /**
+   * Code field (FA.CodeMask): only the allowed characters, upper case, dashes by themselves, and the rest of the shape
+   * shown faintly behind the text ("1234-____") so it is clear what is still missing. Returns the wrapper to insert.
+   */
+  UI.mask = function (input, m) {
+    var M = FA.CodeMask;
+    input.setAttribute('maxlength', String(M.template(m).length));
+    input.setAttribute('autocapitalize', 'characters');
+    input.setAttribute('dir', 'ltr');
+    input.classList.add('ltr-input');
+    if (m.digits) input.setAttribute('inputmode', 'numeric');
+    input.placeholder = '';
+    var typed = h('span.mask-typed'), rest = h('span.mask-rest');
+    var ghost = h('div.mask-ghost', typed, rest);
+    function apply() {
+      var v = input.value, c = v.length;
+      try { if (input.selectionStart != null) c = input.selectionStart; } catch (e) { /* ignore */ }
+      var f = M.format(m, v);
+      if (f !== v) {
+        input.value = f;
+        try { var p = M.caret(m, M.clean(m, v.slice(0, c)).length); input.setSelectionRange(p, p); } catch (e2) { /* ignore */ }
+      }
+      typed.textContent = f;
+      rest.textContent = M.rest(m, f);
+    }
+    input.addEventListener('input', apply);
+    input._mask = apply;
+    apply();
+    return h('div.mask-wrap', input, ghost);
   };
   UI.edit = function (input) {
     editing = input;
@@ -225,9 +256,9 @@
 
   UI.alert = function (title, msg) { return UI.dialog({ title: title, msg: msg, buttons: [{ label: t('action_ok'), primary: true }] }); };
 
-  /** Text prompt: { title, label, value, ltr, password, okLabel, onOk(value) } */
+  /** Text prompt: { title, label, value, ltr, password, placeholder, mask (FA.CodeMask.*), okLabel, onOk(value) } */
   UI.prompt = function (opts) {
-    var f = UI.field({ label: opts.label, value: opts.value, ltr: opts.ltr, password: opts.password, placeholder: opts.placeholder });
+    var f = UI.field({ label: opts.label, value: opts.value, ltr: opts.ltr, password: opts.password, placeholder: opts.placeholder, mask: opts.mask });
     f.style.minWidth = '900px';
     var l = UI.dialog({
       title: opts.title, msg: opts.msg, content: f, initial: f.input,

@@ -89,7 +89,8 @@ fun LicenseDialogs() {
         }
         2, 3 -> {
             val code = Nav.lic == 2
-            TextInputDialog(stringResource(if (code) R.string.lic_redeem else R.string.lic_transfer), "", onDismiss = { if (Nav.lic == 2 || Nav.lic == 3) Nav.lic = 0 }) { v ->
+            TextInputDialog(stringResource(if (code) R.string.lic_redeem else R.string.lic_transfer), "", onDismiss = { if (Nav.lic == 2 || Nav.lic == 3) Nav.lic = 0 },
+                mask = if (code) com.mohdev.faiptv.core.CodeMask.VOUCHER else com.mohdev.faiptv.core.CodeMask.LICKEY) { v ->
                 scope.launch {
                     runCatching { if (code) License.redeem(ctx, v) else License.transfer(ctx, v) }
                         .onSuccess { Nav.toast = ctx.getString(R.string.lic_ok) }

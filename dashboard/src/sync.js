@@ -11,7 +11,10 @@
 // Relay (short-lived, read once): a new device waits on a random id, another device or a phone drops an
 // encrypted message there (sync code for "link a device", or the subscription typed on the phone page).
 //   PUT  /v1/relay/:id  {data}      → {ok}                       | 409 when something is already waiting
-//   GET  /v1/relay/:id              → {data} and gone             | 204 nothing yet
+//   GET  /v1/relay/:id              → {data} and gone             | 204 nothing yet | 429 too many guesses
+// The temporary codes are short (8 digits), so guessing is throttled: an address that asks for more than RELAY_GUESS
+// different empty ids within 15 minutes gets 429 for the rest of that window (a device waiting on its own id asks
+// for the same id again and again, which counts once).
 //   GET  /p                         phone page (encrypts in the browser with the key from the QR code's #fragment)
 
 import { PHONE } from "./phone.js";
@@ -24,6 +27,7 @@ const MAX_VAULT = 1_500_000;   // base64 characters (D1 values may be up to 2 MB
 const MAX_RELAY = 16_000;
 const RELAY_TTL = 15 * 60_000;
 const KEEP_DAYS = 60;
+const RELAY_GUESS = 30;
 
 export const CORS = {
   "access-control-allow-origin": "*",
@@ -38,6 +42,12 @@ const out = (o, status = 200) =>
   });
 
 const day = (t) => new Date(t).toISOString().slice(0, 10);
+/** keyed hash of the caller's address (the address itself is never stored) */
+async function addrKey(req, env) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.ADMIN_PASSWORD || "fa-iptv-relay"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("relay:" + (req.headers.get("cf-connecting-ip") || "")));
+  return [...new Uint8Array(sig)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 async function body(req, max) {
   const text = await req.text().catch(() => "");
@@ -113,8 +123,18 @@ export async function syncRoute(req, env, url) {
       return res.meta && res.meta.changes ? out({ ok: true }) : out({ error: "busy" }, 409);
     }
     if (req.method === "GET") {
+      const ip = await addrKey(req, env);
+      const g = await env.DB.prepare("SELECT n, until FROM throttle WHERE k = ?").bind("rly:" + ip).first();
+      if (g && g.until > now && g.n >= RELAY_GUESS) return out({ error: "wait" }, 429);
       const r = await env.DB.prepare("DELETE FROM relay WHERE id = ? AND until >= ? RETURNING data").bind(id, now).first();
-      return r ? out({ data: r.data }) : out(null, 204);
+      if (r) return out({ data: r.data });
+      // first miss of this id from this address: one more guess (the throttle table is emptied hourly by "until")
+      const first = await env.DB.prepare("INSERT OR IGNORE INTO throttle (k,n,until) VALUES (?1,1,?2)").bind("rid:" + ip + ":" + id, now + RELAY_TTL).run();
+      if (first.meta && first.meta.changes) {
+        await env.DB.prepare(`INSERT INTO throttle (k,n,until) VALUES (?1,1,?2) ON CONFLICT(k) DO UPDATE SET
+            n = CASE WHEN until < ?3 THEN 1 ELSE n + 1 END, until = CASE WHEN until < ?3 THEN ?2 ELSE until END`).bind("rly:" + ip, now + RELAY_TTL, now).run();
+      }
+      return out(null, 204);
     }
     return out({ error: "method" }, 405);
   }

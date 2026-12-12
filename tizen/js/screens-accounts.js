@@ -124,7 +124,7 @@
       buttons: [
         { label: t('link_enter_code'), ok: function () {
           if (waiter) waiter.stop();
-          UI.prompt({ title: t('sync_code'), value: '', ltr: true, placeholder: 'XXXX-XXXX-XXXX-XXXX', onOk: function (v) { S.linkWith(v); } });
+          UI.prompt({ title: t('sync_code'), value: '', ltr: true, mask: FA.CodeMask.sync, onOk: function (v) { S.linkWith(v); } });
         } },
         { label: t('action_cancel'), primary: true }
       ]

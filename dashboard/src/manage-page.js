@@ -45,6 +45,8 @@ button:disabled{opacity:.55;cursor:default}
 .chip{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--chip);font-size:12px;font-weight:700;margin-inline-end:6px;vertical-align:middle}
 .chip.new{background:var(--acc);color:var(--accfg)}.chip.gone{background:var(--err);color:#fff}
 .lock{font-size:13px;color:var(--mut);margin-top:12px}.code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace}
+.mask{position:relative}.mask input{letter-spacing:.06em}.mask .ghost{position:absolute;inset:0;padding:12px;pointer-events:none;white-space:pre;overflow:hidden;direction:ltr;text-align:left;letter-spacing:.06em;line-height:inherit}
+.mask .ghost i{font-style:normal;visibility:hidden}.mask .ghost b{font-weight:inherit;color:var(--mut);opacity:.6}
 .bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);margin-top:10px}
 [hidden]{display:none!important}
 </style></head><body><main id="app"></main><script>
@@ -78,7 +80,7 @@ ar:{title:"FA IPTV · إدارة الاشتراكات",lang:"اللغة",
  enc_note:"🔒 تُشفَّر البيانات في هذه الصفحة قبل الإرسال (AES-256-GCM). الخادم لا يرى اسماً ولا كلمة مرور ولا رابط اشتراك.",
  leave_q:"عندك تغييرات غير محفوظة. الخروج بدونها؟",
  code_used:"هذا الجهاز موجود في قائمتك باسم «{1}».",
- protect:"حماية السيرفرات على الجهاز",protect_hint:"عند التفعيل يحتاج الجهاز الرمز السري (رمز قفل الأبوين) لإضافة السيرفرات أو تعديلها أو حذفها، فلا يعبث بها أحد على الجهاز نفسه.",protect_on:"حماية السيرفرات بالرمز السري",pin_state_on:"على الجهاز رمز سري.",pin_state_off:"لا يوجد رمز سري على الجهاز بعد: اكتب واحداً.",pin_new:"رمز سري جديد للجهاز (4 أرقام على الأقل، اختياري إذا كان موجوداً)",pin_bad:"الرمز السري: 4 إلى 8 أرقام.",pin_need:"اكتب رمزاً سرياً للجهاز أولاً.",protect_none:"تظهر الحماية بعد أن يزامن الجهاز إعداداته مرة واحدة.",apply:"تطبيق",chip_prot:"الحماية",addcode:"الرمز المؤقت من الجهاز أو رمز المزامنة",addcode_hint:"على الجهاز: الإعدادات ← المزامنة ← «إضافة هذا الجهاز إلى أجهزتي» يعرض رمزاً من 8 أحرف (صالح 15 دقيقة). أو اكتب رمز المزامنة الكامل.",code_gone:"الرمز المؤقت غير صالح أو انتهى. اعرض رمزاً جديداً على الجهاز.",devnum:"رقم الجهاز",ago_now:"الآن",ago_min:"قبل {1} د",ago_h:"قبل {1} س",ago_d:"قبل {1} يوم"},
+ protect:"حماية السيرفرات على الجهاز",protect_hint:"عند التفعيل يحتاج الجهاز الرمز السري (رمز قفل الأبوين) لإضافة السيرفرات أو تعديلها أو حذفها، فلا يعبث بها أحد على الجهاز نفسه.",protect_on:"حماية السيرفرات بالرمز السري",pin_state_on:"على الجهاز رمز سري.",pin_state_off:"لا يوجد رمز سري على الجهاز بعد: اكتب واحداً.",pin_new:"رمز سري جديد للجهاز (4 أرقام على الأقل، اختياري إذا كان موجوداً)",pin_bad:"الرمز السري: 4 إلى 8 أرقام.",pin_need:"اكتب رمزاً سرياً للجهاز أولاً.",protect_none:"تظهر الحماية بعد أن يزامن الجهاز إعداداته مرة واحدة.",apply:"تطبيق",chip_prot:"الحماية",addcode:"الرمز المؤقت من الجهاز أو رمز المزامنة",addcode_hint:"على الجهاز: الإعدادات ← المزامنة ← «إضافة هذا الجهاز إلى أجهزتي» يعرض رمزاً من 8 أرقام (صالح 15 دقيقة). أو اكتب رمز المزامنة الكامل.",code_gone:"الرمز المؤقت غير صالح أو انتهى. اعرض رمزاً جديداً على الجهاز.",devnum:"رقم الجهاز",ago_now:"الآن",ago_min:"قبل {1} د",ago_h:"قبل {1} س",ago_d:"قبل {1} يوم"},
 en:{title:"FA IPTV · Subscription manager",lang:"Language",
  start_hint:"Add and edit the subscriptions (Xtream and M3U) of any device with FA IPTV, from anywhere. Everything is encrypted in this page before it is sent; the server only ever sees ciphertext.",
  tab_mgr:"My devices (manager)",tab_code:"Device by sync code",
@@ -107,7 +109,7 @@ en:{title:"FA IPTV · Subscription manager",lang:"Language",
  enc_note:"🔒 Encrypted in this page before sending (AES-256-GCM). The server never sees a name, password or playlist link.",
  leave_q:"You have unsaved changes. Leave without them?",
  code_used:"This device is already in your list as “{1}”.",
- protect:"Server protection on the device",protect_hint:"When on, the device needs the PIN (the parental PIN) to add, edit or delete servers, so nobody changes them on the device itself.",protect_on:"Protect servers with the PIN",pin_state_on:"The device has a PIN.",pin_state_off:"The device has no PIN yet: type one.",pin_new:"New PIN for the device (min. 4 digits, optional if there is one)",pin_bad:"PIN: 4 to 8 digits.",pin_need:"Type a PIN for the device first.",protect_none:"Protection appears once the device has synced its settings.",apply:"Apply",chip_prot:"protection",addcode:"Temporary code from the device, or the sync code",addcode_hint:"On the device: Settings → Sync → “Add this device to My devices” shows an 8-character code (15 minutes). Or type the full sync code.",code_gone:"This temporary code is not valid or has expired. Show a new one on the device.",devnum:"Device number",ago_now:"just now",ago_min:"{1} min ago",ago_h:"{1} h ago",ago_d:"{1} days ago"},
+ protect:"Server protection on the device",protect_hint:"When on, the device needs the PIN (the parental PIN) to add, edit or delete servers, so nobody changes them on the device itself.",protect_on:"Protect servers with the PIN",pin_state_on:"The device has a PIN.",pin_state_off:"The device has no PIN yet: type one.",pin_new:"New PIN for the device (min. 4 digits, optional if there is one)",pin_bad:"PIN: 4 to 8 digits.",pin_need:"Type a PIN for the device first.",protect_none:"Protection appears once the device has synced its settings.",apply:"Apply",chip_prot:"protection",addcode:"Temporary code from the device, or the sync code",addcode_hint:"On the device: Settings → Sync → “Add this device to My devices” shows an 8-digit code (15 minutes). Or type the full sync code.",code_gone:"This temporary code is not valid or has expired. Show a new one on the device.",devnum:"Device number",ago_now:"just now",ago_min:"{1} min ago",ago_h:"{1} h ago",ago_d:"{1} days ago"},
 de:{title:"FA IPTV · Abo-Verwaltung",lang:"Sprache",
  start_hint:"Abos (Xtream und M3U) jedes Geräts mit FA IPTV hinzufügen und ändern, von überall. Alles wird in dieser Seite verschlüsselt, bevor es gesendet wird; der Server sieht nur verschlüsselte Daten.",
  tab_mgr:"Meine Geräte (Verwalter)",tab_code:"Gerät per Sync-Code",
@@ -136,7 +138,7 @@ de:{title:"FA IPTV · Abo-Verwaltung",lang:"Sprache",
  enc_note:"🔒 Wird in dieser Seite vor dem Senden verschlüsselt (AES-256-GCM). Der Server sieht nie einen Namen, ein Passwort oder einen Playlist-Link.",
  leave_q:"Es gibt nicht gespeicherte Änderungen. Ohne sie verlassen?",
  code_used:"Dieses Gerät ist schon als „{1}“ in deiner Liste.",
- protect:"Server-Schutz auf dem Gerät",protect_hint:"Eingeschaltet braucht das Gerät die PIN (Jugendschutz-PIN), um Server hinzuzufügen, zu ändern oder zu löschen; so ändert sie niemand am Gerät selbst.",protect_on:"Server mit der PIN schützen",pin_state_on:"Das Gerät hat eine PIN.",pin_state_off:"Das Gerät hat noch keine PIN: bitte eine eingeben.",pin_new:"Neue PIN für das Gerät (mind. 4 Ziffern, optional wenn vorhanden)",pin_bad:"PIN: 4 bis 8 Ziffern.",pin_need:"Bitte zuerst eine PIN für das Gerät eingeben.",protect_none:"Der Schutz erscheint, sobald das Gerät seine Einstellungen einmal synchronisiert hat.",apply:"Übernehmen",chip_prot:"Schutz",addcode:"Kurzer Code vom Gerät oder Sync-Code",addcode_hint:"Auf dem Gerät: Einstellungen → Synchronisierung → „Dieses Gerät zu Meine Geräte hinzufügen“ zeigt einen Code mit 8 Zeichen (15 Minuten). Oder den ganzen Sync-Code eingeben.",code_gone:"Dieser kurze Code ist ungültig oder abgelaufen. Am Gerät einen neuen anzeigen.",devnum:"Gerätenummer",ago_now:"gerade eben",ago_min:"vor {1} Min.",ago_h:"vor {1} Std.",ago_d:"vor {1} Tagen"}};
+ protect:"Server-Schutz auf dem Gerät",protect_hint:"Eingeschaltet braucht das Gerät die PIN (Jugendschutz-PIN), um Server hinzuzufügen, zu ändern oder zu löschen; so ändert sie niemand am Gerät selbst.",protect_on:"Server mit der PIN schützen",pin_state_on:"Das Gerät hat eine PIN.",pin_state_off:"Das Gerät hat noch keine PIN: bitte eine eingeben.",pin_new:"Neue PIN für das Gerät (mind. 4 Ziffern, optional wenn vorhanden)",pin_bad:"PIN: 4 bis 8 Ziffern.",pin_need:"Bitte zuerst eine PIN für das Gerät eingeben.",protect_none:"Der Schutz erscheint, sobald das Gerät seine Einstellungen einmal synchronisiert hat.",apply:"Übernehmen",chip_prot:"Schutz",addcode:"Kurzer Code vom Gerät oder Sync-Code",addcode_hint:"Auf dem Gerät: Einstellungen → Synchronisierung → „Dieses Gerät zu Meine Geräte hinzufügen“ zeigt einen 8-stelligen Code (15 Minuten). Oder den ganzen Sync-Code eingeben.",code_gone:"Dieser kurze Code ist ungültig oder abgelaufen. Am Gerät einen neuen anzeigen.",devnum:"Gerätenummer",ago_now:"gerade eben",ago_min:"vor {1} Min.",ago_h:"vor {1} Std.",ago_d:"vor {1} Tagen"}};
 
 // ---------------------------------------------------------------- basics
 var lang=(function(){var n=(navigator.language||"en").slice(0,2);return T[n]?n:"en"})(),L=T[lang];
@@ -172,11 +174,36 @@ function normCode(s){var c=String(s||"").toUpperCase().replace(/[\s._-]/g,"");if
 function syncKey(code){return pbkdf2(code,te.encode("fa-iptv-sync-v1"),60000,32)}
 function vaultIdOf(key){return S.digest("SHA-256",cat(key,te.encode("|fa-iptv-vault-v1"))).then(hex)}
 // temporary code "XXXX-XXXX" from a device (Cloud.linkIds of the apps): its relay message holds the sync code
-function isTemp(s){var c=String(s||"").toUpperCase().replace(/[\s._-]/g,"");return c.length===8&&c.split("").every(function(x){return ALPHA.indexOf(x)>=0})?c:""}
+// 8 digits since 1.16.0 / Tizen 1.13.0; 8 letters/digits from older versions
+function isTemp(s){var c=String(s||"").toUpperCase().replace(/[\s._-]/g,"");return c.length===8&&(/^[0-9]{8}$/.test(c)||c.split("").every(function(x){return ALPHA.indexOf(x)>=0}))?c:""}
 function fromTemp(c){return Promise.all([S.digest("SHA-256",te.encode("fa-link-v1:"+c)),S.digest("SHA-256",te.encode("fa-link-key-v1:"+c))]).then(function(r){
-  return fetch("/v1/relay/"+hex(r[0])+"?_="+Date.now(),{cache:"no-store"}).then(function(x){if(x.status===204)throw new Error("gone");if(!x.ok)throw new Error(String(x.status));return x.json()})
+  return fetch("/v1/relay/"+hex(r[0])+"?_="+Date.now(),{cache:"no-store"}).then(function(x){if(x.status===204)throw new Error("gone");if(!x.ok){var er=new Error(String(x.status));er.status=x.status;throw er}return x.json()})
    .then(function(o){return openJson(o.data,new Uint8Array(r[1]))}).then(function(m){if(!m||m.t!=="manage"||!m.code)throw new Error("gone");return m})})}
 /** What was typed: a temporary code (→ {code, dev, name} from the device) or the sync code itself. */
+// ---------------------------------------------------------------- code fields: FA.CodeMask of the apps (tizen/js/cloud.js, core/CodeMask.kt)
+// Only the allowed characters, upper case, dashes by themselves, and the rest of the shape faintly behind ("1234-____").
+var DIG="0123456789";
+var MASK={link:{chars:DIG,len:8,group:4,digits:true},sync:{chars:ALPHA,len:16,group:4},pin:{chars:DIG,len:8,group:0,digits:true},
+ add:{chars:DIG+ALPHA,len:16,group:4,auto:true}};   // temporary code (8 digits) while only digits are typed, otherwise a sync code
+function isSync(s){var c=String(s||"").toUpperCase().replace(/[\s._-]/g,"");return c.length===16&&mClean(MASK.sync,c)===c}
+function mClean(m,s){s=String(s||"").toUpperCase();var o="";for(var i=0;i<s.length&&o.length<m.len;i++)if(m.chars.indexOf(s.charAt(i))>=0)o+=s.charAt(i);return o}
+function mNow(m,raw){return m.auto?(/^[0-9]{0,8}$/.test(raw)?MASK.link:MASK.sync):m}
+function mGroup(m,raw){return m.group&&raw?raw.match(new RegExp(".{1,"+m.group+"}","g")).join("-"):raw}
+function mTemplate(m){return mGroup(m,new Array(m.len+1).join("_"))}
+function codeField(label,m,attrs,hint){var f=field(label,attrs,hint),i=f.input;
+ i.classList.add("ltr");if(m.group)i.classList.add("code");i.setAttribute("autocomplete","off");i.setAttribute("spellcheck","false");i.setAttribute("autocapitalize","characters");
+ if(m.digits)i.setAttribute("inputmode","numeric");i.setAttribute("maxlength",String(mTemplate(m).length));i.removeAttribute("placeholder");
+ var typed=h("i"),rest=h("b"),ghost=h("span",{cls:"ghost code","aria-hidden":"true"},typed,rest);
+ function apply(){if(i._free&&!i.value){i._free=false;i.setAttribute("maxlength",String(mTemplate(m).length))}
+  if(i._free){typed.textContent=rest.textContent="";return}
+  var v=i.value,c=i.selectionStart==null?v.length:i.selectionStart,raw=mClean(m,v),n=mClean(m,v.slice(0,c)).length,cur=mNow(m,raw),f=mGroup(cur,raw);
+  if(f!==v){i.value=f;if(document.activeElement===i){var p=cur.group&&n>0?n+Math.floor((n-1)/cur.group):n;try{i.setSelectionRange(p,p)}catch(e){}}}
+  typed.textContent=f;rest.textContent=m.group?mTemplate(cur).slice(f.length):""}
+ i.addEventListener("input",apply);i._mask=apply;
+ /** a value that is no code (an own pass phrase of an older version): shown and kept as it is */
+ i._setFree=function(v){i._free=true;i.removeAttribute("maxlength");i.value=v;apply()};
+ if(m.group){var wrap=h("div",{cls:"mask"});i.parentNode.replaceChild(wrap,i);wrap.appendChild(i);wrap.appendChild(ghost)}
+ apply();return f}
 function resolveCode(typed){var tc=isTemp(typed);return tc?fromTemp(tc):Promise.resolve({code:normCode(typed)})}
 // manager / personal link: 64 bytes from the password, first half = key, second half = proof for the server
 var ITER=200000;
@@ -213,9 +240,9 @@ function busy(btn,on){if(btn){btn.disabled=on}}
 function viewStart(){var w=h("div");w.appendChild(h("p",{text:t("start_hint")}));
  var tabs=h("div",{cls:"tabs"});[["mgr","tab_mgr"],["code","tab_code"]].forEach(function(x){tabs.appendChild(h("button",{cls:st.tab===x[0]?"on":"",text:t(x[1]),onclick:function(){st.tab=x[0];render()}}))});w.appendChild(tabs);
  var card=h("form",{cls:"card",autocomplete:"off",onsubmit:function(e){e.preventDefault()}}),m=msgEl();
- if(st.tab==="code"){var c=field(t("addcode"),{cls:"ltr code",autocapitalize:"characters",placeholder:"XXXX-XXXX"},t("addcode_hint"));
+ if(st.tab==="code"){var c=codeField(t("addcode"),MASK.add,{},t("addcode_hint"));
   var go=h("button",{cls:"go wide",text:t("open"),onclick:function(){var typed=c.input.value;if(!isTemp(typed)&&normCode(typed).length<8){say(m,t("bad_code"),"err");return}busy(go,true);say(m,t("working"));
-   resolveCode(typed).then(function(r){return openDevice(r.code,"code",r.name?{name:r.name}:null)}).catch(function(e){busy(go,false);say(m,e&&e.message==="gone"?t("code_gone"):e&&e.message==="novault"?t("no_vault"):e&&e.message==="format"?t("bad_code"):t("net"),"err")})}});
+   resolveCode(typed).then(function(r){return openDevice(r.code,"code",r.name?{name:r.name}:null)}).catch(function(e){busy(go,false);say(m,e&&e.message==="gone"?t("code_gone"):e&&e.message==="novault"?t("no_vault"):e&&e.message==="format"?t("bad_code"):why(e),"err")})}});
   card.appendChild(c.el);card.appendChild(go);card.appendChild(m);w.appendChild(card);return w}
  var u=field(t("user"),{cls:"ltr",autocapitalize:"off",autocomplete:"username",spellcheck:"false"},st.signup?t("user_hint"):null),p=field(t("pass"),{type:"password",autocomplete:st.signup?"new-password":"current-password"}),p2=st.signup?field(t("pass2"),{type:"password",autocomplete:"new-password"}):null;
  var btn=h("button",{cls:"go wide",text:st.signup?t("signup"):t("login"),onclick:function(){var user=u.input.value.trim().toLowerCase(),pw=p.input.value;
@@ -263,7 +290,8 @@ function deviceRow(d,msg){var s=d.share&&st.mgr.shares[d.share.id],row=h("div",{
  if(openForm==="link:"+d.id)wrap.appendChild(linkCard(d));
  return wrap}
 function deviceForm(d,msg){var f=h("form",{cls:"card",autocomplete:"off",onsubmit:function(e){e.preventDefault()}}),m=msgEl();
- var n=field(t("dev_name"),{value:d?d.name:""}),c=field(d?t("code"):t("addcode"),{cls:"ltr code",autocapitalize:"characters",placeholder:d?"XXXX-XXXX-XXXX-XXXX":"XXXX-XXXX",value:d?d.code:""},d?t("code_hint"):t("addcode_hint")),no=field(t("dev_note"),{value:d?d.note||"":""});
+ var n=field(t("dev_name"),{value:d?d.name:""}),c=codeField(d?t("code"):t("addcode"),d?MASK.sync:MASK.add,{},d?t("code_hint"):t("addcode_hint")),no=field(t("dev_note"),{value:d?d.note||"":""});
+ if(d){if(isSync(d.code)){c.input.value=d.code;c.input._mask()}else c.input._setFree(d.code)}
  var save=h("button",{cls:"go",text:t("save"),onclick:function(){var typed=c.input.value,name=n.input.value.trim(),code="",dev="";
   if(!isTemp(typed)&&normCode(typed).length<8){say(m,t("bad_code"),"err");return}
   busy(save,true);say(m,t("working"));
@@ -356,7 +384,7 @@ function protectCard(d){var c=h("details",{cls:"card",style:"margin-top:14px"}),
  var box=h("input",{type:"checkbox",id:"prot",style:"width:22px;height:22px;flex:0 0 auto"});box.checked=!!cur.srvLock;
  c.appendChild(h("div",{cls:"row"},box,h("label",{for:"prot",text:t("protect_on"),style:"margin:0"})));
  c.appendChild(h("p",{cls:hasPin?"ok":"warn",text:hasPin?t("pin_state_on"):t("pin_state_off"),style:"margin:8px 0 0"}));
- var pin=field(t("pin_new"),{cls:"ltr",inputmode:"numeric",autocomplete:"off",maxlength:"8"});c.appendChild(pin.el);
+ var pin=codeField(t("pin_new"),MASK.pin,{});c.appendChild(pin.el);
  c.appendChild(h("div",{style:"margin-top:12px"},h("button",{cls:"go",text:t("apply"),onclick:function(){var p=pin.input.value.trim();
   if(p&&!/^[0-9]{4,8}$/.test(p)){say(m,t("pin_bad"),"err");return}
   if(box.checked&&!hasPin&&!p){say(m,t("pin_need"),"err");return}
@@ -407,7 +435,7 @@ function accForm(a,newType){var d=st.dev,type=a?a.type||"XTREAM":newType,f=h("fo
  // the code / link key stay in this page only: take them out of the address bar and the history
  if(hsh)history.replaceState(null,"",location.pathname);
  setLang(lang);
- if(hsh.indexOf("c=")===0){var c=normCode(decodeURIComponent(hsh.slice(2)));var i=app.querySelector("input.code");if(i){i.value=c}}
+ if(hsh.indexOf("c=")===0){var c=normCode(decodeURIComponent(hsh.slice(2)));var i=app.querySelector("input.code");if(i){if(isSync(c)){i.value=c;i._mask()}else i._setFree(c)}}
  if(!window.crypto||!crypto.subtle){app.textContent="This browser is too old (no Web Crypto).";}
  // a new link pasted into the same tab: start over with it
  addEventListener("hashchange",function(){if(location.hash.length>1)location.reload()});
