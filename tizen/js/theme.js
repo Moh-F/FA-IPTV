@@ -80,7 +80,7 @@
     '.dialog,.menu{background:#@container;color:#@on;box-shadow:0 30px 90px rgba(0,0,0,.6);border:1px solid #@outline}',
     '.scrim{background:rgba(0,0,0,.55)}',
     '.menu-item.chk-on .chk{color:#@primary}.menu-item.focus .chk{color:inherit}',
-    '.pin-dots span{background:#@high}.pin-dots span.on{background:#@primary}',
+    '.pin-dots span{background:#@high}.pin-dots span.on{background:#@primary}.applock{background:#@bg}',
     '.toast{background:#@on;color:#@bg;box-shadow:0 10px 40px rgba(0,0,0,.5)}',
     '.ribbon{background:linear-gradient(90deg,#@primary,#@secondary);color:#@onPrimary;box-shadow:0 2px 10px rgba(0,0,0,.4)}',
     '.tip{background:#@on;color:#@bg}',

@@ -35,5 +35,7 @@
   "backup_none": { "en": "No saved states yet.", "ar": "لا توجد حالات محفوظة بعد.", "de": "Noch keine gespeicherten Stände." },
   "set_silent_update": {"en": "Silent updates", "ar": "التحديث الصامت", "de": "Stille Updates"},
   "silent_update_hint": {"en": "New versions download in the background and start the next time the app opens.", "ar": "الإصدارات الجديدة تُنزَّل في الخلفية وتعمل عند فتح التطبيق في المرة القادمة.", "de": "Neue Versionen laden im Hintergrund und starten beim nächsten Öffnen der App."},
-  "update_restart": {"en": "Downloaded. Restart the app now to use it?", "ar": "تم التنزيل. إعادة تشغيل التطبيق الآن لاستخدامه؟", "de": "Heruntergeladen. App jetzt neu starten, um sie zu verwenden?"}
+  "update_restart": {"en": "Downloaded. Restart the app now to use it?", "ar": "تم التنزيل. إعادة تشغيل التطبيق الآن لاستخدامه؟", "de": "Heruntergeladen. App jetzt neu starten, um sie zu verwenden?"},
+  "app_lock_tv_forgot": { "en": "Forgot the PIN? Reinstall the app and link this TV again with your sync code: everything synced comes back.", "ar": "نسيت الرمز؟ أعد تثبيت التطبيق واربط هذا التلفاز من جديد برمز المزامنة: كل ما هو متزامن يعود.", "de": "PIN vergessen? App neu installieren und den Fernseher mit dem Sync-Code neu verknüpfen: alles Synchronisierte kommt zurück." },
+  "app_lock_tv_hint": { "en": "The lock uses the app's PIN (parental PIN). Only on this TV, never synced.", "ar": "القفل يستخدم الرمز السري للتطبيق (رمز الرقابة الأبوية). على هذا التلفاز فقط ولا يُزامَن.", "de": "Die Sperre nutzt die PIN der App (Kindersicherungs-PIN). Nur auf diesem Fernseher, nie synchronisiert." }
 }

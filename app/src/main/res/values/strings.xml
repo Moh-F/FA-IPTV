@@ -593,4 +593,31 @@
     <string name="manage_code_hint">On the online page: My devices → Add device, type this code. It works once and for 15 minutes.</string>
     <string name="manage_code_fail">Could not create a code. Check the internet and try again.</string>
     <string name="manage_open">Open the page</string>
+    <!-- app lock -->
+    <string name="set_app_lock">App lock</string>
+    <string name="set_app_lock_hint">Asked every time the app opens. Only on this device (never synced).</string>
+    <string name="app_lock_pin">PIN (the app\'s parental PIN)</string>
+    <string name="app_lock_password">Password (letters and digits)</string>
+    <string name="app_lock_pattern">Pattern</string>
+    <string name="app_lock_bio">Unlock with fingerprint / face</string>
+    <string name="app_lock_bio_none">No fingerprint or face unlock is set up on this device</string>
+    <string name="app_lock_bio_title">Unlock FA IPTV</string>
+    <string name="app_lock_use_secret">Use PIN / password</string>
+    <string name="app_lock_use_bio">Use fingerprint / face</string>
+    <string name="app_lock_after">Lock again after leaving the app</string>
+    <string name="app_lock_now_opt">Immediately</string>
+    <string name="app_lock_lock_now">Lock the app now</string>
+    <string name="app_lock_title">FA IPTV is locked</string>
+    <string name="app_lock_wrong">Wrong, try again</string>
+    <string name="app_lock_wait">Too many tries. Wait %1$d s</string>
+    <string name="app_lock_new_password">Choose a password (min. 4 characters)</string>
+    <string name="app_lock_repeat_password">Enter the password again</string>
+    <string name="app_lock_new_pattern">Draw a pattern (min. 4 dots)</string>
+    <string name="app_lock_repeat_pattern">Draw the pattern again</string>
+    <string name="app_lock_mismatch">Does not match. Start again.</string>
+    <string name="app_lock_draw">Draw your pattern</string>
+    <string name="app_lock_enter_password">Enter the password</string>
+    <string name="app_lock_forgot">Forgot it? Unlock with the device screen lock</string>
+    <string name="app_lock_forgot_short">Forgot it?</string>
+    <string name="app_lock_forgot_help">The lock cannot be removed from here. Clear the app\'s data (or reinstall it), then link this device again with your sync code: everything synced comes back.</string>
 </resources>

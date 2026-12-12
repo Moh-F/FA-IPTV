@@ -203,7 +203,7 @@
     g.addEventListener('beforeunload', function () { FA.Store.flush(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { FA.Store.flush(); FA.Usage.flush(); } });
     FA.Log.i('app', 'start v' + FA.VERSION + ' ' + FA.Player.engine() + ' ' + (g.innerWidth + 'x' + g.innerHeight) + ' ' + (navigator.userAgent || '').substring(0, 120));
-    splash(function () { App.start(); timers(); });
+    splash(function () { App.start(); timers(); if (FA.AppLock) FA.AppLock.start(); });
   };
 
   g.addEventListener('load', function () {

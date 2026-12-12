@@ -21,6 +21,7 @@ class App : Application(), ImageLoaderFactory {
             Runnable { com.mohdev.faiptv.data.Broken.init(this) },
         ).map { r -> Thread({ runCatching { r.run() }.onFailure { AppLog.e("init", "startup file", it) } }, "fa-init").apply { start() } }
         Prefs.init(this)
+        com.mohdev.faiptv.core.AppLock.init(this)
         Repo.init(this)
         com.mohdev.faiptv.core.Sync.init(this)
         runCatching { com.mohdev.faiptv.core.License.init(this) }.onFailure { AppLog.e("init", "licence", it) }

@@ -309,6 +309,20 @@
           num('overlayOpacity', t('set_overlay_opacity'), [40, 60, 70, 85, 100], '%')
         ];
         case 'parental': return [
+          // app lock of this TV (js/applock.js): the app's PIN when the app opens; switching off asks for the PIN
+          {
+            label: t('set_app_lock'), hint: t('app_lock_tv_hint'), key: 'appLock', sync: 'off', sw: function () { return FA.AppLock.enabled(); },
+            ok: function () {
+              if (FA.AppLock.enabled()) {
+                UI.pin({ onOk: function (p) { if (!FA.AppLock.check(p)) return false; Store.update({ appLock: 'off' }); setTimeout(draw, 0); return true; } });
+                return;
+              }
+              if (Store.hasPin()) { Store.update({ appLock: 'pin' }); UI.toast('🔒'); draw(); return; }
+              UI.pin({ title: t('pin_new'), onOk: function (p) { Store.setPin(p); Store.unlocked = false; Store.update({ appLock: 'pin' }); UI.toast('🔒'); setTimeout(draw, 0); return true; } });
+            }
+          },
+          FA.AppLock.enabled() ? choice('appLockAfter', t('app_lock_after'), [[0, t('app_lock_now_opt')], [1, '1 min'], [5, '5 min'], [15, '15 min'], [30, '30 min']]) : null,
+          FA.AppLock.enabled() ? action(t('app_lock_lock_now'), function () { FA.AppLock.lock(); }) : null,
           action(Store.hasPin() ? t('pin_change') : t('pin_set'), function () {
             UI.guarded(true, function () { UI.pin({ title: t('pin_new'), onOk: function (p) { Store.setPin(p); Store.unlocked = false; UI.toast('✓'); draw(); return true; } }); });
           }, function () { return Store.hasPin() ? '••••' : t('player_off'); }),
