@@ -1,7 +1,7 @@
 # CLAUDE.md — FA IPTV
 
 > ذاكرة المشروع لـ Claude. اقرأها كاملة قبل أي عمل، وحدّثها في نهاية كل مهمة (انظر «قاعدة التحديث» بالأسفل).
-> آخر تحديث: 2026-12-12 · Android `v1.16.0` · Samsung TV `tizen-v1.13.0` · Dashboard (Cloudflare Worker) منشور (دخول محمي بخطوتين، مفتاح GitHub من اللوحة)
+> آخر تحديث: 2026-12-12 · Android `v1.16.0` · Samsung TV `tizen-v1.13.0` · Dashboard (Cloudflare Worker) منشور (دخول محمي بخطوتين، مفتاح GitHub من اللوحة، صفحة فحص نسخة الويب `/w/test`)
 > 🗺️ **المرجع الشامل لكل التطبيقات:** `Moh-F/App-Template/docs/PROJECTS_OVERVIEW.md` (المصدر الوحيد). عند أي تغيير في هذا التطبيق (إصدار، ميزة، قرار، مشكلة مفتوحة) حدّث سطره هناك أيضاً بـ PR صغير على App-Template.
 
 ## قواعد العمل الثابتة (متفق عليها مع Moh)
@@ -21,7 +21,7 @@
   `app/src/main/java/com/mohdev/faiptv/{core,data,player,record,ui}` + `buildSrc/`. الإصدار في `gradle.properties` (`VERSION_NAME`).
 - **Samsung TV:** `tizen/` HTML/JS (ES5، Chromium 47) + مشغّل AVPlay. `tizen/js/*`، loader في `tizen/shell/boot.js`، أدوات `tizen/tools/{build,sign,stage,install-tv.ps1}`، اختبارات `node tizen/test/run.js` (~770 اختبار) و `tizen/test/e2e.js`. الإصدار في `tizen/config.xml`.
 - **Dashboard مشترك لكل التطبيقات:** `dashboard/` — Cloudflare Worker + D1 (`apps-dashboard`)، العنوان في `DASH_URL` بـ `gradle.properties`.
-  `POST /v1/ping` (إحصاء مجهول + feature flags + رسالة/تحديث إجباري/حظر)، `POST /v1/report` (تقارير أخطاء منقّحة)، `sync.js` (خزنة المزامنة المشفّرة + relay لإعداد الجوال بـ QR)، `weather.js` (`GET /v1/weather` وكيل OpenWeatherMap لـ Mawaqit-byty)، `manage.js` + `manage-page.js` (صفحة `/m` لإدارة الاشتراكات أونلاين: حسابات مدير `/v1/mgr/*` وروابط شخصية `/v1/share/*`، جدولا `mgr` و `share`)، اختبارات `node --test test/*.test.js` (Node 22، D1 وهمي على `node:sqlite` في `test/d1.js`) و `node dashboard/test/manage.e2e.mjs` (Playwright، محلياً)، cron كل ساعة (GitHub releases/CI + تنبيهات ntfy).
+  `POST /v1/ping` (إحصاء مجهول + feature flags + رسالة/تحديث إجباري/حظر)، `POST /v1/report` (تقارير أخطاء منقّحة)، `sync.js` (خزنة المزامنة المشفّرة + relay لإعداد الجوال بـ QR)، `weather.js` (`GET /v1/weather` وكيل OpenWeatherMap لـ Mawaqit-byty)، `xc.js` + `web-probe.js` (نسخة الويب: صفحة الفحص `/w/test` ووسيط القوائم `GET /v1/xc`)، `manage.js` + `manage-page.js` (صفحة `/m` لإدارة الاشتراكات أونلاين: حسابات مدير `/v1/mgr/*` وروابط شخصية `/v1/share/*`، جدولا `mgr` و `share`)، اختبارات `node --test test/*.test.js` (Node 22، D1 وهمي على `node:sqlite` في `test/d1.js`) و `node dashboard/test/manage.e2e.mjs` و `node dashboard/test/web.e2e.mjs` (Playwright + ffmpeg، محلياً)، cron كل ساعة (GitHub releases/CI + تنبيهات ntfy).
 - **Workflows:** `ci.yml` (tests + lint + debug/release R8)، `release.yml`، `tizen.yml`، `tizen-release.yml`، `dashboard.yml` (نشر الـ Worker عند تغيير `dashboard/`). Dependabot: PR واحد مجمّع شهرياً، minor/patch فقط.
 
 ## البناء والإصدار (تلقائي بالكامل)
@@ -57,6 +57,8 @@
 
 - **12-12:** **1.16.0 / Tizen 1.13.0** حقول رموز أذكى (طلب Moh): قاعدة واحدة `CodeMask` (Android `core/CodeMask.kt` + `CodeMaskTransformation` في `ui/QrInput.kt`، Tizen `FA.CodeMask` في `js/cloud.js` + `UI.mask` في `ui.js`، الصفحتان `/m` و`/p`): أحرف مسموحة فقط، أحرف كبيرة، شحطة كل 4، وبقية الشكل باهتة خلف النص (`1234-____`). الأنواع: `link` (8 أرقام)، `sync` (16 من `ALPHA`)، `voucher` (12 Crockford، I/L→1 O→0 U→V مثل الخادم)، `lickey` (16)، `pin`. في `/m` حقل «الرمز المؤقت أو رمز المزامنة» تكيّفي (أرقام ≤8 → شكل المؤقت، وإلا شكل رمز المزامنة)، وعبارة مرور قديمة في `#c=` أو في جهاز محفوظ تبقى كما هي بلا قناع. **الرمز المؤقت صار 8 أرقام** (`newLinkCode`، بلا انحياز)، و`normLink`/`isTemp` يقبلان أيضاً رموز الإصدارات الأقدم (حروف). الـ relay يحدّ التخمين: أكثر من 30 معرّفاً فارغاً مختلفاً من نفس العنوان خلال 15 د → 429 (نفس المعرّف المنتظَر يُحسب مرة؛ جدول `throttle` بمفاتيح `rly:`/`rid:`). `test/relay.test.js`، `CodeMaskTest`، قسم «code mask» في `tizen/test/run.js`، وأقسام في `manage.e2e.mjs`.
 
+- **12-12:** نسخة الويب، الخطوة 1 (طلب Moh: FA IPTV من أي متصفح؛ اختار «الفيديو مباشرة من المتصفح»): صفحة فحص `/w/test` على الـ Worker يكتب فيها اشتراكاً (رابط سيرفر أو get.php أو M3U) فتجرّب في متصفحه: الدخول، منفذ https المعلن (`server_info.https_port`)، قناة بـ HLS (`hls.js` 1.7.5) و.ts (`mpegts.js` 1.8.2، من jsDelivr مع SRI مطابق لحزم npm في `package.json`)، فيلم، والصوت (`webkitAudioDecodedByteCount`، AC3)، مع سبب واضح لكل فشل (http داخل https، CORS، لا رد، صيغة) ونسخ تقرير بلا بيانات دخول. `GET /v1/xc?u=` وسيط قوائم فقط (`player_api|get|xmltv|panel_api.php` و`.m3u`، لا فيديو ولا عناوين محلية، `Sec-Fetch-Site` نفس الموقع، 48 MB، رد text/plain أو JSON). CI: `npm ci` قبل اختبارات الـ Worker. `test/xc.test.js`، `test/web.e2e.mjs`.
+
 ## قرارات متفق عليها
 - الواجهة العربية دائماً بأرقام غربية (0-9).
 - الوضع الداكن: النص أثقل بدرجة (لا أقل من regular)، تباين WCAG AAA (≥ 7:1) لكل لوحة ألوان، وكل لون نص من الثيم (لا `LocalContentColor` الافتراضي).
@@ -80,6 +82,8 @@
 - مفاتيح APIs الخارجية للصفحات الثابتة لا توضع في كود العميل أبداً: تمر عبر الـ Worker وتُحفظ كسرّ (مثال `OWM_API_KEY`)، مع cache وقائمة origins مسموحة (`WEATHER_ORIGINS`، الافتراضي `https://moh-f.github.io`).
 - مفتاح GitHub للوحة: Fine-grained، «Public repositories» قراءة فقط، بدون أي صلاحيات (كل المستودعات الأربعة عامة). إذا صار مستودع خاصاً يلزم مفتاح بصلاحيات Contents/Actions/Pull requests قراءة لذلك المستودع.
 
+- نسخة الويب (قرار Moh 12-12): أساسها كود Tizen + طبقة ويب، والفيديو من سيرفر المزوّد إلى المتصفح مباشرة. الـ Worker يمرّر القوائم فقط ولا يمرّر فيديو أبداً (شروط Cloudflare، والمزوّد سيرى عناوين Cloudflare). حدود مقبولة: سيرفر http فقط لا يعمل من صفحة https، وصوت AC3 بلا صوت في Chrome/Firefox. الوسيط يرى بيانات دخول IPTV أثناء المرور (لا يحفظها)، والصفحة تقرأ مباشرة متى سمح السيرفر (https + CORS).
+
 ## مفتوح / معروف
 - تراخيص المرحلة 1: الخادم واللوحة مختبران بـ node + Chromium، Tizen جُرِّب في Chromium (`tizen/test/license-e2e.mjs` مع كود الخادم الحقيقي)، Android بُني على CI فقط. لم يُجرَّب على أجهزة: ثبات Widevine/DUID بعد الفرمتة، Ed25519 بـ tweetnacl على Chromium 47. المفتاح العام (أنشأه `dashboard.yml` عند دمج #61) في `LIC_PUB` (`gradle.properties`) و`PUB` (`tizen/js/license.js`) منذ 1.15.0 / Tizen 1.12.0؛ النظام ما زال مطفأً في اللوحة. تنبيه: مع المفتاح، جهاز لم يصل للخادم أبداً يُمنع من التشغيل بعد 3 أيام حتى لو كان النظام مطفأً. الرقم العام `FA-XXXX-XXXX` (#60) صار من بصمة الترخيص (`Cloud.publicId`، والبديل `deviceId`)، فيتغيّر مرة واحدة لمن ثبّت 1.14.0 / Tizen 1.11.0. المرحلة 2 (الدفع) لم تبدأ.
 - حفظ مكان المشاهدة (1.12.2 / Tizen 1.8.3): Tizen جُرِّب في Chromium (e2e) فقط، Android بُني على CI فقط؛ إعادة الـ seek على AVPlay الحقيقي لم تُجرَّب.
@@ -91,6 +95,7 @@
 - ما لا يمكن على Tizen: التسجيل، PiP، VLC/مشغّل خارجي، خادم ويب LAN، اكتشاف الأجهزة بالشبكة.
 
 - حقول الرموز (1.16.0 / Tizen 1.13.0): الصفحتان مختبرتان في Chromium (e2e)، Tizen جُرِّب في Chromium فقط (لوحة Samsung على Chromium 47 قد تتصرف مختلفاً عند تعديل القيمة أثناء الكتابة)، Android بُني على CI فقط. جهاز بإصدار أقدم لا يقبل رمزاً مؤقتاً فيه 0 أو 1 من جهاز محدَّث (التحديث الصامت يحل ذلك). تحديد التخمين في الـ relay لم يُجرَّب على الخادم المنشور.
+- نسخة الويب، صفحة الفحص `/w/test`: مختبرة بـ node + Chromium مع سيرفر Xtream وهمي محلي (http). لم تُجرَّب على الخادم المنشور ولا مع اشتراك حقيقي: هل يقبل `fetch` في Workers منافذ IPTV غير المعتادة، وهل يحظر المزوّد عناوين Cloudflare لـ `player_api.php`. الخطوة التالية تعتمد على نتيجة Moh من الصفحة (هل عند سيرفره https).
 
 ## العلاقة بالتطبيقات الأخرى
 - الـ Dashboard هنا يخدم كل التطبيقات (Mawaqit-Home, Mawaqit-Alathan, Device-Agent, App-Template client).
