@@ -63,6 +63,7 @@ fun QrTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false,
     title: String = "",
+    textStyle: androidx.compose.ui.text.TextStyle? = null,
 ) {
     var qr by remember { mutableStateOf(false) }
     val change by rememberUpdatedState(onValueChange)
@@ -85,7 +86,7 @@ fun QrTextField(
             value, onValueChange, Modifier.weight(1f).then(if (singleLine) dpad else Modifier),
             label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
             visualTransformation = visualTransformation, keyboardOptions = kb, keyboardActions = actions, singleLine = singleLine,
-            colors = fieldColors(),
+            colors = fieldColors(), textStyle = textStyle ?: androidx.compose.material3.LocalTextStyle.current,
         )
         FocusCard(onClick = { qr = true }, modifier = Modifier.padding(start = 6.dp), shape = RoundedCornerShape(10.dp), zoom = 1.08f, tip = stringResource(R.string.qr_input)) {
             Icon(Icons.Default.QrCode2, stringResource(R.string.qr_input), Modifier.padding(10.dp).size(28.dp), tint = MaterialTheme.colorScheme.primary)
@@ -120,4 +121,26 @@ fun QrInputDialog(label: String, value: String, secret: Boolean = false, multi: 
             }
         }
     }
+}
+
+/**
+ * Code field look (core/CodeMask): the value holds only the code's characters; this adds the dashes and shows the
+ * rest of the shape faintly ("1234-____"), so it is clear how much is missing and the dash is already there.
+ */
+class CodeMaskTransformation(private val f: com.mohdev.faiptv.core.CodeMask.Fmt, private val ghost: Color) : VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val raw = text.text
+        val shown = com.mohdev.faiptv.core.CodeMask.group(f, raw)
+        val out = androidx.compose.ui.text.buildAnnotatedString {
+            append(shown)
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = ghost)); append(com.mohdev.faiptv.core.CodeMask.rest(f, shown)); pop()
+        }
+        val map = object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int) = com.mohdev.faiptv.core.CodeMask.caret(f, offset.coerceIn(0, raw.length))
+            override fun transformedToOriginal(offset: Int) = shown.substring(0, offset.coerceIn(0, shown.length)).count { it != '-' }
+        }
+        return androidx.compose.ui.text.input.TransformedText(out, map)
+    }
+    override fun equals(other: Any?) = other is CodeMaskTransformation && other.f === f && other.ghost == ghost
+    override fun hashCode() = f.hashCode() * 31 + ghost.hashCode()
 }

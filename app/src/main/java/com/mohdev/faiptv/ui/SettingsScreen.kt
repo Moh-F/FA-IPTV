@@ -113,6 +113,7 @@ fun SettingsScreen() {
     val acc = Prefs.active
     var choice by remember { mutableStateOf<Choice<Any>?>(null) }
     var textEdit by remember { mutableStateOf<Triple<String, String, (String) -> Unit>?>(null) }
+    var codeEdit by remember { mutableStateOf<Triple<String, com.mohdev.faiptv.core.CodeMask.Fmt, (String) -> Unit>?>(null) }
     var pinStep by remember { mutableStateOf(0) } // 1 = verify old then create, 2 = create, 3 = verify then remove, 4 = verify then unlock all
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var langDialog by remember { mutableStateOf(false) }
@@ -501,7 +502,7 @@ fun SettingsScreen() {
                 item { Toggle(stringResource(R.string.sync_cloud), s.syncCloud) { v -> set { it.copy(syncCloud = v) }; if (v) { Sync.start(); scope.launch { Sync.syncNow(manual = true) } } } }
                 item {
                     Row_(stringResource(R.string.link_new_device), stringResource(R.string.link_new_device_hint)) {
-                        textEdit = Triple(ctx.getString(R.string.link_new_device_hint), "") { t ->
+                        codeEdit = Triple(ctx.getString(R.string.link_new_device_hint), com.mohdev.faiptv.core.CodeMask.LINK) { t ->
                             scope.launch { Nav.toast = Sync.sendLink(t)?.let { e -> ctx.getString(R.string.link_bad_code) + " ($e)" } ?: ctx.getString(R.string.link_sent) }
                         }
                     }
@@ -509,7 +510,7 @@ fun SettingsScreen() {
                 item {
                     Row_(stringResource(R.string.sync_join), "") {
                         Nav.guarded(Prefs.hasPin()) {
-                            textEdit = Triple(ctx.getString(R.string.sync_join_hint), "") { t ->
+                            codeEdit = Triple(ctx.getString(R.string.sync_join_hint), com.mohdev.faiptv.core.CodeMask.SYNC) { t ->
                                 scope.launch { Nav.toast = Sync.link(t) ?: ctx.getString(R.string.link_done, Prefs.accounts.size, Prefs.profiles.size) }
                             }
                         }
@@ -662,6 +663,7 @@ fun SettingsScreen() {
     }
     numEdit?.let { r -> NumberDialog(r) { numEdit = null } }
     choice?.let { c -> ChoiceDialog(c.title, c.options, c.selected, onDismiss = { choice = null }) { v -> choice = null; c.pick(v) } }
+    codeEdit?.let { (title, mask, save) -> TextInputDialog(title, "", onDismiss = { codeEdit = null }, mask = mask) { v -> save(v) } }
     textEdit?.let { (title, initial, save) ->
         var t by remember { mutableStateOf(initial) }
         AlertDialog(

@@ -338,6 +338,26 @@ test('sync shape, colours, settings, key, encryption', function () {
   ok(wrong, 'wrong pass phrase fails');
 });
 
+// ---------------------------------------------------------------- code fields (CodeMaskTest.kt, dashboard pages)
+test('code mask: characters, length, dashes, shape', function () {
+  var M = FA.CodeMask;
+  eq(M.format(M.link, '12a3 4-56789'), '1234-5678', 'link: digits only, 8, dash');
+  eq(M.format(M.link, '1234'), '1234', 'no dash before the next character');
+  eq(M.format(M.link, '12345'), '1234-5', 'dash appears with the 5th digit');
+  eq(M.rest(M.link, '1234'), '-____', 'the rest of the shape is shown');
+  eq(M.rest(M.link, ''), '____-____', 'empty field shows the whole shape');
+  eq(M.format(M.sync, 'abcd efgh jkmn pqrs tu'), 'ABCD-EFGH-JKMN-PQRS', 'sync: upper case, 16');
+  eq(M.format(M.sync, 'a0b1o'), 'AB', 'sync: 0 / 1 / O never appear in a sync code');
+  eq(M.format(M.voucher, 'ab12-cd34-ef56'), 'AB12-CD34-EF56', 'voucher');
+  eq(M.format(M.voucher, 'iloU'), '110V', 'voucher: I/L → 1, O → 0, U → V like the server');
+  eq(M.format(M.lickey, 'x'.repeat(20)), 'XXXX-XXXX-XXXX-XXXX', 'licence key: 16');
+  eq(M.format(M.pin, '12a34567890'), '12345678', 'pin: digits, no dashes');
+  eq(M.caret(M.link, 4), 4, 'caret after 4 digits stays before the dash');
+  eq(M.caret(M.link, 5), 6, 'caret after 5 digits is behind the dash');
+  ok(M.done(M.link, '1234-5678') && !M.done(M.link, '1234-567'), 'complete or not');
+  eq(M.template(M.voucher), '____-____-____', 'template');
+});
+
 test('cloud: codes, ids, encryption like the Android app and the phone page', function () {
   var K = FA.Cloud, C = require('crypto');
   var code = K.newCode();
@@ -346,8 +366,11 @@ test('cloud: codes, ids, encryption like the Android app and the phone page', fu
   eq(K.normCode(' abcd efgh-jkmn_pqrs '), 'ABCD-EFGH-JKMN-PQRS', 'typed code → one form');
   eq(K.normCode('my own pass phrase'), 'my own pass phrase', 'own pass phrase stays as typed');
   ok(K.isSyncCode('abcdefghjkmnpqrs') && !K.isSyncCode('abcd'), 'is a sync code');
-  eq(K.normLink('k7p4 qx2z'), 'K7P4-QX2Z', 'link code');
+  eq(K.normLink('k7p4 qx2z'), 'K7P4-QX2Z', 'link code of an older version (letters)');
   eq(K.normLink('K7P4-QX2'), '', 'short link code refused');
+  eq(K.normLink(' 0123 4567 '), '0123-4567', 'link code: 8 digits');
+  for (var li0 = 0; li0 < 200; li0++) { var lc = K.newLinkCode(); if (!/^[0-9]{4}-[0-9]{4}$/.test(lc)) { ok(false, 'link code format ' + lc); break; } }
+  ok(true, 'link codes are 8 digits');
   eq(K.deviceLabel('3b9c2d7e'), 'FA-3B9C-2D7E', 'device number (same as Android)');
   eq(K.deviceLabel('3b9c-2d7e-ffff'), 'FA-3B9C-2D7E', 'device number: 8 characters');
   var key = C.pbkdf2Sync('ABCD-EFGH-JKMN-PQRS', 'fa-iptv-sync-v1', 60000, 32, 'sha256');

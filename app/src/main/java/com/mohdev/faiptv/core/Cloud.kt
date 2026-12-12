@@ -15,7 +15,8 @@ import java.security.SecureRandom
  * Cloud sync and phone set-up through the app's own server (Cloudflare Worker, BuildConfig.DASH_URL), the same as
  * the TV app's js/cloud.js. Everything is end-to-end encrypted here; the server only ever stores ciphertext.
  *  - sync code "XXXX-XXXX-XXXX-XXXX" (80 bits): key = SyncCrypto.key, vault id = SHA-256(key | label)
- *  - link code "XXXX-XXXX" (40 bits, 15 minutes, read once): the new device shows it, the old one sends the sync code
+ *  - link code "1234-5678" (8 digits, 15 minutes, read once, guesses throttled by the server): the new device or
+ *    "Add to My devices" shows it, the other side types it (digits are the easiest to type with a remote / phone)
  *  - phone page: QR with a random relay id and a random key in the #fragment (never sent to the server)
  */
 object Cloud {
@@ -42,8 +43,9 @@ object Cloud {
     fun normCode(s: String): String = clean(s).let { if (isCode(it, 16)) group(it) else s.trim() }
     fun isSyncCode(s: String) = isCode(clean(s), 16)
 
-    fun newLinkCode(): String = group(randomCode(8))
-    fun normLink(s: String): String = clean(s).let { if (isCode(it, 8)) group(it) else "" }
+    fun newLinkCode(): String = group(String(CharArray(8) { '0' + rnd.nextInt(10) }))
+    /** 8 digits, or 8 characters of a code shown by an older version (letters). */
+    fun normLink(s: String): String = clean(s).let { if ((it.length == 8 && it.all { c -> c in '0'..'9' }) || isCode(it, 8)) group(it) else "" }
 
     /**
      * Public number of this installation, shaped like a MAC address ("FA-3B9C-2D7E"): shown in the settings, in

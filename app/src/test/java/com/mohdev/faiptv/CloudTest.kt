@@ -23,7 +23,8 @@ class CloudTest {
         // public device number: the same on the TV (Cloud.deviceLabel in tizen/js/cloud.js)
         assertEquals("FA-3B9C-2D7E", Cloud.deviceLabel("3b9c2d7e"))
         assertEquals("FA-3B9C-2D7E", Cloud.deviceLabel("3b9c-2d7e-ffff"))
-        assertTrue(Regex("^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$").matches(Cloud.newLinkCode()))
+        assertEquals("0123-4567", Cloud.normLink(" 0123 4567 "))
+        repeat(200) { val l = Cloud.newLinkCode(); assertTrue(l, Regex("^[0-9]{4}-[0-9]{4}$").matches(l)) }
     }
 
     @Test

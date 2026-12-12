@@ -2,7 +2,9 @@
  * Cloud sync and phone set-up through the app's own server (Cloudflare Worker, FA.DASH_URL), the same as the
  * Android app's core/Cloud.kt. Everything is end-to-end encrypted on the device; the server only stores ciphertext.
  *  - sync code "XXXX-XXXX-XXXX-XXXX" (80 bits): key = PBKDF2 like before, vault id = SHA-256(key | label)
- *  - link code "XXXX-XXXX" (40 bits, 15 minutes, read once): a new device shows it, the old one sends the sync code
+ *  - link code "1234-5678" (8 digits, 15 minutes, read once, guesses throttled by the server): a new device or
+ *    "Add to My devices" shows it, the other side types it (digits are the easiest to type with a remote / phone)
+ *  - CodeMask: one rule per typed code (characters, length, dashes) shared with Android and the web pages
  *  - phone page: QR with a random relay id and a random key in the #fragment (never sent to the server)
  * Copyright (c) Moh-F. All rights reserved.
  */
@@ -28,6 +30,36 @@
     for (var i = 0; i < n; i++) if (ALPHA.indexOf(s.charAt(i)) < 0) return false;
     return true;
   }
+
+  /**
+   * Typed codes: which characters, how many, dashes every 4. The field shows the whole shape at once ("1234-____")
+   * and only takes what fits. Same rules in Android's core/CodeMask.kt and the pages /m and /p of the dashboard.
+   */
+  var CROCK = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  var CodeMask = FA.CodeMask = {
+    link: { chars: '0123456789', len: 8, group: 4, digits: true },   // temporary code (link a device, add to My devices)
+    sync: { chars: ALPHA, len: 16, group: 4 },                         // sync code
+    voucher: { chars: CROCK, len: 12, group: 4, crock: true },        // licence activation code
+    lickey: { chars: CROCK, len: 16, group: 4, crock: true },         // licence key (move to another device)
+    pin: { chars: '0123456789', len: 8, group: 0, digits: true }
+  };
+  /** Only the allowed characters, upper case; in licence codes I/L → 1, O → 0, U → V (Crockford, like the server). */
+  CodeMask.clean = function (m, s) {
+    s = String(s == null ? '' : s).toUpperCase();
+    if (m.crock) s = s.replace(/[IL]/g, '1').replace(/O/g, '0').replace(/U/g, 'V');
+    var o = '';
+    for (var i = 0; i < s.length && o.length < m.len; i++) if (m.chars.indexOf(s.charAt(i)) >= 0) o += s.charAt(i);
+    return o;
+  };
+  CodeMask.group = function (m, raw) { return m.group && raw ? raw.match(new RegExp('.{1,' + m.group + '}', 'g')).join('-') : raw; };
+  CodeMask.format = function (m, s) { return CodeMask.group(m, CodeMask.clean(m, s)); };
+  /** The whole shape, e.g. "____-____". */
+  CodeMask.template = function (m) { return CodeMask.group(m, new Array(m.len + 1).join('_')); };
+  /** The part of the shape still to type after the formatted text: "1234" → "-____". */
+  CodeMask.rest = function (m, formatted) { return CodeMask.template(m).slice(formatted.length); };
+  /** Caret in the formatted text after the first n characters. */
+  CodeMask.caret = function (m, n) { return m.group && n > 0 ? n + Math.floor((n - 1) / m.group) : n; };
+  CodeMask.done = function (m, s) { return CodeMask.clean(m, s).length === m.len; };
 
   var Cloud = {};
   Cloud.ALPHA = ALPHA;
@@ -72,8 +104,14 @@
   Cloud.vaultId = function (pass) { return hex(C().sha256(C().key(pass).concat(C().utf8('|fa-iptv-vault-v1')))); };
 
   // ---------------------------------------------------------------- link a new device
-  Cloud.newLinkCode = function () { return group(randomCode(8)); };
-  Cloud.normLink = function (s) { var c = clean(s); return isCode(c, 8) ? group(c) : ''; };
+  /** 8 random digits (no modulo bias: bytes 250..255 are drawn again). */
+  Cloud.newLinkCode = function () {
+    var s = '';
+    while (s.length < 8) { var r = C().random(16); for (var i = 0; i < r.length && s.length < 8; i++) if ((r[i] & 255) < 250) s += String((r[i] & 255) % 10); }
+    return group(s);
+  };
+  /** 8 digits, or 8 characters of a code shown by an older version (letters). */
+  Cloud.normLink = function (s) { var c = clean(s); return /^[0-9]{8}$/.test(c) || isCode(c, 8) ? group(c) : ''; };
   Cloud.linkIds = function (code) {
     var c = clean(code);
     return { id: hex(C().sha256(C().utf8('fa-link-v1:' + c))), key: C().sha256(C().utf8('fa-link-key-v1:' + c)) };

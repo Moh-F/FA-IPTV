@@ -378,15 +378,31 @@ fun ActionMenu(title: String, actions: List<Pair<String, () -> Unit>>, onDismiss
 }
 
 @Composable
-fun TextInputDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var t by remember { mutableStateOf(initial) }
+fun TextInputDialog(title: String, initial: String, onDismiss: () -> Unit, mask: com.mohdev.faiptv.core.CodeMask.Fmt? = null, onSave: (String) -> Unit) {
+    val M = com.mohdev.faiptv.core.CodeMask
+    var t by remember { mutableStateOf(if (mask != null) M.clean(mask, initial) else initial) }
     val fr = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { QrTextField(t, { t = it }, Modifier.fillMaxWidth().focusRequester(fr), singleLine = true) },
-        confirmButton = { TextButton(onClick = { onSave(t); onDismiss() }) { Text(stringResource(R.string.action_save)) } },
+        text = {
+            if (mask == null) QrTextField(t, { t = it }, Modifier.fillMaxWidth().focusRequester(fr), singleLine = true)
+            else QrTextField(
+                t, { t = M.clean(mask, it) }, Modifier.fillMaxWidth().focusRequester(fr), singleLine = true, title = title,
+                visualTransformation = CodeMaskTransformation(mask, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (mask.digits) KeyboardType.Number else KeyboardType.Ascii,
+                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters,
+                ),
+                // codes read left to right in the Arabic interface too; fixed-width digits so the shape does not jump
+                textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left,
+                    fontFeatureSettings = "tnum", fontSize = 22.sp, letterSpacing = 1.sp,
+                ),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onSave(if (mask != null) M.format(mask, t) else t); onDismiss() }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

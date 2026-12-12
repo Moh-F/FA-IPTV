@@ -445,14 +445,14 @@
         }, null, t('manage_add_hint'))));
         rows.push(local(toggle('syncCloud', t('sync_cloud'), null, function () { if (Sync.cloudOn()) { Sync.start(); Sync.now(true).then(draw); } })));
         rows.push(local(action(t('link_new_device'), function () {
-          UI.prompt({ title: t('link_new_device'), msg: t('link_new_device_hint'), value: '', ltr: true, placeholder: 'XXXX-XXXX', onOk: function (v) {
+          UI.prompt({ title: t('link_new_device'), msg: t('link_new_device_hint'), value: '', ltr: true, mask: FA.CodeMask.link, onOk: function (v) {
             UI.toast('…', 30000);
             Sync.sendLink(v).then(function (err) { if (err) UI.alert(t('link_new_device'), err); else UI.toast(t('link_sent')); });
           } });
         }, null, t('link_new_device_hint'))));
         rows.push(local(action(t('sync_join'), function () {
           UI.guarded(true, function () {
-            UI.prompt({ title: t('sync_join'), msg: t('sync_join_hint'), value: '', ltr: true, placeholder: 'XXXX-XXXX-XXXX-XXXX', onOk: function (v) { S.linkWith(v).then(draw); } });
+            UI.prompt({ title: t('sync_join'), msg: t('sync_join_hint'), value: '', ltr: true, mask: FA.CodeMask.sync, onOk: function (v) { S.linkWith(v).then(draw); } });
           });
         })));
       }
@@ -638,7 +638,7 @@
   /** Enter code / licence key; after() runs when it worked */
   function licAsk(kind, after) {
     UI.prompt({
-      title: t(kind === 'code' ? 'lic_redeem' : 'lic_transfer'), msg: t(kind === 'code' ? 'lic_redeem_hint' : 'lic_transfer_hint'), ltr: true, okLabel: t('action_ok'),
+      title: t(kind === 'code' ? 'lic_redeem' : 'lic_transfer'), msg: t(kind === 'code' ? 'lic_redeem_hint' : 'lic_transfer_hint'), ltr: true, mask: kind === 'code' ? FA.CodeMask.voucher : FA.CodeMask.lickey, okLabel: t('action_ok'),
       onOk: function (v) {
         UI.toast('…', 1500);
         (kind === 'code' ? FA.Lic.redeem(v) : FA.Lic.transfer(v)).then(function () {
