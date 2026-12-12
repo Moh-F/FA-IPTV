@@ -325,10 +325,10 @@ object Sync {
     }
 
     /** Another device upgraded this pass phrase to a sync code: take it over (only from an own pass phrase). */
-    private fun followMoved(pass: String, remote: SyncDoc?): Boolean {
+    private suspend fun followMoved(pass: String, remote: SyncDoc?): Boolean {
         val code = remote?.moved?.let { Cloud.normCode(it) } ?: return false
         if (!Cloud.isSyncCode(code) || Cloud.isSyncCode(pass) || Prefs.s.syncPass != pass) return false
-        apply(SyncMerge.merge(mine(), remote))
+        apply(SyncMerge.merge(mine(), remote!!))
         prevPass = pass
         Prefs.update { it.copy(syncPass = code) }
         AppLog.i("sync", "pass phrase upgraded on another device: following")
