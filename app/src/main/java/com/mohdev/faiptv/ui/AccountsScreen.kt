@@ -211,7 +211,7 @@ fun LinkDeviceDialog(onDismiss: () -> Unit) {
         o.optString("code").takeIf { it.isNotBlank() }?.let { take(it) }
     }
     if (typing) {
-        TextInputDialog(stringResource(R.string.sync_code), "", onDismiss = { typing = false }) { v -> if (v.isNotBlank()) take(v) }
+        TextInputDialog(stringResource(R.string.sync_code), "", onDismiss = { typing = false }, mask = com.mohdev.faiptv.core.CodeMask.SYNC) { v -> if (v.isNotBlank()) take(v) }
         return
     }
     FitDialog(

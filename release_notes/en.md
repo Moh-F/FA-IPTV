@@ -1,3 +1,3 @@
-## FA IPTV 1.15.0
-- App licences are prepared (not switched on yet). Once they are, Settings → Licence shows the 7-day free trial, the licence and the licence key; a licence stays with this device after a reset or reinstall and can be moved to a new device
-- This device's number (FA-XXXX-XXXX) now comes from the device itself and stays the same after a reset; it changes once with this update
+## FA IPTV 1.16.0
+- Smarter code fields: the shape of the code is shown right away (for example 1234-____), the dash is already in place, only allowed characters can be typed (digits only where it is digits), letters become capitals by themselves. For the temporary code, the sync code, the activation code and the licence key
+- The temporary code ("Add this device to My devices" and "Link a new device") is now 8 digits: much easier to type on a phone or with a remote. It still lasts 15 minutes and the server blocks guessing

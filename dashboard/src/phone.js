@@ -13,6 +13,8 @@ main{max-width:460px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;marg
 .tabs{display:flex;gap:6px;margin:0 0 14px}.tabs button{flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-size:15px;font-weight:600}
 .tabs button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mask{position:relative}.mask input,.mask .ghost{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em}.mask .ghost{position:absolute;inset:0;padding:13px;pointer-events:none;white-space:pre;overflow:hidden;direction:ltr;text-align:left}
+.mask .ghost i{font-style:normal;visibility:hidden}.mask .ghost b{font-weight:inherit;color:var(--mut);opacity:.6}
 label{display:block;font-weight:600;margin:10px 0 4px}input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;direction:ltr}
 .go{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--acc);color:var(--accfg);font:inherit;font-weight:700;font-size:18px}
 .go:disabled{opacity:.6}.msg{margin-top:14px;font-weight:600}.err{color:var(--err)}.ok{color:var(--acc);font-size:20px;text-align:center}
@@ -24,7 +26,7 @@ label{display:block;font-weight:600;margin:10px 0 4px}input{width:100%;padding:1
  <div data-for="xtream"><label id="lsrv"></label><input name="server" inputmode="url" placeholder="http://example.com:8080">
   <label id="lusr"></label><input name="user" autocapitalize="off"><label id="lpw"></label><input name="pass" type="password" autocapitalize="off"></div>
  <div data-for="m3u" hidden><label id="lurl"></label><input name="url" inputmode="url" placeholder="http://…/get.php?…"><label id="lepg"></label><input name="epg" inputmode="url" placeholder="http://…/epg.xml.gz"></div>
- <div data-for="sync" hidden><label id="lcode"></label><input name="code" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX"><p id="hcode" style="margin:8px 0 0;font-size:14px"></p></div>
+ <div data-for="sync" hidden><label id="lcode"></label><div class="mask"><input name="code" id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="19" style="text-align:left"><span class="ghost" id="ghost" aria-hidden="true"><i id="gt"></i><b id="gr">____-____-____-____</b></span></div><p id="hcode" style="margin:8px 0 0;font-size:14px"></p></div>
  <div data-for="xtream m3u"><label id="lname"></label><input name="name"></div>
  <button class="go" id="go"></button><div class="msg" id="m"></div><div class="lock" id="lock"></div>
 </form>
@@ -46,6 +48,13 @@ if(!ok){msg(L.bad,1);$("go").disabled=true}
 Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){b.onclick=function(e){e.preventDefault();kind=b.dataset.k;
  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(x){x.classList.toggle("on",x===b)});
  Array.prototype.forEach.call(document.querySelectorAll("[data-for]"),function(d){d.hidden=d.dataset.for.split(" ").indexOf(kind)<0});msg("")}});
+// sync code field: FA.CodeMask.sync of the apps (only its characters, upper case, dashes, the rest of the shape faintly)
+(function(){var A="23456789ABCDEFGHJKLMNPQRSTUVWXYZ",T0="____-____-____-____",i=$("code");
+ i.addEventListener("input",function(){var v=i.value.toUpperCase(),c=i.selectionStart==null?v.length:i.selectionStart,r="",n=0,k,f="";
+  for(k=0;k<v.length&&r.length<16;k++)if(A.indexOf(v.charAt(k))>=0){r+=v.charAt(k);if(k<c)n++}
+  for(k=0;k<r.length;k++)f+=(k&&k%4===0?"-":"")+r.charAt(k);
+  if(f!==i.value){i.value=f;var p=n>0?n+Math.floor((n-1)/4):0;try{i.setSelectionRange(p,p)}catch(e){}}
+  $("gt").textContent=f;$("gr").textContent=T0.slice(f.length)})})();
 $("f").onsubmit=function(e){e.preventDefault();if(!ok)return;var f=e.target,v=function(n){return (f.elements[n].value||"").trim()},o={t:kind,name:v("name")};
  if(kind==="xtream"){o.server=v("server");o.user=v("user");o.pass=f.elements.pass.value;if(!o.server||!o.user){msg(L.fill,1);return}}
  else if(kind==="m3u"){o.url=v("url");o.epg=v("epg");if(!o.url){msg(L.fill,1);return}}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0
+- Smarter code fields: the shape of the code is shown right away (for example 1234-____), the dash is already in place, only the allowed characters can be typed (digits only where it is digits), letters become capitals by themselves. For the temporary code, the sync code, the activation code and the licence key
+- The temporary code ("Add this device to My devices" and "Link a new device") is now 8 digits: much easier to type on a phone or with a remote. It still lasts 15 minutes and the server blocks guessing
+
 ## 1.15.0
 - App licences are ready (not switched on yet): Settings → Licence appears once they are switched on. Every device gets a free 7-day trial, then a yearly licence per device (activation code or later online payment). A licence survives a reset or reinstall of the same device and can be moved to a new device with its licence key
 - This device's number (FA-XXXX-XXXX) now comes from the device itself, so it stays the same after a reset or reinstall; it changes once with this update

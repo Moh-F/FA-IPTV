@@ -471,7 +471,7 @@
     <string name="link_expired">The code has expired. A new one is shown.</string>
     <string name="link_enter_code">Enter the sync code instead</string>
     <string name="link_new_device">Link a new device</string>
-    <string name="link_new_device_hint">Enter the code shown on the new device</string>
+    <string name="link_new_device_hint">Enter the 8-digit code shown on the new device</string>
     <string name="link_sent">✓ Sent. The new device is getting everything now.</string>
     <string name="link_bad_code">This code is not valid or has expired.</string>
     <string name="link_done">✓ Linked: %1$s servers, %2$s profiles</string>

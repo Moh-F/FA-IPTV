@@ -57,7 +57,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("dialog", (d) => d.accept());
 const btn = (p, text) => p.locator("button", { hasText: text }).first();
-const field = (p, label) => p.locator("div:has(> label:text-is('" + label + "')) > input").first();
+const field = (p, label) => p.locator("div:has(> label:text-is('" + label + "')) input").first();
 
 await page.goto(BASE + "/m");
 assert.equal(await page.getAttribute("html", "dir"), "rtl");
@@ -75,7 +75,19 @@ await field(page, "اسم الجهاز أو الشخص").fill("تلفاز أحم
 const TEMP = FA.Cloud.newLinkCode(), tids = FA.Cloud.linkIds(TEMP);
 put = await fetch(BASE + "/v1/relay/" + tids.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ data: FA.Cloud.seal({ t: "manage", code: CODE, dev: "FA-3B9C-2D7E", name: "Samsung TV" }, tids.key) }) });
 assert.equal(put.status, 200);
-await field(page, "الرمز المؤقت من الجهاز أو رمز المزامنة").fill("xxxx-xxxx");
+// code field: digits → the shape of the temporary code with the dash by itself; a letter → the sync code's shape
+const addF = field(page, "الرمز المؤقت من الجهاز أو رمز المزامنة");
+await addF.pressSequentially("1234");
+assert.equal(await addF.inputValue(), "1234");
+assert.equal(await page.locator(".mask .ghost b").first().textContent(), "-____", "the dash is shown before it is typed");
+await addF.pressSequentially("5x6");
+assert.equal(await addF.inputValue(), "1234-5X6", "a letter switches to the sync code shape");
+assert.equal(await page.locator(".mask .ghost b").first().textContent(), "_-____-____");
+await addF.fill("");
+await addF.pressSequentially("12-34 5o678");
+assert.equal(await addF.inputValue(), "1234-5678", "only allowed characters, 8 digits, dash");
+assert.equal(await page.locator(".mask .ghost b").first().textContent(), "");
+await addF.fill("0000-0000");
 await btn(page, "حفظ").click();
 await page.waitForSelector("text=الرمز المؤقت غير صالح أو انتهى");
 await field(page, "الرمز المؤقت من الجهاز أو رمز المزامنة").fill(TEMP.toLowerCase());
