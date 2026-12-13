@@ -216,7 +216,8 @@ fun ProfileEditDialog(p0: Profile, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 val hash = when { removePin -> ""; pin.length >= 4 -> Prefs.hash(pin); else -> p0.pinHash }
-                Prefs.saveProfile(p0.copy(name = name.trim(), color = color, kids = kids, pinHash = hash))
+                val plen = when { removePin -> 0; pin.length >= 4 -> pin.length; else -> p0.pinLen }
+                Prefs.saveProfile(p0.copy(name = name.trim(), color = color, kids = kids, pinHash = hash, pinLen = plen))
                 onDismiss()
             }) { Text(stringResource(R.string.action_save)) }
         },

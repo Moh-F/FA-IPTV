@@ -170,9 +170,10 @@ const locked = openDoc((await vault()).data);
 const st = JSON.parse(locked.settings);
 assert.equal(st.srvLock, true);
 assert.equal(st.pinHash, FA.Store.hash("2468"), "same PIN hash as the apps");
+assert.equal(st.pinLen, 4, "PIN length for the PIN pads");
 assert.equal(st.lang, "ar", "other settings kept");
 assert.ok(locked.settingsAt > deviceDoc.settingsAt, "newer than the device's, so the devices take it");
-assert.deepEqual(FA.Sync.settingsPatch(locked.settings), { pinHash: FA.Store.hash("2468"), srvLock: true });
+assert.deepEqual(FA.Sync.settingsPatch(locked.settings), { pinHash: FA.Store.hash("2468"), pinLen: 4, srvLock: true });
 await page.screenshot({ path: "/tmp/m-protect.png", fullPage: true });
 
 // personal link for this device

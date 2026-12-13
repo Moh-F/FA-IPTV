@@ -262,7 +262,11 @@ fun PinDialog(onDismiss: () -> Unit, onOk: () -> Unit, forceCreate: Boolean = fa
             Column {
                 QrTextField(
                     value = pin,
-                    onValueChange = { v -> pin = v.filter { it.isDigit() }.take(8); error = false },
+                    onValueChange = { v ->
+                        pin = v.filter { it.isDigit() }.take(8); error = false
+                        // known length: checked as soon as the last digit is typed (like the PIN pads)
+                        if (!create && Prefs.s.pinLen >= 4 && pin.length == Prefs.s.pinLen) submit()
+                    },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
