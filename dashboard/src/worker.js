@@ -32,6 +32,8 @@ import { weatherRoute } from "./weather.js";
 import { geoRoute } from "./geo.js";
 import { manageRoute } from "./manage.js";
 import { managePage } from "./manage-page.js";
+import { probePage } from "./web-probe.js";
+import { xcRoute } from "./xc.js";
 import { licRoute, licAdmin } from "./license.js";
 import { payRoute, payClaim, payAdmin } from "./pay.js";
 import { buyPage } from "./buy-page.js";
@@ -426,6 +428,10 @@ async function route(req, env, ctx) {
     // FA IPTV online subscription management: page /m + manager accounts and personal links (see manage.js)
     if (p === "/m" || p === "/m/") return managePage();
     if (p.startsWith("/v1/mgr/") || p.startsWith("/v1/share/")) return manageRoute(req, env, url);
+
+    // FA IPTV in a web browser: test page + list relay (lists only, never video; see xc.js)
+    if (p === "/w/test" || p === "/w/test/") return probePage();
+    if (p === "/v1/xc") return xcRoute(req, url, env);
 
     // Per-device app licences: trial, signed licence, activation codes (see license.js)
     if (p.startsWith("/v1/lic/")) return licRoute(req, env, url);

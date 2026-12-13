@@ -1,7 +1,11 @@
 # Changelog (Samsung Tizen)
 
-## 1.17.1
+## 1.17.2
 - Live TV: the picture in the small preview window was shifted down and to the right (a black band at the top and the left, the bottom and right edge cut off). The TV player now gets the window's place the way Samsung asks for it (always in a 1920×1080 screen, and the player element moved with it), and the log notes the place and screen size once
+
+## 1.17.1
+- "Upgrade to a secure sync code" moves all devices together: other devices still on the old pass phrase take over the same new code by themselves; upgrading on a second device takes the same code. GitHub sync keeps working right after the upgrade
+
 ## 1.17.0
 - PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
 - All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
