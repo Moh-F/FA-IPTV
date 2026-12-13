@@ -120,9 +120,12 @@
     saverWeather: true,
     saverPrayer: true,
     mawaqitUrl: '',
-    // place for the sun theme and the screen saver (999 = from the time zone)
+    // place for the sun theme and the screen saver: chosen city / coordinates (999 = automatic), its name,
+    // and the automatic place from the internet address ({ lat, lon, city, at }, this TV only, never synced)
     sunLat: 999,
     sunLon: 999,
+    sunCity: '',
+    sunIp: null,
     remindMin: 5,
     smartRow: true,
     // subtitles: size (sp like Android), distance from the bottom (%), background, languages, OpenSubtitles
