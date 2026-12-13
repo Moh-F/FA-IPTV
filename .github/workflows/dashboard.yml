@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: '22' }
 
+      - run: npm ci
+
       - name: Tests (no secrets needed)
         run: node --test test/*.test.js
 
@@ -41,9 +43,6 @@ jobs:
           [ -z "$PW" ] && missing="$missing DASHBOARD_PASSWORD"
           if [ -n "$missing" ]; then echo "::warning::Dashboard not deployed - missing secrets:$missing (see README)"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "ok=true" >> "$GITHUB_OUTPUT"
-
-      - if: steps.sec.outputs.ok == 'true'
-        run: npm ci
 
       - if: steps.sec.outputs.ok == 'true'
         name: Database (create once, then reuse)
