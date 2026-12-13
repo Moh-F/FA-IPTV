@@ -61,6 +61,12 @@ code{background:var(--chip);padding:1px 6px;border-radius:6px}
 <div class="card" id="sumCard" hidden><div id="verdict"></div><div id="sumText" class="mut"></div>
   <button class="sec" id="copy">نسخ النتيجة (بدون بيانات الدخول)</button></div>
 
+<div class="card" id="mixHelp" hidden><h2>اسمح لهذه الصفحة ببث http (Chrome و Edge)</h2>
+  <ol><li>اضغط على الأيقونة يسار عنوان الصفحة، ثم «إعدادات الموقع» (Site settings).</li>
+  <li>عند «المحتوى غير الآمن» (Insecure content) اختر «السماح» (Allow).</li>
+  <li>ارجع لهذه الصفحة، حدّثها، وابدأ الفحص من جديد.</li></ol>
+  <p class="mut">هذا الإذن لهذا الموقع فقط، ويسمح له بتحميل بث سيرفرك عبر http.</p></div>
+
 <div class="card" id="resCard" hidden><h2>النتائج</h2><div id="res"></div></div>
 
 <div class="card" id="pickCard" hidden>
@@ -198,7 +204,8 @@ function tryPlay(url, fmt) {
       if (finished) return; finished = true; clearTimeout(timer); clearInterval(tick);
       r.codecs = info.codecs; r.w = V.videoWidth; r.h = V.videoHeight; stop(); done(r);
     };
-    if (PAGE_HTTPS && url.indexOf("http:") === 0) return done({ ok: false, why: "mixed" });
+    // http from an https page: Chrome blocks it unless the user allowed "Insecure content" for this site, so try anyway
+    var mixed = PAGE_HTTPS && url.indexOf("http:") === 0;
     var timer = setTimeout(function () { end({ ok: false, why: "timeout" }); }, 15000);
     var tick = setInterval(function () {
       if (V.currentTime > 0 && !t0) t0 = V.currentTime;
@@ -211,10 +218,11 @@ function tryPlay(url, fmt) {
     V.style.display = "block";
     var fail = function (why, status) {
       if (finished) return;
-      if (why !== "cors" && !(why === "format" && fmt === "file")) return end({ ok: false, why: why, status: status });
+      if (!mixed && why !== "cors" && !(why === "format" && (fmt === "file" || fmt === "native"))) return end({ ok: false, why: why, status: status });
       // status 0 / a media error hides why: can the browser reach the address at all?
       clearTimeout(timer); clearInterval(tick);
-      reach(url).then(function (ok) { end({ ok: false, why: ok ? why : "unreach" }); });
+      // (the server answered the list request, so from an https page "no answer" on http means blocked)
+      reach(url).then(function (ok) { if (!ok && mixed) S.sawMixed = true; end({ ok: false, why: ok ? why : mixed ? "mixed" : "unreach", status: status }); });
     };
     V.onerror = function () { var c = V.error && V.error.code; fail(c === 4 ? "format" : c === 3 ? "decode" : "network"); };
     if (fmt === "hls" && CAN.hlsjs) {
@@ -233,7 +241,7 @@ function tryPlay(url, fmt) {
         else if (/codec|Incompatible/i.test(d.details || "")) fail("format"); else fail("decode");
       });
       h.loadSource(url); h.attachMedia(V);
-    } else if (fmt === "hls" && CAN.nativeHls) {
+    } else if ((fmt === "hls" && CAN.nativeHls) || fmt === "native") {
       V.src = url;
     } else if (fmt === "ts" && CAN.mpegts) {
       var p = cur = mpegts.createPlayer({ type: "mpegts", isLive: true, url: url }, { enableWorker: false, lazyLoad: false, liveBufferLatencyChasing: false });
@@ -279,17 +287,18 @@ function okText(r) {
   var a = { yes: "الصوت يعمل", "none-ac3": "بدون صوت: الصوت AC3 غير مدعوم هنا", none: "لم يُسمع صوت (قد يكون الترميز غير مدعوم)", nostream: "البث بلا صوت أصلاً", unknown: "حالة الصوت غير معروفة في هذا المتصفح" }[r.audio];
   return [r.w ? r.w + "×" + r.h : "", r.codecs, a].filter(Boolean).join(" · ");
 }
-var FMT_NAME = { hls: "HLS ‏(m3u8)", ts: "MPEG-TS ‏(.ts)", file: "ملف" };
+var FMT_NAME = { hls: "HLS ‏(m3u8)", ts: "MPEG-TS ‏(.ts)", native: "HLS بمشغّل المتصفح", file: "ملف" };
 
 // Live channel: every https base with m3u8 and .ts until one base works; returns the working {base, fmt} or null
 async function testLive(id, name) {
   var best = null;
   for (var i = 0; i < S.bases.length && !best; i++) {
-    var b = S.bases[i], fmts = ["hls", "ts"];
+    // the browser's own HLS player needs no CORS from the server (Safari, newer Chrome)
+    var b = S.bases[i], fmts = ["hls", "ts"].concat(CAN.nativeHls && CAN.hlsjs ? ["native"] : []);
     for (var j = 0; j < fmts.length; j++) {
       var key = "p" + (KN++);
       row(key, "run", "قناة «" + name + "» · " + FMT_NAME[fmts[j]] + " · " + portOf(b), "جاري التشغيل…");
-      var url = b + "/live/" + encodeURIComponent(S.user) + "/" + encodeURIComponent(S.pass) + "/" + id + (fmts[j] === "hls" ? ".m3u8" : ".ts");
+      var url = b + "/live/" + encodeURIComponent(S.user) + "/" + encodeURIComponent(S.pass) + "/" + id + (fmts[j] === "ts" ? ".ts" : ".m3u8");
       var r = await tryPlay(url, fmts[j]);
       if (r.ok) { if (!best) best = { base: b, fmt: fmts[j], r: r }; row(key, r.audio === "yes" || r.audio === "unknown" ? "ok" : "warn", "قناة «" + name + "» · " + FMT_NAME[fmts[j]] + " · " + portOf(b) + ": تعمل", okText(r)); }
       else row(key, r.why === "mixed" ? "warn" : "err", "قناة «" + name + "» · " + FMT_NAME[fmts[j]] + " · " + portOf(b) + ": لا تعمل", whyText(r));
@@ -313,7 +322,7 @@ async function testVod(item) {
 async function testM3uEntry(e) {
   var urls = [e.url];
   if (PAGE_HTTPS && e.url.indexOf("http:") === 0) urls.unshift("https:" + e.url.slice(5));
-  var fmt = /\.m3u8(\?|$)/i.test(e.url) ? ["hls"] : /\.(mp4|mkv|webm|avi)(\?|$)/i.test(e.url) ? ["file"] : ["ts", "hls"];
+  var fmt = /\.m3u8(\?|$)/i.test(e.url) ? ["hls"].concat(CAN.nativeHls && CAN.hlsjs ? ["native"] : []) : /\.(mp4|mkv|webm|avi)(\?|$)/i.test(e.url) ? ["file"] : ["ts", "hls"];
   for (var i = 0; i < urls.length; i++) for (var j = 0; j < fmt.length; j++) {
     var key = "p" + (KN++), lbl = "«" + e.name + "» · " + FMT_NAME[fmt[j]] + " · " + portOf(urls[i]);
     row(key, "run", lbl, "جاري التشغيل…");
@@ -335,7 +344,8 @@ function summary(live, vod) {
   else if (live || vod) { v.className = "warn"; v.textContent = live ? "البث المباشر يعمل، الأفلام لا" : "الأفلام تعمل، البث المباشر لا"; }
   else { v.className = "err"; v.textContent = "لم يعمل شيء في هذا المتصفح"; }
   if (live) lines.push("البث المباشر: " + FMT_NAME[live.fmt] + " عبر " + portOf(live.base) + ".");
-  if (!live && !vod && PAGE_HTTPS && httpOnly) lines.push("السبب الأرجح: سيرفرك يبث عبر http فقط، والمتصفح لا يسمح بذلك من صفحة آمنة. اسأل المزوّد إن كان عنده رابط https.");
+  if (!live && !vod && PAGE_HTTPS && httpOnly) lines.push("السبب الأرجح: سيرفرك يبث عبر http فقط، والمتصفح لا يسمح بذلك من صفحة آمنة.");
+  $("mixHelp").hidden = !S.sawMixed;
   if (silent) lines.push("الصوت AC3 غير مدعوم هنا؛ جرّب Safari أو Edge.");
   lines.push("القوائم: " + (S.api === "direct" ? "يقرؤها المتصفح مباشرة" : "عبر خادم FA IPTV") + ".");
   s.textContent = lines.join(" ");
@@ -382,7 +392,7 @@ function lock(b) { busy = b; ["go", "tryCh", "tryVod"].forEach(function (id) { $
 async function run() {
   if (busy) return;
   var bad = parseInput(); if (bad) { alertRow(bad); return; }
-  lock(true); RES = []; S.api = ""; S.info = null; S.noVod = false; $("sumCard").hidden = true; $("pickCard").hidden = true;
+  lock(true); RES = []; S.api = ""; S.sawMixed = false; S.info = null; S.noVod = false; $("sumCard").hidden = true; $("pickCard").hidden = true;
   browserRows();
   var live = null, vod = null;
   try {
@@ -412,7 +422,9 @@ async function run() {
         fill($("cat"), cats, "category_id", "category_name");
         var chs = [], ci = 0;
         while (!chs.length && ci < Math.min(cats.length, 5)) { $("cat").value = cats[ci].category_id; chs = await loadCh(cats[ci].category_id); ci++; }
-        if (chs.length) live = await testLive(chs[0].stream_id, chs[0].name || "قناة");
+        // providers often put fake "channels" with account info or separators first
+        var real = chs.filter(function (c) { return !/account|info|expir|^[\s#=*_.~-]+|[#=*]{3,}/i.test(c.name || ""); })[0] || chs[0];
+        if (real) { $("ch").value = String(real.stream_id); live = await testLive(real.stream_id, real.name || "قناة"); }
       } else row("live", "warn", "لا توجد قنوات مباشرة في الاشتراك");
       var vc = await api("action=get_vod_categories").catch(function () { return []; });
       if (Array.isArray(vc) && vc.length) {

@@ -38,7 +38,7 @@ const xc = http.createServer((req, res) => {
     const out = {
       "": { user_info: { auth: 1, status: "Active", exp_date: "1893456000", max_connections: "2", active_cons: "0" }, server_info: { url: "127.0.0.1", port: String(xc.address().port), https_port: "", server_protocol: "http" } },
       get_live_categories: [{ category_id: "1", category_name: "News" }],
-      get_live_streams: [{ stream_id: 11, name: "Test HLS" }, { stream_id: 12, name: "Test TS" }, { stream_id: 13, name: "No CORS" }],
+      get_live_streams: [{ stream_id: 99, name: "##### Account Information #####" }, { stream_id: 11, name: "Test HLS" }, { stream_id: 12, name: "Test TS" }, { stream_id: 13, name: "No CORS" }],
       get_vod_categories: [{ category_id: "5", category_name: "Films" }],
       get_vod_streams: [{ stream_id: 7, name: "Test movie", container_extension: "webm" }],
     }[a];
@@ -152,6 +152,49 @@ const v = await page.evaluate(async (u) => (await fetch("/v1/xc?u=" + encodeURIC
 assert.equal(v, 400);
 
 assert.deepEqual(errors, []);
-await browser.close(); srv.close(); xc.close();
+await browser.close();
+
+// ---------------------------------------------------------------- https page, http-only provider (the usual case)
+// The page is served over https (self-signed) and the provider is a real host name (iptv.test → 127.0.0.1),
+// because Chrome treats http://127.0.0.1 as trustworthy and would not block it.
+execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=dash.test", "-days", "1", "-keyout", "k.pem", "-out", "c.pem"], { cwd: dir, stdio: "ignore" });
+const https = await import("node:https");
+const tls = https.createServer({ key: fs.readFileSync(path.join(dir, "k.pem")), cert: fs.readFileSync(path.join(dir, "c.pem")) }, (req, res) => srv.emit("request", req, res));
+await new Promise((r) => tls.listen(0, "127.0.0.1", r));
+const realFetch = globalThis.fetch; // the Worker's relay resolves iptv.test like the browser does
+globalThis.fetch = (u, o) => realFetch(typeof u === "string" ? u.replace("//iptv.test:", "//127.0.0.1:") : u, o);
+const XCH = "http://iptv.test:" + xc.address().port;
+async function httpsRun(args) {
+  const b = await chromium.launch({ args: ["--proxy-server=direct://", "--host-resolver-rules=MAP iptv.test 127.0.0.1, MAP dash.test 127.0.0.1", ...args] });
+  const c = await b.newContext({ locale: "ar", ignoreHTTPSErrors: true });
+  c.setDefaultTimeout(120000);
+  await c.route("https://cdn.jsdelivr.net/**", (route) => {
+    const m = route.request().url().match(/npm\/([^@]+)@[^/]+\/(.+)$/);
+    route.fulfill({ status: 200, contentType: "application/javascript", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(require.resolve(m[1] + "/package.json").replace(/package\.json$/, "") + m[2]) });
+  });
+  const pg = await c.newPage();
+  const errs = []; pg.on("pageerror", (e) => errs.push(String(e)));
+  await pg.goto("https://dash.test:" + tls.address().port + "/w/test");
+  await pg.fill("#url", XCH); await pg.fill("#user", USER); await pg.fill("#pass", PASS);
+  await pg.click("#go");
+  await pg.waitForFunction(() => !document.getElementById("go").disabled && !document.getElementById("sumCard").hidden);
+  const out = { rows: await pg.evaluate(() => window.__probe.res().map((r) => r.st + " " + r.t + " | " + r.d)), help: await pg.isVisible("#mixHelp"), verdict: await pg.locator("#verdict").textContent(), errs };
+  await b.close();
+  return out;
+}
+// 1) default Chrome: every http stream is blocked, the page says so and shows how to allow it
+let H = await httpsRun([]);
+console.log(H.rows.join("\n"));
+assert.ok(H.rows.some((r) => r.startsWith("ok الاشتراك: Active")), "lists still come through the relay");
+assert.ok(H.rows.some((r) => /^warn قناة «Test HLS» · HLS ‏\(m3u8\) · http :\d+: لا تعمل \| المتصفح يمنع بث http/.test(r)), "blocked http stream named as such");
+assert.ok(H.rows.some((r) => /^warn فيلم «Test movie» .*http :\d+: لا يعمل \| المتصفح يمنع بث http/.test(r)), "blocked http movie named as such");
+assert.equal(H.help, true, "help card for Insecure content");
+assert.equal(H.verdict, "لم يعمل شيء في هذا المتصفح");
+assert.deepEqual(H.errs, []);
+// 2) "Insecure content: Allow" (chrome://settings/content/insecureContent) cannot be switched on in headless Chromium here
+//    (the old --allow-running-insecure-content flag and a profile preference both still block), so that path is
+//    not covered: the page simply tries http and reports what the browser did.
+globalThis.fetch = realFetch;
+tls.close(); srv.close(); xc.close();
 fs.rmSync(dir, { recursive: true, force: true });
 console.log("web.e2e: ok");
