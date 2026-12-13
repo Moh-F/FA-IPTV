@@ -274,16 +274,33 @@
   };
 
   /** PIN pad: digits from the remote or the on-screen pad. { title, length (min), onOk(pin) → true to close } */
+  /**
+   * PIN pad keys: digits, delete and OK as drawn icons (the TV fonts have no ⌫, it showed as an empty box).
+   * key(d) gets '0'…'9', 'del' or 'ok'. Shared by UI.pin and the app lock (js/applock.js).
+   */
+  UI.pinKeys = function (pad, key) {
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].forEach(function (d) {
+      var b = d === 'del' ? h('div.btn.f.pin-icon', FA.Theme.icon('backspace')) : d === 'ok' ? h('div.btn.f.pin-icon', FA.Theme.icon('check')) : h('div.btn.f', { text: d });
+      if (d === 'del') b.setAttribute('dir', 'ltr');
+      b._ok = function () { key(d); };
+      pad.appendChild(b);
+    });
+  };
+  /** As many boxes as the PIN has digits (len, 0 = not known: at least 4, one more per digit typed). */
+  UI.pinDots = function (dots, typed, len) {
+    U.clear(dots);
+    var n = len >= 4 ? len : Math.max(4, typed);
+    for (var i = 0; i < n; i++) dots.appendChild(h('span' + (i < typed ? '.on' : '')));
+  };
+
+  /** PIN pad: digits from the remote or the on-screen pad. { title, min, len (digits of the PIN to check: that many boxes, checked at the last one), auto, onOk(pin) → false = wrong } */
   UI.pin = function (opts) {
     var pin = '';
-    var max = 8, min = opts.min || 4;
+    var len = opts.len >= 4 ? opts.len : 0;
+    var max = len || 8, min = len || opts.min || 4;
     var dots = h('div.pin-dots');
     var err = h('div.msg', { style: { textAlign: 'center', minHeight: '34px', margin: '0' } });
-    function draw() {
-      U.clear(dots);
-      var n = Math.max(min, pin.length);
-      for (var i = 0; i < n; i++) dots.appendChild(h('span' + (i < pin.length ? '.on' : '')));
-    }
+    function draw() { UI.pinDots(dots, pin.length, len); }
     var pad = h('div.pin-pad');
     var l;
     function submit() {
@@ -292,12 +309,8 @@
       if (r === false) { err.textContent = t('pin_wrong'); pin = ''; draw(); return; }
       UI.closeLayer(l);
     }
-    function add(d) { if (pin.length < max) { pin += d; err.textContent = ''; draw(); if (opts.auto && pin.length === min) submit(); } }
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].forEach(function (d) {
-      var b = h('div.btn.f', { text: d });
-      b._ok = function () { if (d === '⌫') { pin = pin.slice(0, -1); draw(); } else if (d === '✓') submit(); else add(d); };
-      pad.appendChild(b);
-    });
+    function add(d) { if (pin.length < max) { pin += d; err.textContent = ''; draw(); if ((len || opts.auto) && pin.length === min) submit(); } }
+    UI.pinKeys(pad, function (d) { if (d === 'del') { pin = pin.slice(0, -1); draw(); } else if (d === 'ok') submit(); else add(d); });
     draw();
     var content = h('div', dots, err, pad);
     l = UI.dialog({
@@ -314,7 +327,7 @@
   UI.guarded = function (locked, then) {
     if (!locked || FA.Store.unlocked || !FA.Store.hasPin()) { then(); return; }
     UI.pin({
-      auto: false,
+      auto: false, len: FA.Store.s.pinLen,
       onOk: function (p) {
         if (!FA.Store.checkPin(p)) return false;
         FA.Store.unlocked = true;

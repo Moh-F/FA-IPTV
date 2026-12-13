@@ -1,7 +1,12 @@
 # Changelog (Samsung Tizen)
 
-## 1.16.1
+## 1.17.1
 - "Upgrade to a secure sync code" moves all devices together: other devices still on the old pass phrase take over the same new code by themselves; upgrading on a second device takes the same code. GitHub sync keeps working right after the upgrade
+
+## 1.17.0
+- PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
+- All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
+- PIN entry shows as many boxes as your PIN has digits and opens as soon as the last digit is typed (a PIN set before is learnt at the next right entry)
 
 ## 1.16.0
 - Place for sunrise / sunset (Settings → General): automatic from the TV's internet address (city level, found by the app's own server through Cloudflare, nothing is stored), or type a city by name and pick it from the list, or enter coordinates as before. The setting shows the city name. Automatic falls back to the time zone when the internet address gives no place; a chosen city syncs to your other devices
