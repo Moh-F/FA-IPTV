@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.17.2
+- Live TV: the picture in the small preview window was shifted down and to the right (a black band at the top and the left, the bottom and right edge cut off). The TV player now gets the window's place the way Samsung asks for it (always in a 1920×1080 screen, and the player element moved with it), and the log notes the place and screen size once
+
 ## 1.17.1
 - "Upgrade to a secure sync code" moves all devices together: other devices still on the old pass phrase take over the same new code by themselves; upgrading on a second device takes the same code. GitHub sync keeps working right after the upgrade
 

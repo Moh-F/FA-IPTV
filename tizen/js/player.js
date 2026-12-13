@@ -68,11 +68,19 @@
 
   function scale() { return (g.innerWidth || 1920) / 1920; }
 
+  var rectLogged = '';
   function applyRect() {
     var r = P.rect || [0, 0, 1920, 1080];
     var k = scale();
     if (av) {
-      try { av.setDisplayRect(Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)); } catch (e) { FA.Log.w('player', 'rect', e.message); }
+      // Samsung: setDisplayRect always counts in a 1920×1080 screen, whatever the viewport, and the <object> must
+      // cover the same area (its style changed with the rect). The design px of the page are that space already.
+      var x = Math.round(r[0]), y = Math.round(r[1]), w = Math.round(r[2]), hh = Math.round(r[3]);
+      var obj = document.getElementById('av-player');
+      if (obj) U.extend(obj.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px' });
+      try { av.setDisplayRect(x, y, w, hh); } catch (e) { FA.Log.w('player', 'rect', e.message); }
+      var info = [x, y, w, hh].join(',') + ' view ' + g.innerWidth + 'x' + g.innerHeight + ' screen ' + (g.screen ? g.screen.width + 'x' + g.screen.height : '?') + ' dpr ' + (g.devicePixelRatio || 1);
+      if (info !== rectLogged) { rectLogged = info; FA.Log.i('player', 'rect ' + info); }
     } else if (video) {
       U.extend(video.style, { left: r[0] * k + 'px', top: r[1] * k + 'px', width: r[2] * k + 'px', height: r[3] * k + 'px' });
     }
