@@ -1,5 +1,7 @@
 # Changelog (Samsung Tizen)
 
+## 1.17.1
+- Live TV: the picture in the small preview window was shifted down and to the right (a black band at the top and the left, the bottom and right edge cut off). The TV player now gets the window's place the way Samsung asks for it (always in a 1920×1080 screen, and the player element moved with it), and the log notes the place and screen size once
 ## 1.17.0
 - PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
 - All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
