@@ -121,9 +121,7 @@ fun isDark(): Boolean = when (Prefs.s.theme) {
     else -> isSystemInDarkTheme() || UiEnv.isTv
 }
 
-fun sunPlace(): Pair<Double, Double> =
-    if (Prefs.s.sunLat in -90.0..90.0 && Prefs.s.sunLon in -180.0..180.0) Prefs.s.sunLat to Prefs.s.sunLon
-    else com.mohdev.faiptv.core.Sun.guess()
+fun sunPlace(): Pair<Double, Double> = com.mohdev.faiptv.core.SunPlace.place()
 
 @Composable
 fun FaTheme(content: @Composable () -> Unit) {

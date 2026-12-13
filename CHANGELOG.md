@@ -1,7 +1,10 @@
 # Changelog
 
-## 1.19.0
+## 1.20.0
 - PIN entry shows as many boxes as your PIN has digits (4 for a 4-digit PIN, 6 for 6 …) and opens as soon as the last digit is typed. A PIN set before this version is learnt the next time it is entered correctly; the length is synced with the PIN
+
+## 1.19.0
+- Place for sunrise / sunset (Settings → General, with the "by sun" theme): automatic from the internet address (city level, found by the app's own server through Cloudflare, nothing is stored), or type a city by name and pick it from the list, or enter coordinates as before. The setting shows the city name. Automatic falls back to the time zone when the internet address gives no place; it is renewed once a day and stays on each device, a chosen city syncs to all your devices
 
 ## 1.18.0
 - Buy or renew the licence from the app (Settings → Licence, and in the licence window): opens this device's buy page in the browser (TV: QR code for the phone). Card, Apple Pay, Google Pay, crypto or bank transfer, as offered there; activation codes work there too

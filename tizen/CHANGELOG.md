@@ -1,9 +1,12 @@
 # Changelog (Samsung Tizen)
 
-## 1.16.0
+## 1.17.0
 - PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
 - All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
 - PIN entry shows as many boxes as your PIN has digits and opens as soon as the last digit is typed (a PIN set before is learnt at the next right entry)
+
+## 1.16.0
+- Place for sunrise / sunset (Settings → General): automatic from the TV's internet address (city level, found by the app's own server through Cloudflare, nothing is stored), or type a city by name and pick it from the list, or enter coordinates as before. The setting shows the city name. Automatic falls back to the time zone when the internet address gives no place; a chosen city syncs to your other devices
 
 ## 1.15.0
 - Buy or renew the licence: Settings → Licence and the licence window show a QR code for the phone with this TV's buy page
