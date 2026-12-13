@@ -157,7 +157,11 @@
       av.prepareAsync(function () {
         if (token !== openToken) return;
         try {
-          if (req.startAtMs >= 1000) av.seekTo(req.startAtMs, function () {}, function () {});
+          // a point at the very end: just before it, so the last second plays and "next episode" follows
+          var at = req.startAtMs, dd = 0;
+          try { dd = av.getDuration() || 0; } catch (e2) { /* unknown */ }
+          if (dd > 3000 && at > dd - 1500) at = dd - 1500;
+          if (at >= 1000) av.seekTo(at, function () {}, function () {});
           av.play();
           setState('playing');
           P.emit('ready');
@@ -176,7 +180,7 @@
     video.src = req.url;
     var go = function () {
       video.removeEventListener('loadedmetadata', go);
-      if (req.startAtMs >= 1000) { try { video.currentTime = req.startAtMs / 1000; } catch (e) { /* ignore */ } }
+      if (req.startAtMs >= 1000) { var at = req.startAtMs, dd = isFinite(video.duration) ? video.duration * 1000 : 0; if (dd > 3000 && at > dd - 1500) at = dd - 1500; try { video.currentTime = at / 1000; } catch (e) { /* ignore */ } }
       P.emit('ready');
       P.emit('tracks');
     };

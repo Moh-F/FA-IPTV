@@ -274,7 +274,7 @@ object Repo {
     fun playMovie(a: Account, m: Movie, ext: String = "") = PlayRequest(
         url = if (a.type == AccountType.XTREAM) Xtream.movieUrl(a, if (ext.isNotBlank()) m.copy(ext = ext) else m) else m.url,
         title = m.name, kind = Kind.MOVIE, key = "movie:${m.id}", poster = m.poster, userAgent = a.userAgent,
-        startAtMs = Prefs.pd.resume["movie:${m.id}"]?.takeIf { !it.finished }?.posMs ?: 0,
+        startAtMs = Prefs.pd.resume["movie:${m.id}"]?.posMs ?: 0,
     )
 
     fun playEpisode(a: Account, s: Series, e: Episode) = PlayRequest(
@@ -282,7 +282,7 @@ object Repo {
         title = s.name, subtitle = "S%02d E%02d %s".format(java.util.Locale.US, e.season, e.episode, e.title.takeIf { it != s.name } ?: ""),
         kind = Kind.SERIES, key = "ep:${e.id}", poster = s.cover.ifBlank { e.image }, userAgent = a.userAgent,
         seriesId = s.id, episodeId = e.id,
-        startAtMs = Prefs.pd.resume["ep:${e.id}"]?.takeIf { !it.finished }?.posMs ?: 0,
+        startAtMs = Prefs.pd.resume["ep:${e.id}"]?.posMs ?: 0, // always where it was left, also at the very end
     )
 
     // ---- search

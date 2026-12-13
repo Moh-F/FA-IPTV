@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.17.3
+- Films and episodes always continue exactly where you stopped, at any point, even one second before the end (there was a rule that anything watched past 95 % started again from the beginning). A point at the very end plays its last second and then goes on to the next episode
+
 ## 1.17.2
 - Live TV: the picture in the small preview window was shifted down and to the right (a black band at the top and the left, the bottom and right edge cut off). The TV player now gets the window's place the way Samsung asks for it (always in a 1920×1080 screen, and the player element moved with it), and the log notes the place and screen size once
 

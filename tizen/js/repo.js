@@ -242,7 +242,7 @@
   };
   function resumeAt(key) {
     var r = FA.Store.resume(key);
-    return r && !FA.Store.isFinished(r) ? r.posMs : 0;
+    return r ? r.posMs : 0; // always where it was left, also a second before the end (Moh)
   }
   Repo.playMovie = function (a, m, ext) {
     var mm = ext ? U.extend({}, m, { ext: ext }) : m;

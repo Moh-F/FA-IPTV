@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.20.2
+- Films and episodes always continue exactly where you stopped, at any point, even one second before the end (there was a rule that anything watched past 95 % started again from the beginning). A point at the very end plays its last second and then goes on to the next episode
+
 ## 1.20.1
 - "Upgrade to a secure sync code" now moves all devices together: the first device that upgrades leaves a pointer in the old (encrypted) place, and every other device still on the old pass phrase takes over the same new code by itself at its next sync. Upgrading on a second device takes the same code instead of making a different one. GitHub sync (Advanced) keeps working right after the upgrade
 
