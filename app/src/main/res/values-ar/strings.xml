@@ -323,8 +323,14 @@
     <string name="restore_go">استعادة</string>
     <string name="theme_sun">حسب الشمس (فاتح نهاراً، غامق بعد الغروب)</string>
     <string name="sun_place">المكان لحساب الشروق / الغروب</string>
-    <string name="sun_auto">من المنطقة الزمنية</string>
-    <string name="sun_place_hint">خط العرض، خط الطول (مثال 52.52, 13.40) — فارغ = من المنطقة الزمنية</string>
+    <string name="sun_auto">تلقائي</string>
+    <string name="sun_auto_ip">تلقائي (حسب عنوان الإنترنت IP)</string>
+    <string name="sun_city">إدخال المدينة</string>
+    <string name="sun_city_hint">اسم المدينة، مثلاً برلين أو Damascus</string>
+    <string name="sun_city_none">لم يتم العثور على مدينة بهذا الاسم. تأكّد من الكتابة أو جرّب الاسم بلغة أخرى.</string>
+    <string name="sun_coords">الإحداثيات</string>
+    <string name="sun_ip_failed">تعذّر تحديد المكان من عنوان الإنترنت؛ تُستخدم المنطقة الزمنية حالياً.</string>
+    <string name="sun_place_hint">خط العرض، خط الطول (مثال 52.52, 13.40) — فارغ = تلقائي</string>
     <string name="palette_contrast">تباين عالٍ (أسود / أبيض / أصفر)</string>
     <string name="palette_gray">رمادي غرافيت</string>
     <string name="palette_ocean">أزرق المحيط</string>

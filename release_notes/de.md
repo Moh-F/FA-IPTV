@@ -1,4 +1,2 @@
-## FA IPTV 1.18.0
-- Lizenz für dieses Gerät kaufen oder verlängern unter Einstellungen → Lizenz (Fernseher: QR-Code fürs Handy). Karte, Apple Pay, Google Pay, Krypto oder Überweisung
-- Abo verwalten (Verlängerung kündigen, Karte, Rechnungen)
-- Lizenzen sind noch nicht eingeschaltet: die App läuft weiter ohne Einschränkung
+## FA IPTV 1.19.0
+- Ort für Sonnenauf- / -untergang (Einstellungen → Allgemein, mit dem Design „nach Sonne“): automatisch aus der Internetadresse, eine Stadt per Namen suchen und aus der Liste wählen, oder Koordinaten eingeben. Die Einstellung zeigt den Namen der Stadt; eine gewählte Stadt wird auf alle deine Geräte übertragen
