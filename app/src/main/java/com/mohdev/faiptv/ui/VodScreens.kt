@@ -294,7 +294,7 @@ fun MovieDetailScreen(m: Movie, wide: Boolean) {
     val acc = Prefs.active ?: return
     var info by remember(m.id) { mutableStateOf<MovieInfo?>(null) }
     LaunchedEffect(m.id) { info = Repo.movieInfo(acc, m) }
-    val resume = Prefs.pd.resume["movie:${m.id}"]?.takeIf { !it.finished && it.posMs > 30_000 }
+    val resume = Prefs.pd.resume["movie:${m.id}"]?.takeIf { it.posMs >= 1_000 }
     val fav = Prefs.isFav(acc.id, "movie:${m.id}")
     val playFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }

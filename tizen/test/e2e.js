@@ -183,6 +183,7 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
       var all = [];
       Object.keys(si.seasons).sort(function (x, y) { return x - y; }).forEach(function (k) { all = all.concat(si.seasons[k]); });
       window.__eps = all.map(function (e) { return 'ep:' + e.id; });
+      window.__all = all; window.__ser = s;
       FA.Screens.playEpisode(a, s, all, all[1]);
     });
   });
@@ -231,6 +232,17 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(500);
   w = await pl();
   if (!w.r0 || w.r0.posMs < 11000) throw new Error('position not kept on Stop: ' + JSON.stringify(w.r0));
+  // a point a second before the end is kept and continued there (no "finished → from the start"), then the next episode follows
+  await page.evaluate(function () {
+    var a = FA.Store.active();
+    FA.Store.saveResume({ key: window.__eps[2], accountId: a.id, kind: 'SERIES', title: 'x', posMs: 39000, durMs: 40000, seriesId: window.__ser.id, episodeId: window.__all[2].id });
+    FA.Screens.playEpisode(a, window.__ser, window.__all, window.__all[2]);
+  });
+  await page.waitForTimeout(2500);
+  var endW = await page.evaluate(function () { return { key: FA.Player.req && FA.Player.req.key, t: FA.Player.time(), st: FA.Player.state, next: !!document.querySelector('.next-ep'), e2: window.__eps[2], e3: window.__eps[3] }; });
+  if (!(endW.next || endW.st === 'ended' || (endW.key === endW.e2 && endW.t >= 37000) || endW.key === endW.e3)) throw new Error('end point not continued: ' + JSON.stringify(endW));
+  await page.evaluate(function () { FA.UI.key('stop'); });
+  await page.waitForTimeout(400);
   await key('Escape');
   await page.waitForTimeout(300);
 
