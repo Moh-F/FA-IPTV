@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.17.1
+- "Upgrade to a secure sync code" moves all devices together: other devices still on the old pass phrase take over the same new code by themselves; upgrading on a second device takes the same code. GitHub sync keeps working right after the upgrade
+
 ## 1.17.0
 - PIN pad: the delete key showed as an empty box on older TVs; delete and OK are now drawn icons
 - All symbols in the app (☁ ★ ✓ ⟳ ⏰ 🔒 arrows, weather icons …) come from a small built-in font, so none shows as a box on TVs whose fonts lack them
