@@ -323,8 +323,14 @@
     <string name="restore_go">Wiederherstellen</string>
     <string name="theme_sun">Nach Sonne (tagsüber hell, nach Sonnenuntergang dunkel)</string>
     <string name="sun_place">Ort für Sonnenauf-/-untergang</string>
-    <string name="sun_auto">aus Zeitzone</string>
-    <string name="sun_place_hint">Breite, Länge (z. B. 52.52, 13.40) – leer = aus Zeitzone</string>
+    <string name="sun_auto">Automatisch</string>
+    <string name="sun_auto_ip">Automatisch (aus der Internetadresse)</string>
+    <string name="sun_city">Stadt eingeben</string>
+    <string name="sun_city_hint">Name der Stadt, z. B. Berlin oder دمشق</string>
+    <string name="sun_city_none">Keine Stadt mit diesem Namen gefunden. Schreibweise prüfen oder den Namen in einer anderen Sprache versuchen.</string>
+    <string name="sun_coords">Koordinaten</string>
+    <string name="sun_ip_failed">Der Ort konnte nicht aus der Internetadresse bestimmt werden; vorerst wird die Zeitzone verwendet.</string>
+    <string name="sun_place_hint">Breite, Länge (z. B. 52.52, 13.40) – leer = automatisch</string>
     <string name="palette_contrast">Hoher Kontrast (Schwarz / Weiß / Gelb)</string>
     <string name="palette_gray">Graphitgrau</string>
     <string name="palette_ocean">Ozeanblau</string>

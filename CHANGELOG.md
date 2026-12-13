@@ -1,7 +1,10 @@
 # Changelog
 
-## 1.18.1
+## 1.19.1
 - "Upgrade to a secure sync code" now moves all devices together: the first device that upgrades leaves a pointer in the old (encrypted) place, and every other device still on the old pass phrase takes over the same new code by itself at its next sync. Upgrading on a second device takes the same code instead of making a different one. GitHub sync (Advanced) keeps working right after the upgrade
+
+## 1.19.0
+- Place for sunrise / sunset (Settings → General, with the "by sun" theme): automatic from the internet address (city level, found by the app's own server through Cloudflare, nothing is stored), or type a city by name and pick it from the list, or enter coordinates as before. The setting shows the city name. Automatic falls back to the time zone when the internet address gives no place; it is renewed once a day and stays on each device, a chosen city syncs to all your devices
 
 ## 1.18.0
 - Buy or renew the licence from the app (Settings → Licence, and in the licence window): opens this device's buy page in the browser (TV: QR code for the phone). Card, Apple Pay, Google Pay, crypto or bank transfer, as offered there; activation codes work there too

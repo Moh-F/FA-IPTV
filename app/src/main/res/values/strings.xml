@@ -324,8 +324,14 @@
     <string name="restore_go">Restore</string>
     <string name="theme_sun">By sun (light by day, dark after sunset)</string>
     <string name="sun_place">Place for sunrise / sunset</string>
-    <string name="sun_auto">from time zone</string>
-    <string name="sun_place_hint">Latitude, longitude (e.g. 52.52, 13.40) — empty = from time zone</string>
+    <string name="sun_auto">Automatic</string>
+    <string name="sun_auto_ip">Automatic (from the internet address)</string>
+    <string name="sun_city">Enter a city</string>
+    <string name="sun_city_hint">City name, e.g. Berlin or دمشق</string>
+    <string name="sun_city_none">No city found with this name. Check the spelling or try the name in another language.</string>
+    <string name="sun_coords">Coordinates</string>
+    <string name="sun_ip_failed">The place could not be found from the internet address; the time zone is used for now.</string>
+    <string name="sun_place_hint">Latitude, longitude (e.g. 52.52, 13.40) — empty = automatic</string>
     <string name="palette_contrast">High contrast (black / white / yellow)</string>
     <string name="palette_gray">Graphite grey</string>
     <string name="palette_ocean">Ocean blue</string>

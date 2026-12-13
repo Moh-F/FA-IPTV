@@ -252,6 +252,29 @@ test('sun, prayer page, hijri, dates', function () {
   eq(FA.U.clock(new Date(2026, 10, 30, 21, 5, 7).getTime(), false, true), '9:05:07 PM', 'clock 12h secs');
 });
 
+test('sun place: chosen city, else internet address, else time zone', function () {
+  var S = FA.Store.s, keep = [S.sunLat, S.sunLon, S.sunCity, S.sunIp];
+  S.sunLat = 999; S.sunLon = 999; S.sunCity = ''; S.sunIp = null;
+  ok(FA.Sun.auto(), 'auto by default');
+  eq(FA.Sun.placeName(), '', 'no name from the time zone');
+  S.sunIp = { lat: 49.234, lon: 6.997, city: 'Saarbrücken', at: 1 };
+  eq(FA.Sun.place(), [49.234, 6.997], 'from the internet address');
+  eq(FA.Sun.placeName(), 'Saarbrücken', 'its city');
+  S.sunLat = 33.5138; S.sunLon = 36.2765; S.sunCity = 'Damascus';
+  ok(!FA.Sun.auto(), 'chosen place');
+  eq(FA.Sun.place(), [33.5138, 36.2765], 'chosen city wins');
+  eq(FA.Sun.placeName(), 'Damascus', 'chosen name');
+  S.sunCity = '';
+  eq(FA.Sun.placeName(), '', 'coordinates have no name');
+  S.sunLat = 999; S.sunIp = { lat: 999, lon: 6, city: 'x' };
+  eq(FA.Sun.placeName(), '', 'broken cache ignored');
+  eq(FA.Sun.parseSearch('{"results":[{"name":"Damascus","latitude":33.5102,"longitude":36.29128,"country":"Syria","admin1":"Damascus Governorate"},' +
+    '{"name":"Damascus","latitude":39.16,"longitude":-77.2,"country":"United States","admin1":"Maryland"},{"name":"bad","latitude":200,"longitude":1}]}'),
+    [{ name: 'Damascus', where: 'Damascus Governorate, Syria', lat: 33.5102, lon: 36.2913 }, { name: 'Damascus', where: 'Maryland, United States', lat: 39.16, lon: -77.2 }], 'geocoding');
+  eq(FA.Sun.parseSearch('{"generationtime_ms":0.2}'), [], 'nothing found');
+  S.sunLat = keep[0]; S.sunLon = keep[1]; S.sunCity = keep[2]; S.sunIp = keep[3];
+});
+
 test('subtitles: srt / vtt, cue at time, query', function () {
   var srt = '\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>Hello</i>\r\nworld\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,250\r\nمرحبا &amp; أهلاً\r\n';
   var c = FA.Subs.parse(srt);

@@ -162,6 +162,9 @@
       if (wasNight !== null && n !== wasNight) FA.Theme.apply();
       wasNight = n;
     }, 60000);
+    // automatic place for the sun times: from the internet address, once a day (only while no city is chosen)
+    setTimeout(function () { if (FA.Sun.auto()) FA.Sun.refreshIp(false); }, 20000);
+    setInterval(function () { if (FA.Sun.auto()) FA.Sun.refreshIp(false); }, 6 * 3600000);
     // connection: network of the TV watched all the time, short check of internet + server every 5 minutes
     if (FA.NetCheck) FA.NetCheck.start();
     // sync with the phone app (GitHub)
@@ -197,7 +200,7 @@
     document.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('keyup', onKeyUp, true);
     FA.Store.on('settings', function (keys) {
-      if (keys.indexOf('palette') >= 0 || keys.indexOf('theme') >= 0 || keys.indexOf('sunLat') >= 0 || keys.indexOf('textSize') >= 0 || keys.indexOf('fontWeight') >= 0 || keys.indexOf('fontWidth') >= 0 || keys.indexOf('infoOpacity') >= 0 || keys.indexOf('overlayOpacity') >= 0) FA.Theme.apply();
+      if (keys.indexOf('palette') >= 0 || keys.indexOf('theme') >= 0 || keys.indexOf('sunLat') >= 0 || keys.indexOf('sunIp') >= 0 || keys.indexOf('textSize') >= 0 || keys.indexOf('fontWeight') >= 0 || keys.indexOf('fontWidth') >= 0 || keys.indexOf('infoOpacity') >= 0 || keys.indexOf('overlayOpacity') >= 0) FA.Theme.apply();
       if (keys.indexOf('showRibbon') >= 0) FA.UI.ribbon();
     });
     g.addEventListener('beforeunload', function () { FA.Store.flush(); });

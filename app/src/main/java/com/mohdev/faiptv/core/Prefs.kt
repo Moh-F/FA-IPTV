@@ -62,9 +62,15 @@ data class AppSettings(
     val statsId: String = "",
     /** last message from the developer that was shown */
     val seenMessage: String = "",
-    /** place for the sun theme (999 = guess from the time zone) */
+    /** place for the sun theme: chosen city / coordinates (999 = automatic) and the city's name */
     val sunLat: Double = 999.0,
-    val sunLon: Double = 999.0,            // m | l | xl
+    val sunLon: Double = 999.0,
+    val sunCity: String = "",
+    /** automatic place from the internet address (this device only, never synced; 999 = not known yet) */
+    val sunIpLat: Double = 999.0,
+    val sunIpLon: Double = 999.0,
+    val sunIpCity: String = "",
+    val sunIpAt: Long = 0,            // m | l | xl
     val layout: String = "auto",           // auto | tv | phone
     val player: String = "internal",       // internal | external | ask
     val engine: String = "auto",           // auto (Exo, VLC on failure) | exo | vlc
@@ -314,6 +320,7 @@ object Prefs {
             syncLan = d.syncLan, ghRepo = d.ghRepo, ghToken = d.ghToken, lanServer = d.lanServer, layout = d.layout,
             tunneling = d.tunneling, afr = d.afr, afrFallback = d.afrFallback, passthrough = d.passthrough,
             externalPackage = d.externalPackage, statsId = d.statsId, seenMessage = d.seenMessage,
+            sunIpLat = d.sunIpLat, sunIpLon = d.sunIpLon, sunIpCity = d.sunIpCity, sunIpAt = d.sunIpAt,
         )
     }
 
@@ -354,6 +361,7 @@ object Prefs {
             syncLan = s.syncLan, ghRepo = s.ghRepo, ghToken = s.ghToken, lanServer = s.lanServer, layout = s.layout,
             tunneling = s.tunneling, afr = s.afr, afrFallback = s.afrFallback, passthrough = s.passthrough,
             externalPackage = s.externalPackage, statsId = s.statsId, seenMessage = s.seenMessage,
+            sunIpLat = s.sunIpLat, sunIpLon = s.sunIpLon, sunIpCity = s.sunIpCity, sunIpAt = s.sunIpAt,
         )
         write("settings.json", json.encodeToString(AppSettings.serializer(), s))
         synchronized(this) { data = data.copy(settingsAt = at) }

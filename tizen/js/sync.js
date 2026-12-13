@@ -22,7 +22,7 @@
     liveFormat: 's', buffer: 's', autoNext: 'b', nextCountdown: 'i', introSkip: 'b', userAgent: 's', pinHash: 's', autoLockAdult: 'b', srvLock: 'b',
     refreshHours: 'i', epgShiftMin: 'i', infoSeconds: 'i', infoOpacity: 'i', overlayOpacity: 'i', showClock: 'b', clock24: 'b',
     zapDelayMs: 'i', askProfile: 'b', langFilter: 'm', langKeepUnknown: 'b', subWarnDays: 'i', stats: 'b', saverMin: 'i',
-    saverWeather: 'b', saverPrayer: 'b', mawaqitUrl: 's', sunLat: 'd', sunLon: 'd', remindMin: 'i', smartRow: 'b', subSize: 'i',
+    saverWeather: 'b', saverPrayer: 'b', mawaqitUrl: 's', sunLat: 'd', sunLon: 'd', sunCity: 's', remindMin: 'i', smartRow: 'b', subSize: 'i',
     subBottom: 'i', subBg: 'b', subLangs: 's', osApiKey: 's', osUser: 's', osPass: 's', brokenMode: 's', altSource: 'b',
     infoSize: 's', infoTop: 'b', infoTech: 'b', showDate: 'b', clockSeconds: 'b', dateFormat: 's', showSpeeds: 'b', vodMiniBar: 'b',
     refreshBadge: 'b', badgePos: 's', badgeSize: 's', badgeColor: 's', badgeOpacity: 'i'
