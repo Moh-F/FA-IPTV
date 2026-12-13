@@ -1,2 +1,2 @@
-## FA IPTV 1.19.0
-- Place for sunrise / sunset (Settings → General, with the "by sun" theme): automatic from the internet address, or type a city by name and pick it from the list, or enter coordinates. The setting shows the city name; a chosen city syncs to all your devices
+## FA IPTV 1.20.0
+- PIN entry shows as many boxes as your PIN has digits (4 for a 4-digit PIN, 6 for 6 …) and opens as soon as the last digit is typed. A PIN set before this version is learnt the next time it is entered correctly; the length is synced with the PIN

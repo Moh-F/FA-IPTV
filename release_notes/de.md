@@ -1,2 +1,2 @@
-## FA IPTV 1.19.0
-- Ort für Sonnenauf- / -untergang (Einstellungen → Allgemein, mit dem Design „nach Sonne“): automatisch aus der Internetadresse, eine Stadt per Namen suchen und aus der Liste wählen, oder Koordinaten eingeben. Die Einstellung zeigt den Namen der Stadt; eine gewählte Stadt wird auf alle deine Geräte übertragen
+## FA IPTV 1.20.0
+- Die PIN-Eingabe zeigt so viele Felder, wie deine PIN Ziffern hat (4 bei einer 4-stelligen PIN, 6 bei 6 …), und öffnet sofort nach der letzten Ziffer. Eine früher gesetzte PIN wird bei der nächsten richtigen Eingabe gelernt; die Länge wird mit der PIN synchronisiert
