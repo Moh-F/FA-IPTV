@@ -631,4 +631,24 @@
     <string name="app_lock_forgot">Forgot it? Unlock with the device screen lock</string>
     <string name="app_lock_forgot_short">Forgot it?</string>
     <string name="app_lock_forgot_help">The lock cannot be removed from here. Clear the app\'s data (or reinstall it), then link this device again with your sync code: everything synced comes back.</string>
+    <string name="srv_refresh">Refresh all</string>
+    <string name="srv_refresh_hint">Checks every server and reloads the list of the selected one</string>
+    <string name="srv_selected">Selected</string>
+    <string name="srv_online">Available</string>
+    <string name="srv_offline">Not reachable</string>
+    <string name="srv_checking">Checking…</string>
+    <string name="srv_unchecked">Not checked yet</string>
+    <string name="srv_ok">Account active</string>
+    <string name="srv_st_expired">Subscription expired</string>
+    <string name="srv_st_blocked">Account blocked (%1$s)</string>
+    <string name="srv_st_error">Server error (%1$s)</string>
+    <string name="srv_conns">Connections %1$s of %2$s</string>
+    <string name="srv_left_md">%1$s months %2$s days left</string>
+    <string name="srv_left_d">%1$s days left</string>
+    <string name="srv_left_today">Ends today</string>
+    <string name="srv_expired_on">Expired %1$s</string>
+    <string name="srv_trial">Trial</string>
+    <string name="srv_since">Since %1$s</string>
+    <string name="srv_updated">List updated %1$s</string>
+    <string name="srv_not_loaded">List not loaded on this device yet</string>
 </resources>

@@ -49,7 +49,22 @@
       var m = /^(https?:\/\/[^\/?#]+)/i.exec(U.trim(url || ''));
       return m ? m[1] + '/' : '';
     },
-    fmt: function (v) { return v >= 100 ? String(Math.round(v)) : v.toFixed(1); }
+    fmt: function (v) { return v >= 100 ? String(Math.round(v)) : v.toFixed(1); },
+    /** Whole calendar months and days from now until exp (UTC; a month after Jan 31 is Feb 28/29), null when over. */
+    left: function (now, exp) {
+      if (!(exp > now)) return null;
+      function plus(m) {
+        var d = new Date(now), day = d.getUTCDate();
+        d.setUTCDate(1);
+        d.setUTCMonth(d.getUTCMonth() + m);
+        var last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+        d.setUTCDate(Math.min(day, last));
+        return d.getTime();
+      }
+      var m = 0;
+      while (m < 1200 && plus(m + 1) <= exp) m++;
+      return [m, Math.floor((exp - plus(m)) / 86400000)];
+    }
   };
 
   var INTERNET = ['https://www.gstatic.com/generate_204', 'https://cp.cloudflare.com/generate_204'];
@@ -156,7 +171,7 @@
   N.checkServer = function (a, n) {
     var base = a.type === 'XTREAM' ? String(a.server || '').replace(/\/+$/, '') + '/' : M.origin(a.m3uUrl);
     if (!base || base === '/') { N.servers[a.id] = { at: U.now(), level: 'file', login: '' }; N.emit('change'); return Promise.resolve(N.servers[a.id]); }
-    var res = { login: '', apiMs: 0, active: -1, max: 0 };
+    var res = { login: '', apiMs: 0, active: -1, max: 0, status: '', expires: 0, created: 0, trial: false };
     var api = Promise.resolve();
     if (a.type === 'XTREAM') {
       var t0 = now();
@@ -164,6 +179,7 @@
         res.apiMs = Math.round(now() - t0);
         var info = null;
         try { info = FA.Xtream.Parse.login(text); } catch (e) { info = null; }
+        if (info) { res.status = info.status; res.expires = info.expires; res.created = info.created; res.trial = info.trial; }
         if (!info) res.login = 'format';
         else if (!info.auth) res.login = 'auth';
         else if (info.status && info.status.toLowerCase() !== 'active') res.login = 'status:' + info.status;
@@ -174,7 +190,8 @@
       });
     }
     return api.then(function () { return ping(base, n || 5); }).then(function (r) {
-      var s = { at: U.now(), level: M.level(r[1]), stats: r[1], connectMs: r[0], login: res.login, apiMs: res.apiMs, active: res.active, max: res.max };
+      var s = { at: U.now(), level: M.level(r[1]), stats: r[1], connectMs: r[0], login: res.login, apiMs: res.apiMs, active: res.active, max: res.max,
+        status: res.status, expires: res.expires, created: res.created, trial: res.trial };
       N.servers[a.id] = s;
       if (s.level === 'down' || s.login) FA.Log.w('net', 'server ' + a.name + ': ' + s.level + ' ' + s.login);
       N.emit('change');

@@ -5,6 +5,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.ui.graphics.Color
+import com.mohdev.faiptv.core.NetCheck
+import com.mohdev.faiptv.core.NetMath
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -265,48 +270,28 @@ private fun PhoneInputHint() {
 fun AccountsScreen() {
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf<Account?>(null) }
+    LaunchedEffect(Unit) {
+        val now = System.currentTimeMillis()
+        val stale = Prefs.accounts.filter { now - (NetCheck.servers[it.id]?.at ?: 0) > 5 * 60_000L }
+        if (stale.isNotEmpty() && !NetCheck.checking) launch(Dispatchers.IO) { stale.forEach { a -> launch { runCatching { NetCheck.checkServer(a, 3) } } } }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(stringResource(R.string.nav_accounts), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
-        items(Prefs.accounts, key = { it.id }) { a ->
-            val active = Prefs.active?.id == a.id
-            // Plain container: the buttons inside must be reachable with the remote and by touch.
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
+        item {
+            // refresh: every server's state (reachable, account, connections, expiry) and the selected server's list
+            OutlinedButton(
+                onClick = { scope.launch { refreshAll() } },
+                enabled = !NetCheck.checking && !Repo.loading,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (active) { Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(8.dp)) }
-                        Text(a.name, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                        Text(if (a.type == AccountType.XTREAM) "Xtream" else "M3U", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    }
-                    val lines = buildList {
-                        if (a.type == AccountType.XTREAM) {
-                            add(a.server.substringAfter("://"))
-                            if (a.status.isNotBlank()) add(a.status)
-                            add(if (a.expires > 0) stringResource(R.string.acc_expires, fmtDay(a.expires)) else stringResource(R.string.acc_unlimited))
-                            if (a.maxConnections > 0) add(stringResource(R.string.acc_connections, a.maxConnections))
-                        } else add(if (a.m3uUrl.startsWith("file:")) stringResource(R.string.acc_add_file) else a.m3uUrl.substringAfter("://").substringBefore("?").take(60))
-                    }
-                    Text(lines.joinToString("  •  "), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                    if (active) {
-                        Repo.lib?.raw?.let { l ->
-                            Text(
-                                stringResource(R.string.acc_counts, l.live.size, l.movies.size, l.series.size) + "  •  " + fmtDay(l.loadedAt) + " " + fmtTime(l.loadedAt),
-                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!active) OutlinedButton(onClick = { Prefs.update { it.copy(activeAccount = a.id) } }) { Text(stringResource(R.string.acc_use)) }
-                        else OutlinedButton(onClick = { scope.launch { Repo.refresh(a) } }, enabled = !Repo.loading) {
-                            if (Repo.loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.refresh))
-                        }
-                        OutlinedButton(onClick = { Nav.guarded(Prefs.serversLocked) { Nav.push(Route.AccountEdit(a, a.type)) } }) { Text(stringResource(R.string.action_edit)) }
-                        OutlinedButton(onClick = { Nav.guarded(Prefs.serversLocked) { confirmDelete = a } }) { Text(stringResource(R.string.action_delete)) }
-                    }
-                }
+                if (NetCheck.checking || Repo.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.srv_refresh))
             }
+        }
+        items(Prefs.accounts, key = { it.id }) { a ->
+            ServerCard(a, Prefs.active?.id == a.id, scope, onDelete = { confirmDelete = a })
         }
         if (Prefs.serversLocked) item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,6 +311,141 @@ fun AccountsScreen() {
         }
     }
 }
+
+/** Every server's state, then the selected server's list again. */
+private suspend fun refreshAll() {
+    runCatching { NetCheck.checkAll(Prefs.accounts) }
+    Prefs.active?.let { a -> runCatching { Repo.refresh(a) } }
+}
+
+/** Short text for months and days left until [exp] ("" when no expiry). Western digits always. */
+@Composable
+private fun leftText(exp: Long): String {
+    if (exp <= 0) return stringResource(R.string.acc_unlimited)
+    val l = NetMath.left(System.currentTimeMillis(), exp) ?: return stringResource(R.string.srv_expired_on, fmtDay(exp))
+    val left = when {
+        l[0] > 0 -> stringResource(R.string.srv_left_md, l[0].toString(), l[1].toString())
+        l[1] > 0 -> stringResource(R.string.srv_left_d, l[1].toString())
+        else -> stringResource(R.string.srv_left_today)
+    }
+    return stringResource(R.string.acc_expires, fmtDay(exp)) + "  •  " + left
+}
+
+private val cOnline = Color(0xFF22C55E)
+private val cSlow = Color(0xFFF59E0B)
+private val cOffline = Color(0xFFEF4444)
+private val cIdle = Color(0xFF94A3B8)
+
+/**
+ * One server, always with everything known about it: reachable and ping, account state, connections, expiry
+ * (date, months and days left), list sizes and their last update. The selected one: bold, coloured and framed.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ServerCard(a: Account, active: Boolean, scope: kotlinx.coroutines.CoroutineScope, onDelete: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    val sv = NetCheck.servers[a.id]
+    val xtream = a.type == AccountType.XTREAM
+    val muted = cs.onSurfaceVariant
+    // Plain container: the buttons inside must be reachable with the remote and by touch.
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (active) cs.primaryContainer else cs.surfaceContainer)
+            .then(if (active) Modifier.border(3.dp, cs.primary, shape) else Modifier),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (active) { Icon(Icons.Default.CheckCircle, null, tint = cs.primary); Spacer(Modifier.width(8.dp)) }
+                Text(
+                    a.name, fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold, fontSize = if (active) 19.sp else 17.sp,
+                    color = if (active) cs.primary else cs.onSurface, modifier = Modifier.weight(1f),
+                )
+                if (active) Text(
+                    stringResource(R.string.srv_selected), color = cs.onPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(cs.primary).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(if (xtream) "Xtream" else "M3U", color = muted, fontSize = 12.sp)
+            }
+            // address and the kind of connection
+            val addr = when {
+                xtream -> a.server.substringAfter("://").trimEnd('/') + "  •  " + (if (a.server.startsWith("https", true)) "HTTPS" else "HTTP")
+                a.m3uUrl.startsWith("file:") -> stringResource(R.string.acc_add_file)
+                else -> a.m3uUrl.substringAfter("://").substringBefore("?").take(60)
+            }
+            Text(addr, fontSize = 13.sp, color = muted, modifier = Modifier.padding(top = 4.dp))
+
+            // reachable + ping, account state, connections
+            val (dot, state) = when {
+                sv == null -> cIdle to stringResource(if (NetCheck.checking) R.string.srv_checking else R.string.srv_unchecked)
+                sv.level == "file" -> cIdle to stringResource(R.string.net_local_file)
+                sv.level == "down" -> cOffline to stringResource(R.string.srv_offline)
+                else -> (if (sv.level == "ok") cOnline else cSlow) to (stringResource(R.string.srv_online) + (sv.stats?.let { if (it.ok > 0) " · ${it.avgMs} ms" else "" } ?: ""))
+            }
+            val parts = buildList {
+                add(state)
+                if (xtream && sv != null && sv.level != "file") {
+                    when {
+                        sv.login.isEmpty() && sv.apiMs > 0 -> add(stringResource(R.string.srv_ok))
+                        sv.login == "auth" -> add(stringResource(R.string.acc_err_auth))
+                        sv.login.equals("status:Expired", true) -> add(stringResource(R.string.srv_st_expired))
+                        sv.login.startsWith("status:") -> add(stringResource(R.string.srv_st_blocked, sv.login.removePrefix("status:")))
+                        sv.login.isNotEmpty() -> add(stringResource(R.string.srv_st_error, sv.login))
+                    }
+                    val max = if (sv.max > 0) sv.max else a.maxConnections
+                    if (sv.active >= 0 && max > 0) add(stringResource(R.string.srv_conns, sv.active.toString(), max.toString()))
+                    else if (max > 0) add(stringResource(R.string.acc_connections, max))
+                } else if (xtream && a.maxConnections > 0) add(stringResource(R.string.acc_connections, a.maxConnections))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(dot))
+                Spacer(Modifier.width(8.dp))
+                Text(parts.joinToString("  •  "), fontSize = 13.sp, color = cs.onSurface)
+            }
+
+            // expiry: date, months and days left; trial and since when
+            val exp = sv?.expires?.takeIf { it > 0 } ?: a.expires
+            // "no expiry" only when the server said so (a login that worked), not when it never answered
+            if (xtream && (exp > 0 || (sv != null && sv.login.isEmpty() && sv.apiMs > 0))) {
+                val extra = buildList {
+                    if (sv?.trial == true) add(stringResource(R.string.srv_trial))
+                    sv?.created?.takeIf { it > 0 }?.let { add(stringResource(R.string.srv_since, fmtDay(it))) }
+                }
+                val over = exp > 0 && exp <= System.currentTimeMillis()
+                Text(
+                    (listOf(leftText(exp)) + extra).joinToString("  •  "), fontSize = 13.sp,
+                    color = if (over) cOffline else cs.onSurface, fontWeight = if (over) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+
+            // list sizes and their last update (this device)
+            val u = com.mohdev.faiptv.data.Usage.d.accounts[a.id]
+            val lib = Repo.lib?.raw?.takeIf { it.accountId == a.id }
+            val counts = when {
+                lib != null -> stringResource(R.string.acc_counts, fmtCount(lib.live.size), fmtCount(lib.movies.size), fmtCount(lib.series.size)) +
+                    "  •  " + stringResource(R.string.srv_updated, fmtDay(lib.loadedAt) + " " + fmtTime(lib.loadedAt))
+                u != null && u.countedAt > 0 -> stringResource(R.string.acc_counts, fmtCount(u.live), fmtCount(u.movies), fmtCount(u.series)) +
+                    "  •  " + stringResource(R.string.srv_updated, fmtDay(u.countedAt) + " " + fmtTime(u.countedAt))
+                else -> stringResource(R.string.srv_not_loaded)
+            }
+            Text(counts, fontSize = 12.sp, color = muted, modifier = Modifier.padding(top = 4.dp))
+
+            FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!active) OutlinedButton(onClick = { Prefs.update { it.copy(activeAccount = a.id) } }) { Text(stringResource(R.string.acc_use)) }
+                else OutlinedButton(onClick = { scope.launch { runCatching { NetCheck.checkServer(a) }; Repo.refresh(a) } }, enabled = !Repo.loading) {
+                    if (Repo.loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.refresh))
+                }
+                OutlinedButton(onClick = { Nav.guarded(Prefs.serversLocked) { Nav.push(Route.AccountEdit(a, a.type)) } }) { Text(stringResource(R.string.action_edit)) }
+                OutlinedButton(onClick = { Nav.guarded(Prefs.serversLocked) { onDelete() } }) { Text(stringResource(R.string.action_delete)) }
+            }
+        }
+    }
+}
+
+/** 12345 → "12,345" with Western digits. */
+private fun fmtCount(n: Int): String = String.format(java.util.Locale.US, "%,d", n)
 
 @Composable
 fun AccountEditScreen(existing: Account?, type0: AccountType, prefill: Account? = null) {

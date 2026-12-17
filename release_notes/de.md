@@ -1,3 +1,3 @@
-## FA IPTV 1.20.2
-- Filme und Folgen setzen immer genau dort fort, wo du aufgehört hast, auch eine Sekunde vor dem Ende (kein „ab 95 % von vorn“ mehr); am Ende läuft die letzte Sekunde und die nächste Folge folgt
-- „Auf einen sicheren Sync-Code umstellen“ nimmt alle Geräte mit: das erste Gerät hinterlässt am alten Ort einen verschlüsselten Hinweis, und jedes Gerät mit der alten Passphrase übernimmt beim nächsten Sync von selbst denselben neuen Code. Umstellen auf einem zweiten Gerät ergibt denselben Code, keinen anderen
+## FA IPTV 1.21.0
+- Server-Seite: Schaltfläche „Alle aktualisieren“; jeder Server zeigt immer, ob er erreichbar ist (Ping), Kontostatus, Verbindungen, Ablauf mit verbleibenden Monaten und Tagen sowie Sender, Filme und Serien mit letzter Aktualisierung. Der gewählte Server: fett, farbig, mit dickem Rahmen
+- Online-Seite: Ablauf mit Monaten und Tagen, Kontostatus, Aktualisieren-Schaltfläche

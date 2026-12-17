@@ -113,6 +113,11 @@ assert.ok(!row.data.includes("أحمد") && !Buffer.from(row.data, "base64").toS
 await btn(page, "الاشتراكات").click();
 await page.waitForSelector("text=Old server");
 assert.ok(await page.locator("text=الملف الشخصي: Kids").count(), "owner profile shown");
+// expiry with months and days left (same rule as the apps), and the refresh button reads the vault again
+const oldText = await page.locator(".item", { hasText: "Old server" }).textContent();
+assert.match(oldText, /متبقٍ \d+ شهر و\d+ يوم/, "months and days left: " + oldText);
+await btn(page, "تحديث").click();
+await page.waitForSelector("text=✓ حُدّث من الجهاز");
 // edit the Xtream server: new password
 await page.locator(".item", { hasText: "Old server" }).locator("button", { hasText: "تعديل" }).click();
 await field(page, "كلمة المرور").fill("p1-new");
