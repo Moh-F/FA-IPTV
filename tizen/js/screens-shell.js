@@ -219,7 +219,7 @@
   // ---------------------------------------------------------------- home
   S.homePage = function (shell) {
     var el = h('div.home');
-    var group = new FA.F.Group({ el: el, margin: 70 });
+    var group = new FA.F.Group({ el: el, margin: 70, rows: true });
     var zones = new FA.F.Zones([group]);
     var dirty = true;
 

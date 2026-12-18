@@ -473,6 +473,37 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.evaluate(function () { FA.Screens.current.go('home', true); });
   await page.waitForTimeout(800);
   await shot('21-home-ar-light');
+  // side bar in one press: the key towards the side bar at the start of any home row goes straight to the side bar
+  // (it used to step down to the next row first when that row's first card was narrower), on the item of this page
+  async function sideAfterKey(setup) {
+    await page.evaluate(setup);
+    await page.waitForTimeout(150);
+    await key('ArrowRight'); // Arabic UI: the side bar is on the right
+    return page.evaluate(function () { var f = document.querySelector('.side .side-item.focus'); return f ? (f._tab || 'profile') : null; });
+  }
+  var homeRows = await page.evaluate(function () { return document.querySelectorAll('.home .hrow').length; });
+  if (homeRows < 2) throw new Error('home needs 2+ rows for the side bar test, has ' + homeRows);
+  for (var hr = 0; hr < homeRows; hr++) {
+    var sideTab = await sideAfterKey(new Function('FA.Screens.current.go("home", true); var g = FA.Screens.current.page().zones.cur; g.set(document.querySelectorAll(".home .hrow")[' + hr + '].querySelector(".f"));'));
+    if (sideTab !== 'home') throw new Error('home row ' + hr + ': one key towards the side bar gave ' + sideTab);
+  }
+  // search: from the search field and from the first filter button
+  var sideSearch = await sideAfterKey(function () { FA.Screens.current.go('search', true); });
+  if (sideSearch !== 'search') throw new Error('search field: one key towards the side bar gave ' + sideSearch);
+  sideSearch = await sideAfterKey(function () { FA.Screens.current.go('search', true); var z = FA.Screens.current.page().zones; z.cur.set(document.querySelector('.search-tabs .btn')); });
+  if (sideSearch !== 'search') throw new Error('search tabs: one key towards the side bar gave ' + sideSearch);
+  // inside a row the same key still moves card by card
+  var stays = await page.evaluate(function () {
+    FA.Screens.current.go('home', true);
+    var row = [].filter.call(document.querySelectorAll('.home .hrow'), function (r) { return r.querySelectorAll('.f').length > 1; })[0];
+    if (!row) return 'no row with 2 cards';
+    var g = FA.Screens.current.page().zones.cur; g.set(row.querySelectorAll('.f')[1]);
+    FA.UI.key('right');
+    return g.cur === row.querySelectorAll('.f')[0] ? 'ok' : 'moved elsewhere';
+  });
+  if (stays !== 'ok') throw new Error('home row: right from the 2nd card: ' + stays);
+  console.log('side bar in one key: ' + homeRows + ' home rows + search ok');
+  await page.evaluate(function () { FA.Screens.current.go('home', true); });
   // info bar at the bottom, large, with seconds and the long date
   await page.evaluate(function () {
     FA.Store.update({ infoTop: false, infoSize: 'l', clockSeconds: true, dateFormat: 'long', theme: 'dark', palette: 'navy' });

@@ -25,7 +25,7 @@
       b._f = x[0];
       tabs.appendChild(b);
     });
-    var topGroup = new FA.F.Group({ el: topBox });
+    var topGroup = new FA.F.Group({ el: topBox, rows: true });
     var list = new FA.F.List({
       el: resEl, rowH: 100,
       count: function () { return results.length; },
