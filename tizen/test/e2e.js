@@ -287,6 +287,37 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   var marks = await page.evaluate(function () { return { never: document.querySelectorAll('.set-body .sync-ic.never').length, paused: document.querySelectorAll('.set-body .sync-ic.paused').length }; });
   if (!marks.never || marks.paused) throw new Error('device-only marks wrong: ' + JSON.stringify(marks));
 
+  // error log: ▲ ▼ and CH+ / CH- move it (it was a fixed box with the last 60 lines that could not scroll)
+  await page.evaluate(function () { for (var i = 0; i < 250; i++) FA.Log.i('test', 'line ' + i); FA.Screens.current.go('home', true); });
+  await page.waitForTimeout(300);
+  await page.evaluate(function () { FA.Screens.current.go('settings', true); });
+  await page.waitForTimeout(400);
+  for (var ti = 0; ti < 20 && !(await page.evaluate(function () { var c = document.querySelector('.set-topic.focus'); return !!(c && c.textContent.indexOf(FA.t('set_about')) >= 0); })); ti++) await key('ArrowDown');
+  await key('Enter');
+  for (var li = 0; li < 20 && !(await page.evaluate(function () { var c = document.querySelector('.set-row.focus'); return !!(c && c.textContent.indexOf(FA.t('set_log')) >= 0); })); li++) await key('ArrowDown');
+  await key('Enter');
+  await page.waitForTimeout(400);
+  var logTop = function () { return page.evaluate(function () { var b = document.querySelector('.log-box'); return b ? [b.scrollTop, b.scrollHeight - b.clientHeight, b.textContent.split('\n').length] : null; }); };
+  var lg0 = await logTop();
+  if (!lg0 || lg0[1] <= 0 || lg0[0] < lg0[1] - 2 || lg0[2] < 250) throw new Error('error log does not open at the newest line with all lines: ' + JSON.stringify(lg0));
+  await key('ArrowUp', 2);
+  var lg1 = await logTop();
+  if (!(lg1[0] < lg0[0])) throw new Error('up does not scroll the error log: ' + JSON.stringify([lg0, lg1]));
+  await key('PageUp');
+  var lg2 = await logTop();
+  if (!(lg2[0] < lg1[0] - 300)) throw new Error('CH+ does not page the error log: ' + JSON.stringify([lg1, lg2]));
+  await shot('18e-error-log');
+  await key('PageDown', 3);
+  if ((await logTop())[0] < lg0[1] - 2) throw new Error('CH- does not reach the end of the error log');
+  await key('Escape');
+  await page.waitForTimeout(300);
+  // back to the first topic for the next steps
+  await page.evaluate(function () { FA.Screens.current.go('home', true); });
+  await page.waitForTimeout(300);
+  await page.evaluate(function () { FA.Screens.current.go('settings', true); });
+  await page.waitForTimeout(400);
+  await key('ArrowUp', 20, 60);
+
   // place for sunrise / sunset: automatic from the internet address, or a city found by its name
   await page.evaluate(function () { FA.Store.update({ theme: 'sun' }); return FA.Sun.refreshIp(true); });
   var ipPlace = await page.evaluate(function () { return [FA.Sun.auto(), FA.Sun.placeName(), FA.Sun.place()]; });
