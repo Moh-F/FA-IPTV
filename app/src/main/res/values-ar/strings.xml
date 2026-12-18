@@ -630,4 +630,24 @@
     <string name="app_lock_forgot">نسيته؟ افتح بقفل شاشة الجهاز</string>
     <string name="app_lock_forgot_short">نسيته؟</string>
     <string name="app_lock_forgot_help">لا يمكن إزالة القفل من هنا. امسح بيانات التطبيق (أو أعد تثبيته)، ثم اربط هذا الجهاز من جديد برمز المزامنة: كل ما هو متزامن يعود.</string>
+    <string name="srv_refresh">تحديث الكل</string>
+    <string name="srv_refresh_hint">يفحص كل السيرفرات ويعيد تحميل قائمة السيرفر المختار</string>
+    <string name="srv_selected">المختار</string>
+    <string name="srv_online">متاح</string>
+    <string name="srv_offline">لا يستجيب</string>
+    <string name="srv_checking">جاري الفحص…</string>
+    <string name="srv_unchecked">لم يُفحص بعد</string>
+    <string name="srv_ok">الحساب فعّال</string>
+    <string name="srv_st_expired">انتهى الاشتراك</string>
+    <string name="srv_st_blocked">الحساب موقوف (%1$s)</string>
+    <string name="srv_st_error">خطأ من السيرفر (%1$s)</string>
+    <string name="srv_conns">الاتصالات %1$s من %2$s</string>
+    <string name="srv_left_md">باقي %1$s شهر و%2$s يوم</string>
+    <string name="srv_left_d">باقي %1$s يوم</string>
+    <string name="srv_left_today">ينتهي اليوم</string>
+    <string name="srv_expired_on">انتهى في %1$s</string>
+    <string name="srv_trial">تجريبي</string>
+    <string name="srv_since">منذ %1$s</string>
+    <string name="srv_updated">آخر تحديث للقائمة %1$s</string>
+    <string name="srv_not_loaded">القائمة لم تُحمَّل على هذا الجهاز بعد</string>
 </resources>

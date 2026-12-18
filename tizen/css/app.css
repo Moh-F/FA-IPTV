@@ -276,6 +276,16 @@ body.fwd-wide { letter-spacing: .06em; }
 .acc-card { padding: 24px 30px; border-radius: 22px; margin-bottom: 16px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .acc-card .txt { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
 .acc-card .t { font-size: 30px; font-weight: 700; }
+.acc-card.sel .t { font-size: 32px; }
+.acc-h { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 4px; }
+.acc-h .t { -webkit-flex: 1 1 auto; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.acc-h .chip { margin: 0 12px; }
+.acc-ic svg { width: 34px; height: 34px; margin: 0 10px 0 0; vertical-align: middle; fill: currentColor; }
+[dir=rtl] .acc-ic svg { margin: 0 0 0 10px; }
+.acc-l { font-size: 24px; margin-top: 4px; }
+.acc-dot { display: inline-block; width: 16px; height: 16px; border-radius: 8px; margin: 0 10px 0 0; vertical-align: middle; background: #94A3B8; }
+[dir=rtl] .acc-dot { margin: 0 0 0 10px; }
+.acc-dot.on { background: #22C55E; } .acc-dot.slow { background: #F59E0B; } .acc-dot.off { background: #EF4444; }
 .who { text-align: center; padding-top: 220px; }
 .who h1 { font-size: 56px; margin: 0 0 70px; }
 .who-list { display: inline-block; white-space: nowrap; }

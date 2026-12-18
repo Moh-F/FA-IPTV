@@ -92,6 +92,19 @@ object NetMath {
     }
 
     /** 1 decimal below 100, whole numbers above. */
+    /**
+     * Whole calendar months and days from [now] until [exp] (UTC, a month after Jan 31 is Feb 28/29), null when it is over.
+     * Same rule as `NetCheck.M.left` on the TV.
+     */
+    fun left(now: Long, exp: Long): IntArray? {
+        if (exp <= now) return null
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        fun plus(m: Int) = java.util.Calendar.getInstance(utc).apply { timeInMillis = now; add(java.util.Calendar.MONTH, m) }.timeInMillis
+        var m = 0
+        while (m < 1200 && plus(m + 1) <= exp) m++
+        return intArrayOf(m, ((exp - plus(m)) / 86_400_000L).toInt())
+    }
+
     fun fmt(v: Double): String = if (v >= 100) v.roundToInt().toString() else String.format(Locale.US, "%.1f", v)
 }
 
@@ -113,6 +126,11 @@ object NetCheck {
         val apiMs: Long = 0,
         val active: Int = -1,
         val max: Int = 0,
+        /** from the Xtream login (also when it is refused): subscription state as the server says it */
+        val status: String = "",
+        val expires: Long = 0,
+        val created: Long = 0,
+        val trial: Boolean = false,
     )
 
     data class Speed(val running: Boolean = true, val mbps: Double = 0.0, val live: Boolean = false, val error: String = "", val at: Long = 0)
@@ -237,6 +255,7 @@ object NetCheck {
         var apiMs = 0L
         var active = -1
         var max = 0
+        var info0: XtreamParse.LoginInfo? = null
         if (a.type == AccountType.XTREAM) {
             runCatching {
                 val t0 = System.nanoTime()
@@ -249,6 +268,7 @@ object NetCheck {
                             !r.isSuccessful -> login = "http ${r.code}"
                             else -> {
                                 val info = runCatching { XtreamParse.login(r.body!!.string()) }.getOrNull()
+                                info0 = info
                                 when {
                                     info == null -> login = "format"
                                     !info.auth -> login = "auth"
@@ -261,7 +281,11 @@ object NetCheck {
             }
         }
         val (connectMs, st) = ping(base, n, a.userAgent)
-        val s = Server(System.currentTimeMillis(), NetMath.level(st), st, connectMs, login, apiMs, active, max)
+        val i = info0
+        val s = Server(
+            System.currentTimeMillis(), NetMath.level(st), st, connectMs, login, apiMs, active, max,
+            status = i?.status.orEmpty(), expires = i?.expires ?: 0, created = i?.created ?: 0, trial = i?.trial == true,
+        )
         servers[a.id] = s
         if (s.level == "down" || login.isNotEmpty()) AppLog.w("net", "server ${a.name}: ${s.level} ${login.ifEmpty { "" }}")
         s

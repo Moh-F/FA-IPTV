@@ -28,7 +28,7 @@
     var a = acc(l.accountId);
     a.live = l.live.length; a.movies = l.movies.length; a.series = l.series.length;
     a.liveCats = l.liveCats.length; a.movieCats = l.movieCats.length; a.seriesCats = l.seriesCats.length;
-    a.refreshes++; save();
+    a.countedAt = U.now(); a.refreshes++; save();
   };
   Usage.started = function (id, ms) { var a = acc(id); a.starts++; a.startMsSum += ms; save(); };
   Usage.failed = function (id) { acc(id).failures++; save(); };

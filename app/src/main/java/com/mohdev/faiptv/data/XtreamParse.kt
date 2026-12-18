@@ -30,6 +30,8 @@ object XtreamParse {
     data class LoginInfo(
         val auth: Boolean, val status: String, val expires: Long, val maxConnections: Int,
         val activeConnections: Int, val timezone: String, val message: String,
+        /** since when the subscription exists (ms, 0 = unknown) and whether it is a trial */
+        val created: Long = 0, val trial: Boolean = false,
     )
 
     fun login(text: String): LoginInfo {
@@ -44,6 +46,8 @@ object XtreamParse {
             activeConnections = u.i("active_cons"),
             timezone = srv.s("timezone"),
             message = u.s("message"),
+            created = u.l("created_at") * 1000,
+            trial = u.s("is_trial") == "1" || u.s("is_trial").equals("true", true),
         )
     }
 

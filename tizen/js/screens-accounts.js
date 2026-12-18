@@ -284,30 +284,91 @@
       bx._ok = function () { UI.guarded(FA.Store.serversLocked(), function () { UI.push(S.accountEdit(null, 'XTREAM')); }); };
       bm._ok = function () { UI.guarded(FA.Store.serversLocked(), function () { UI.push(S.accountEdit(null, 'M3U')); }); };
       list.appendChild(h('div', { style: { marginBottom: '16px' } }, bx, bm));
+      var NC = FA.NetCheck;
+      var br = h('div.btn.f', FA.Theme.icon('refresh'), ' ' + (NC.checking || FA.Repo.loading ? t('srv_checking') : t('srv_refresh')));
+      br._ok = refreshAll;
+      bx.parentNode.appendChild(br);
       var active = FA.Store.active();
-      FA.Store.accounts().forEach(function (a) {
-        var info = [];
-        info.push(a.type === 'XTREAM' ? 'Xtream Codes' : 'M3U');
-        if (a.type === 'XTREAM') {
-          info.push(a.expires > 0 ? t('acc_expires', U.dateShort(a.expires)) : t('acc_unlimited'));
-          if (a.maxConnections) info.push(t('acc_connections', a.maxConnections));
-          if (a.status) info.push(a.status);
-        }
-        var isAct = active && active.id === a.id;
-        var counts = '';
-        if (isAct && FA.Repo.lib) { var r = FA.Repo.lib.raw; counts = t('acc_counts', r.live.length, r.movies.length, r.series.length); }
-        var days = a.expires > 0 ? Math.floor((a.expires - U.now()) / 86400000) : null;
-        var card = h('div.acc-card.f' + (isAct ? '.sel' : ''),
-          h('div.txt',
-            h('div.t', { text: (isAct ? '● ' : '') + a.name, dir: 'auto' }),
-            h('div.muted', { text: info.join(' · ') }),
-            counts ? h('div.muted.small', { text: counts }) : null),
-          days != null && days <= (FA.Store.s.subWarnDays || 7) ? h('span.chip.warn', { text: t('stats_days_left', Math.max(0, days)) }) : null,
-          isAct && FA.Repo.loading ? h('span.chip.acc', { text: t('update_downloading') }) : null);
-        card._ok = function () { menu(a); };
-        card._long = card._ok;
-        list.appendChild(card);
-      });
+      FA.Store.accounts().forEach(function (a) { list.appendChild(card(a, active && active.id === a.id)); });
+    }
+
+    /** Every server's state (reachable, account, connections, expiry), then the selected server's list again. */
+    function refreshAll() {
+      var NC = FA.NetCheck, act = FA.Store.active();
+      if (NC.checking) return;
+      UI.toast(t('srv_checking'));
+      NC.checkAll().then(function () {
+        if (act) return FA.App.useAccount(act, true).then(null, function (e) { UI.alert(act.name, loginError(e)); });
+      }).then(function () { UI.toast(t('refresh_done')); onLib(); });
+      onLib();
+    }
+
+    /** Months and days left until exp, or why there are none. */
+    function leftText(exp) {
+      if (!(exp > 0)) return t('acc_unlimited');
+      var l = FA.NetCheck.M.left(U.now(), exp);
+      if (!l) return t('srv_expired_on', U.dateShort(exp));
+      var left = l[0] > 0 ? t('srv_left_md', l[0], l[1]) : l[1] > 0 ? t('srv_left_d', l[1]) : t('srv_left_today');
+      return t('acc_expires', U.dateShort(exp)) + '  ·  ' + left;
+    }
+
+    function fmtN(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+    /** One server, always with everything known about it. The selected one: bold, coloured and framed. */
+    function card(a, isAct) {
+      var NC = FA.NetCheck, sv = NC.servers[a.id], xt = a.type === 'XTREAM';
+      // address and kind of connection
+      var addr = xt ? String(a.server || '').replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '') + '  ·  ' + (/^https:/i.test(a.server || '') ? 'HTTPS' : 'HTTP')
+        : String(a.m3uUrl || '').replace(/^[a-z]+:\/\//i, '').split('?')[0].slice(0, 60);
+      // reachable + ping
+      var dot = 'idle', state;
+      if (!sv) state = t(NC.checking ? 'srv_checking' : 'srv_unchecked');
+      else if (sv.level === 'file') state = t('net_local_file');
+      else if (sv.level === 'down') { dot = 'off'; state = t('srv_offline'); }
+      else { dot = sv.level === 'ok' ? 'on' : 'slow'; state = t('srv_online') + (sv.stats && sv.stats.ok > 0 ? ' · ' + sv.stats.avgMs + ' ms' : ''); }
+      var parts = [state];
+      if (xt && sv && sv.level !== 'file') {
+        var lg = sv.login || '';
+        if (!lg && sv.apiMs > 0) parts.push(t('srv_ok'));
+        else if (lg === 'auth') parts.push(t('acc_err_auth'));
+        else if (/^status:expired$/i.test(lg)) parts.push(t('srv_st_expired'));
+        else if (lg.indexOf('status:') === 0) parts.push(t('srv_st_blocked', lg.slice(7)));
+        else if (lg) parts.push(t('srv_st_error', lg));
+        var max = sv.max > 0 ? sv.max : a.maxConnections;
+        if (sv.active >= 0 && max > 0) parts.push(t('srv_conns', sv.active, max));
+        else if (max > 0) parts.push(t('acc_connections', max));
+      } else if (xt && a.maxConnections) parts.push(t('acc_connections', a.maxConnections));
+      // expiry
+      var expLine = null;
+      var exp = sv && sv.expires > 0 ? sv.expires : a.expires;
+      // "no expiry" only when the server said so (a login that worked), not when it never answered
+      if (xt && (exp > 0 || (sv && !sv.login && sv.apiMs > 0))) {
+        var ex = [leftText(exp)];
+        if (sv && sv.trial) ex.push(t('srv_trial'));
+        if (sv && sv.created > 0) ex.push(t('srv_since', U.dateShort(sv.created)));
+        expLine = h('div.acc-l' + (exp > 0 && exp <= U.now() ? '.bad' : ''), { text: ex.join('  ·  ') });
+      }
+      // list sizes and their last update on this device
+      var u = FA.Usage.data().accounts[a.id], lib = FA.Repo.lib && FA.Repo.lib.raw.accountId === a.id ? FA.Repo.lib.raw : null, counts;
+      if (lib) counts = t('acc_counts', fmtN(lib.live.length), fmtN(lib.movies.length), fmtN(lib.series.length)) + '  ·  ' + t('srv_updated', U.dateShort(lib.loadedAt) + ' ' + U.hhmm(lib.loadedAt, true));
+      else if (u && u.countedAt) counts = t('acc_counts', fmtN(u.live), fmtN(u.movies), fmtN(u.series)) + '  ·  ' + t('srv_updated', U.dateShort(u.countedAt) + ' ' + U.hhmm(u.countedAt, true));
+      else counts = t('srv_not_loaded');
+
+      var c = h('div.acc-card.f' + (isAct ? '.sel' : ''),
+        h('div.txt',
+          h('div.acc-h',
+            isAct ? h('span.acc-ic', FA.Theme.icon('check')) : null,
+            h('span.t', { text: a.name, dir: 'auto' }),
+            isAct ? h('span.chip.acc-sel', { text: t('srv_selected') }) : null,
+            h('span.muted.small', { text: xt ? 'Xtream' : 'M3U' })),
+          h('div.muted.small', { text: addr, dir: 'ltr' }),
+          h('div.acc-l', h('span.acc-dot.' + dot), document.createTextNode(parts.join('  ·  '))),
+          expLine,
+          h('div.muted.small', { text: counts })),
+        isAct && FA.Repo.loading ? h('span.chip.acc', { text: t('update_downloading') }) : null);
+      c._ok = function () { menu(a); };
+      c._long = c._ok;
+      return c;
     }
 
     function menu(a) {
@@ -331,10 +392,16 @@
     }
 
     var onLib = function () { if (el.parentNode && el.offsetParent) { draw(); group.refocus(); } };
+    var netT = null;
+    var onNet = function () { clearTimeout(netT); netT = setTimeout(onLib, 300); };
     return {
       el: el, zones: zones,
-      show: function () { draw(); FA.Repo.on('loading', onLib); },
-      hide: function () { FA.Repo.off('loading', onLib); },
+      show: function () {
+        draw(); FA.Repo.on('loading', onLib); FA.NetCheck.on('change', onNet);
+        // servers not checked in the last 5 minutes: check them now (short check)
+        FA.Store.accounts().forEach(function (a) { var x = FA.NetCheck.servers[a.id]; if (!x || U.now() - x.at > 300000) FA.NetCheck.checkServer(a, 3).then(null, function () {}); });
+      },
+      hide: function () { FA.Repo.off('loading', onLib); FA.NetCheck.off('change', onNet); clearTimeout(netT); },
       key: function (k) { return zones.key(k); }
     };
   };
