@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.18.4
+- Side bar (Arabic interface): on the first start it could sit shifted towards the screen edge, the logo cut off, the icons moved and the mark of the current page hidden. The hidden item names were wider than the closed bar, so moving the focus scrolled the bar sideways. Each item now clips its own name, so the bar has nothing to scroll
+
 ## 1.18.3
 - Home and Search: the remote key towards the side bar goes straight to the side bar, on the item of the page you were on. On Home it used to step down a row or two first (when the next row started with a narrower card), on Search from the search field to the filter buttons first. Left and right now stay on the same row
 

@@ -503,6 +503,27 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   });
   if (stays !== 'ok') throw new Error('home row: right from the 2nd card: ' + stays);
   console.log('side bar in one key: ' + homeRows + ' home rows + search ok');
+  // side bar never scrolls sideways: its hidden names were wider than the closed bar, so the focus code scrolled it
+  // (Arabic: logo cut at the screen edge, icons moved towards it, the mark of the page hidden); on the page and on every item
+  function sideOff(when) {
+    return page.evaluate(function (when) {
+      var side = document.querySelector('.side'), bad = [];
+      if (side.scrollLeft !== 0 || side.scrollWidth > side.clientWidth) bad.push(when + ' scroll ' + side.scrollLeft + ' ' + side.scrollWidth + '/' + side.clientWidth);
+      var s = side.getBoundingClientRect(), l = side.querySelector('.side-logo svg').getBoundingClientRect();
+      if (l.right > s.right + 0.5 || l.left < s.left - 0.5) bad.push(when + ' logo ' + Math.round(l.left) + '-' + Math.round(l.right) + ' outside ' + Math.round(s.left) + '-' + Math.round(s.right));
+      return bad.join('; ');
+    }, when);
+  }
+  await page.evaluate(function () { FA.Screens.current.go('home', true); });
+  await page.waitForTimeout(300);
+  var sideScroll = await sideOff('page');
+  await page.evaluate(function () { FA.Screens.current.focusSide(); });
+  for (var si = 0; si < 9; si++) { await page.waitForTimeout(250); sideScroll += await sideOff('item ' + si); await key('ArrowDown'); }
+  await key('ArrowLeft'); // Arabic: back to the page
+  await page.waitForTimeout(300);
+  sideScroll += await sideOff('back');
+  if (sideScroll) throw new Error('side bar moved sideways: ' + sideScroll);
+  console.log('side bar does not scroll sideways ok');
   await page.evaluate(function () { FA.Screens.current.go('home', true); });
   // info bar at the bottom, large, with seconds and the long date
   await page.evaluate(function () {
