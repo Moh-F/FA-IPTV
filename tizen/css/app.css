@@ -80,20 +80,22 @@ body.fwd-wide { letter-spacing: .06em; }
 .splash-ver { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; font-size: 22px; }
 
 /* ---------------------------------------------------------------- shell + side bar */
+/* every row clips its own hidden name: .side must never be wider inside than outside, or the focus code scrolls it
+   sideways (logo cut at the screen edge, icons moved, Tizen 1.18.4) */
 .side { width: 116px; height: 1080px; padding: 34px 14px; position: absolute; left: 0; top: 0; z-index: 5; box-sizing: border-box; transition: width .18s; overflow: hidden; }
 .side.open { width: 360px; box-shadow: 0 0 60px rgba(0,0,0,.55); }
 [dir=rtl] .side { left: auto; right: 0; }
-.side-logo { height: 76px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 0 0 26px 8px; white-space: nowrap; }
+.side-logo { height: 76px; overflow: hidden; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 0 0 26px 8px; white-space: nowrap; }
 .side-logo svg { width: 64px; height: 64px; -webkit-flex: 0 0 auto; flex: 0 0 auto; border-radius: 16px; }
 .side-logo b { font-size: 32px; margin: 0 16px; opacity: 0; transition: opacity .18s; }
 .side.open .side-logo b { opacity: 1; }
-.side-item { height: 76px; border-radius: 20px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 22px; margin-bottom: 8px; white-space: nowrap; position: relative; }
+.side-item { height: 76px; overflow: hidden; border-radius: 20px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 22px; margin-bottom: 8px; white-space: nowrap; position: relative; }
 .side-item svg { width: 40px; height: 40px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
 .side-item span { margin: 0 22px; opacity: 0; transition: opacity .18s; font-size: 28px; }
 .side.open .side-item span { opacity: 1; }
 .side-item.sel:before { content: ''; position: absolute; top: 18px; bottom: 18px; width: 5px; border-radius: 3px; left: 0; }
 [dir=rtl] .side-item.sel:before { left: auto; right: 0; }
-.side-bottom { position: absolute; bottom: 30px; left: 14px; right: 14px; }
+.side-bottom { position: absolute; bottom: 30px; left: 14px; right: 14px; overflow: hidden; }
 .content { position: relative; height: 1080px; margin-left: 116px; }
 [dir=rtl] .content { margin-left: 0; margin-right: 116px; }
 .topbar { position: absolute; top: 30px; right: 48px; z-index: 4; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 26px; direction: ltr; }
