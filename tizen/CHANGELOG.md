@@ -1,5 +1,8 @@
 # Changelog (Samsung Tizen)
 
+## 1.18.2
+- Live TV: the preview picture is finally inside its window. On UHD TVs (e.g. 2017 models) the TV player puts the picture at twice the requested distance from the top-left corner, so it sat lower and further right (black band at the top and left), and with an English or German interface, where the window is on the right, it ran off the screen and showed as noise. The place is now corrected for these TVs, and the log notes it for every new stream
+
 ## 1.18.1
 - Settings → error log: the log can now be moved with the remote. ▲ ▼ scroll a few lines, CH+ / CH- a whole page; it opens at the newest line and shows all kept lines (up to 300, it was only the last 60 in a box that could not move), with the position in % below it
 

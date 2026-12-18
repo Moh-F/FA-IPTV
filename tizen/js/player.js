@@ -69,6 +69,15 @@
   function scale() { return (g.innerWidth || 1920) / 1920; }
 
   var rectLogged = '';
+  var fixF = 0;
+  /** Origin factor for setDisplayRect: 0.5 on UHD panels (they double x/y), else 1. */
+  function originFix() {
+    if (fixF) return fixF;
+    fixF = 1;
+    try { if (g.webapis && g.webapis.productinfo && g.webapis.productinfo.isUdPanelSupported()) fixF = 0.5; } catch (e) { /* older firmware */ }
+    return fixF;
+  }
+  P.originFix = originFix;
   function applyRect() {
     var r = P.rect || [0, 0, 1920, 1080];
     var k = scale();
@@ -78,8 +87,11 @@
       var x = Math.round(r[0]), y = Math.round(r[1]), w = Math.round(r[2]), hh = Math.round(r[3]);
       var obj = document.getElementById('av-player');
       if (obj) U.extend(obj.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px' });
-      try { av.setDisplayRect(x, y, w, hh); } catch (e) { FA.Log.w('player', 'rect', e.message); }
-      var info = [x, y, w, hh].join(',') + ' view ' + g.innerWidth + 'x' + g.innerHeight + ' screen ' + (g.screen ? g.screen.width + 'x' + g.screen.height : '?') + ' dpr ' + (g.devicePixelRatio || 1);
+      // UE50MU6170 (2017 UHD panel, Tizen 3.0) puts the picture at twice the given x/y (size is right): rect
+      // 36,36 showed the video at 72,72, and a preview on the right side ran off the screen and turned to noise.
+      var f = originFix();
+      try { av.setDisplayRect(Math.round(x * f), Math.round(y * f), w, hh); } catch (e) { FA.Log.w('player', 'rect', e.message); }
+      var info = [x, y, w, hh].join(',') + ' origin x' + f + ' view ' + g.innerWidth + 'x' + g.innerHeight + ' screen ' + (g.screen ? g.screen.width + 'x' + g.screen.height : '?') + ' dpr ' + (g.devicePixelRatio || 1);
       if (info !== rectLogged) { rectLogged = info; FA.Log.i('player', 'rect ' + info); }
     } else if (video) {
       U.extend(video.style, { left: r[0] * k + 'px', top: r[1] * k + 'px', width: r[2] * k + 'px', height: r[3] * k + 'px' });
@@ -112,6 +124,7 @@
     if (opts.aspect) P.aspect = opts.aspect;
     if (P.isOpen(req.url)) { P.req = req; applyRect(); return; }
     P.stop(true);
+    rectLogged = ''; // one rect line per opened stream (also after the log was cleared)
     P.req = req;
     // no licence (trial over, expired, blocked): nothing is opened, the player screen explains it (js/license.js)
     if (FA.Lic && !FA.Lic.canPlay()) { setState('error'); P.emit('error', 'LICENSE'); return; }
