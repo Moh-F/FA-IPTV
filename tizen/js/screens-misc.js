@@ -593,11 +593,38 @@
       open();
     }
 
+    /**
+     * Error log: all kept lines (up to 300), opens at the newest one at the bottom.
+     * ▲ ▼ scroll a few lines, CH+ / CH- a page; ◀ ▶ and OK stay on the buttons.
+     * (It showed only the last 60 lines in a box that could not move.)
+     */
     function showLog() {
-      var box = h('div.log-box', { text: FA.Log.lines().slice(-60).join('\n') || '—' });
-      box.style.maxHeight = '640px';
+      var lines = FA.Log.lines();
+      var box = h('div.log-box', { text: lines.join('\n') || '—' });
+      box.style.height = '600px';
       box.style.overflow = 'hidden';
-      UI.dialog({ title: t('set_log'), content: box, width: 1500, buttons: [{ label: t('action_close'), primary: true }, { label: t('action_delete'), ok: function () { FA.Log.clear(); } }] });
+      var pos = h('div.log-pos');
+      var wrap = h('div', box, pos);
+      function step() { return 3 * (parseFloat(g.getComputedStyle(box).lineHeight) || 30); }
+      function show() {
+        var max = box.scrollHeight - box.clientHeight;
+        if (max <= 0) { pos.textContent = t('log_pos_all', lines.length); return; }
+        pos.textContent = t('log_pos', Math.round(100 * box.scrollTop / max), lines.length);
+      }
+      function by(dy) { box.scrollTop = Math.max(0, box.scrollTop + dy); show(); }
+      UI.dialog({
+        title: t('set_log'), content: wrap, width: 1500,
+        buttons: [{ label: t('action_close'), primary: true }, { label: t('action_delete'), ok: function () { FA.Log.clear(); } }],
+        onKey: function (k) {
+          if (k === 'up') { by(-step()); return true; }
+          if (k === 'down') { by(step()); return true; }
+          if (k === 'chup') { by(-(box.clientHeight - step())); return true; }
+          if (k === 'chdown') { by(box.clientHeight - step()); return true; }
+          return false;
+        }
+      });
+      box.scrollTop = box.scrollHeight;
+      show();
     }
 
     var topicGroup = new FA.F.Group({ el: topicsEl, onFocus: function (e) { if (e._topic !== topic) { topic = e._topic; draw(); } } });
