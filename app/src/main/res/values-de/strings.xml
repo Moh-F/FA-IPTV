@@ -630,4 +630,24 @@
     <string name="app_lock_forgot">Vergessen? Mit der Bildschirmsperre des Geräts entsperren</string>
     <string name="app_lock_forgot_short">Vergessen?</string>
     <string name="app_lock_forgot_help">Die Sperre lässt sich hier nicht aufheben. App-Daten löschen (oder neu installieren) und das Gerät mit dem Sync-Code neu verknüpfen: alles Synchronisierte kommt zurück.</string>
+    <string name="srv_refresh">Alle aktualisieren</string>
+    <string name="srv_refresh_hint">Prüft alle Server und lädt die Liste des ausgewählten neu</string>
+    <string name="srv_selected">Ausgewählt</string>
+    <string name="srv_online">Erreichbar</string>
+    <string name="srv_offline">Antwortet nicht</string>
+    <string name="srv_checking">Wird geprüft…</string>
+    <string name="srv_unchecked">Noch nicht geprüft</string>
+    <string name="srv_ok">Konto aktiv</string>
+    <string name="srv_st_expired">Abo abgelaufen</string>
+    <string name="srv_st_blocked">Konto gesperrt (%1$s)</string>
+    <string name="srv_st_error">Serverfehler (%1$s)</string>
+    <string name="srv_conns">Verbindungen %1$s von %2$s</string>
+    <string name="srv_left_md">noch %1$s Monate %2$s Tage</string>
+    <string name="srv_left_d">noch %1$s Tage</string>
+    <string name="srv_left_today">Endet heute</string>
+    <string name="srv_expired_on">Abgelaufen am %1$s</string>
+    <string name="srv_trial">Testzugang</string>
+    <string name="srv_since">Seit %1$s</string>
+    <string name="srv_updated">Liste aktualisiert %1$s</string>
+    <string name="srv_not_loaded">Liste auf diesem Gerät noch nicht geladen</string>
 </resources>

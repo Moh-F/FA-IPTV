@@ -49,4 +49,16 @@ class NetMathTest {
         assertEquals("https://x.org/", NetMath.origin(" https://x.org"))
         assertEquals("", NetMath.origin("file:list.m3u"))
     }
+
+    /** Same vectors as "net check: months and days left" in tizen/test/run.js. */
+    @Test fun left() {
+        val now = 1797163200000L // 2026-12-13 12:00 UTC
+        assertEquals(listOf(2, 23), NetMath.left(now, 1804507200000L)!!.toList()) // 2027-03-08
+        assertEquals(listOf(1, 1), NetMath.left(1801353600000L, 1803859200000L)!!.toList()) // Jan 31 → Mar 1: Feb 28 + 1 day
+        assertEquals(listOf(0, 0), NetMath.left(now, 1797181200000L)!!.toList()) // 5 hours
+        assertEquals(listOf(0, 0), NetMath.left(now, 1797246000000L)!!.toList()) // 23 hours
+        assertEquals(listOf(12, 0), NetMath.left(now, 1828699200000L)!!.toList()) // one year
+        assertEquals(null, NetMath.left(now, now))
+        assertEquals(null, NetMath.left(now, now - 1))
+    }
 }

@@ -60,7 +60,9 @@
         maxConnections: i(u, 'max_connections'),
         activeConnections: i(u, 'active_cons'),
         timezone: s(srv, 'timezone'),
-        message: s(u, 'message')
+        message: s(u, 'message'),
+        created: i(u, 'created_at') * 1000,
+        trial: s(u, 'is_trial') === '1' || s(u, 'is_trial').toLowerCase() === 'true'
       };
     },
     categories: function (text) {

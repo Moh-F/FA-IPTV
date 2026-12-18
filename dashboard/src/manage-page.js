@@ -75,6 +75,7 @@ ar:{title:"FA IPTV · إدارة الاشتراكات",lang:"اللغة",
  detected:"رابط Xtream: أُضيف كحساب Xtream.",del_q:"حذف «{1}» من هذا الجهاز؟",
  chip_new:"جديد",chip_edit:"معدَّل",chip_del:"سيُحذف",undo:"تراجع",
  pending:"تغييرات غير محفوظة: {1}",save_dev:"حفظ على الجهاز",saved:"✓ حُفظ. يأخذه الجهاز خلال 3 دقائق تقريباً، أو فوراً عند فتح التطبيق.",
+ left_md:"متبقٍ {1} شهر و{2} يوم",left_d:"متبقٍ {1} يوم",left_today:"ينتهي اليوم",expired_on:"انتهى في {1}",st_bad:"الحساب غير فعّال: {1}",refresh:"تحديث",refreshed:"✓ حُدّث من الجهاز",
  expires:"ينتهي {1}",conns:"الاتصالات: {1}",unlimited:"بدون انتهاء",
  share_open:"افتح اشتراكات جهازك",share_hint:"اكتب كلمة السر التي أعطاك إياها صاحب الرابط.",share_gone:"هذا الرابط أُلغي أو غير صالح.",bad_pass:"كلمة السر غير صحيحة.",
  enc_note:"🔒 تُشفَّر البيانات في هذه الصفحة قبل الإرسال (AES-256-GCM). الخادم لا يرى اسماً ولا كلمة مرور ولا رابط اشتراك.",
@@ -104,6 +105,7 @@ en:{title:"FA IPTV · Subscription manager",lang:"Language",
  detected:"Xtream link: added as an Xtream account.",del_q:"Delete “{1}” from this device?",
  chip_new:"new",chip_edit:"changed",chip_del:"to delete",undo:"Undo",
  pending:"Unsaved changes: {1}",save_dev:"Save to the device",saved:"✓ Saved. The device takes it within about 3 minutes, or right away when the app opens.",
+ left_md:"{1} months and {2} days left",left_d:"{1} days left",left_today:"Ends today",expired_on:"Expired on {1}",st_bad:"Account not active: {1}",refresh:"Refresh",refreshed:"✓ Updated from the device",
  expires:"Expires {1}",conns:"Connections: {1}",unlimited:"No expiry",
  share_open:"Open your device's subscriptions",share_hint:"Type the password you got with this link.",share_gone:"This link was revoked or is not valid.",bad_pass:"Wrong password.",
  enc_note:"🔒 Encrypted in this page before sending (AES-256-GCM). The server never sees a name, password or playlist link.",
@@ -133,6 +135,7 @@ de:{title:"FA IPTV · Abo-Verwaltung",lang:"Sprache",
  detected:"Xtream-Link: als Xtream-Konto hinzugefügt.",del_q:"„{1}“ von diesem Gerät löschen?",
  chip_new:"neu",chip_edit:"geändert",chip_del:"wird gelöscht",undo:"Rückgängig",
  pending:"Nicht gespeicherte Änderungen: {1}",save_dev:"Auf dem Gerät speichern",saved:"✓ Gespeichert. Das Gerät übernimmt es in etwa 3 Minuten oder sofort beim Öffnen der App.",
+ left_md:"noch {1} Monate und {2} Tage",left_d:"noch {1} Tage",left_today:"Endet heute",expired_on:"Abgelaufen am {1}",st_bad:"Konto nicht aktiv: {1}",refresh:"Aktualisieren",refreshed:"✓ Vom Gerät aktualisiert",
  expires:"Läuft ab {1}",conns:"Verbindungen: {1}",unlimited:"Kein Ablauf",
  share_open:"Abos deines Geräts öffnen",share_hint:"Gib das Passwort ein, das du mit diesem Link bekommen hast.",share_gone:"Dieser Link wurde widerrufen oder ist ungültig.",bad_pass:"Falsches Passwort.",
  enc_note:"🔒 Wird in dieser Seite vor dem Senden verschlüsselt (AES-256-GCM). Der Server sieht nie einen Namen, ein Passwort oder einen Playlist-Link.",
@@ -361,9 +364,12 @@ function saveDevice(tries){var d=st.dev,now=Date.now(),next=applySettings(apply(
  return sealJson(next,d.key).then(function(data){return vput(d.vid,d.rev,data)}).then(function(r){d.doc=next;d.rev=r.rev;d.at=r.at;d.ops={};d.set=null},function(e){
   // another device wrote in between: take its state and put our changes on top again
   if(e.status===409&&e.body&&e.body.data&&(tries||0)<3)return openJson(e.body.data,d.key).then(function(cur){d.doc=cur;d.rev=e.body.rev;return saveDevice((tries||0)+1)});throw e})}
+/** Reads the device's vault again (servers, expiry and state as the device last saw them); changes not saved yet stay. */
+function refreshBtn(m){var b=h("button",{cls:"sec",text:"⟳ "+t("refresh"),onclick:function(){var d=st.dev;busy(b,true);say(m,t("working"));
+ vget(d.vid).then(function(v){if(!v)throw new Error("novault");return openJson(v.data,d.key).then(function(doc){d.doc=doc;d.rev=v.rev;d.at=v.at;render();var x=app.querySelector(".bar .msg");if(x)say(x,t("refreshed"),"ok")})}).then(null,function(){busy(b,false);say(m,t("net"),"err")})}});return b}
 function viewDev(){var d=st.dev,w=h("div"),m=msgEl(),n=pendingCount(d);
  var title=d.entry&&d.entry.name?d.entry.name:t("device");
- w.appendChild(h("div",{cls:"row"},d.from!=="share"?h("button",{cls:"sec",text:(lang==="ar"?"→ ":"← ")+t("back"),onclick:function(){if(pendingCount(d)&&!confirm(t("leave_q")))return;st.dev=null;st.view=d.from==="mgr"?"mgr":"start";render()}}):null,h("h2",{cls:"grow",text:title+" · "+t("servers")})));
+ w.appendChild(h("div",{cls:"row"},d.from!=="share"?h("button",{cls:"sec",text:(lang==="ar"?"→ ":"← ")+t("back"),onclick:function(){if(pendingCount(d)&&!confirm(t("leave_q")))return;st.dev=null;st.view=d.from==="mgr"?"mgr":"start";render()}}):null,h("h2",{cls:"grow",text:title+" · "+t("servers")}),refreshBtn(m)));
  if(d.at)w.appendChild(h("p",{text:t("last_change",ago(d.at))}));
  var list=h("div",{cls:"card"}),rows=view(d);
  if(!rows.length)list.appendChild(h("p",{text:t("no_servers"),style:"margin:0"}));
@@ -394,14 +400,24 @@ function protectCard(d){var c=h("details",{cls:"card",style:"margin-top:14px"}),
  c.appendChild(m);if(d.set)c.open=true;return c}
 function accRow(r){var a=r.a,d=st.dev,row=h("div",{cls:"item"});
  var sub=a.type==="M3U"?(String(a.m3uUrl||"").indexOf("file:")===0?a.m3uUrl:shortUrl(a.m3uUrl)):(a.server||"")+(a.username?" · "+a.username:"");
- var extra=[];if(a.type!=="M3U"&&a.expires)extra.push(t("expires",fmtDate(a.expires)));if(a.maxConnections)extra.push(t("conns",a.maxConnections));
+ var extra=[],bad=false;if(a.type!=="M3U"){var ex=expText(a.expires,a.status);if(ex){extra.push(ex.text);bad=ex.bad}}
+ if(a.status&&!/^active$/i.test(a.status)){extra.push(t("st_bad",a.status));bad=true}
+ if(a.maxConnections)extra.push(t("conns",a.maxConnections));
  var chip=r.state==="new"?h("span",{cls:"chip new",text:t("chip_new")}):r.state==="edit"?h("span",{cls:"chip new",text:t("chip_edit")}):r.state==="del"?h("span",{cls:"chip gone",text:t("chip_del")}):null;
- row.appendChild(h("div",{cls:"grow"},h("div",{cls:"t"},h("span",{cls:"chip",text:a.type==="M3U"?"M3U":"Xtream"}),chip,a.name||sub),h("div",{cls:"s code",text:sub}),extra.length?h("div",{cls:"s",text:extra.join(" · ")}):null,ownerName(a.owner)?h("div",{cls:"s",text:t("owner")+": "+ownerName(a.owner)}):null));
+ row.appendChild(h("div",{cls:"grow"},h("div",{cls:"t"},h("span",{cls:"chip",text:a.type==="M3U"?"M3U":"Xtream"}),chip,a.name||sub),h("div",{cls:"s code",text:sub}),extra.length?h("div",{cls:"s"+(bad?" err":""),text:extra.join(" · ")}):null,ownerName(a.owner)?h("div",{cls:"s",text:t("owner")+": "+ownerName(a.owner)}):null));
  var b=h("div",{cls:"row"});
  if(r.state){b.appendChild(h("button",{cls:"sec",text:t("undo"),onclick:function(){delete d.ops[a.id];if(d.edit===a.id)d.edit=null;render()}}))}
  if(r.state!=="del"){b.appendChild(h("button",{cls:"sec",text:t("edit"),onclick:function(){d.edit=d.edit===a.id?null:a.id;render()}}));
   b.appendChild(h("button",{cls:"sec del",text:t("remove"),onclick:function(){if(!confirm(t("del_q",a.name||sub)))return;if(r.state==="new")delete d.ops[a.id];else d.ops[a.id]={del:true};d.edit=null;render()}}))}
  row.appendChild(b);return row}
+/** Whole calendar months and days from now until exp (UTC), null when over: the same rule as the apps (NetMath.left). */
+function left(now,exp){if(!(exp>now))return null;function plus(m){var d=new Date(now),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+m);
+ var last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime()}
+ var m=0;while(m<1200&&plus(m+1)<=exp)m++;return [m,Math.floor((exp-plus(m))/86400000)]}
+/** Expiry date with months and days left (only what the device last read from the server). */
+function expText(exp,status){if(!(exp>0))return status&&/^active$/i.test(status)?{text:t("unlimited"),bad:false}:null;var l=left(Date.now(),exp);
+ if(!l)return {text:t("expired_on",fmtDate(exp)),bad:true};
+ return {text:t("expires",fmtDate(exp))+" · "+(l[0]>0?t("left_md",l[0],l[1]):l[1]>0?t("left_d",l[1]):t("left_today")),bad:false}}
 function shortUrl(u){u=String(u||"");var i=u.indexOf("?");return i>0?u.slice(0,i)+"?…":u}
 function profiles(){return (st.dev.doc.profiles||[]).filter(function(p){return p&&p.id})}
 function ownerName(id){if(!id)return "";var p=profiles().filter(function(x){return x.id===id})[0];return p?(p.name||t("profile")):""}

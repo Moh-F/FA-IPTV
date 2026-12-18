@@ -83,6 +83,15 @@ test('licence token and rules', function () {
 // ---------------------------------------------------------------- connection check (NetMathTest.kt)
 test('net check', function () {
   var M = FA.NetCheck.M;
+  // months and days left: same vectors as NetMathTest.left (Android)
+  var now = 1797163200000; // 2026-12-13 12:00 UTC
+  eq(M.left(now, 1804507200000), [2, 23], 'left: 2 months 23 days');
+  eq(M.left(1801353600000, 1803859200000), [1, 1], 'left: Jan 31 to Mar 1');
+  eq(M.left(now, 1797181200000), [0, 0], 'left: 5 hours');
+  eq(M.left(now, 1797246000000), [0, 0], 'left: 23 hours');
+  eq(M.left(now, 1828699200000), [12, 0], 'left: one year');
+  eq(M.left(now, now), null, 'left: over');
+  eq(M.left(now, now - 1), null, 'left: over (past)');
   var s = M.stats([20, null, 40, 30]);
   eq([s.sent, s.ok, s.minMs, s.avgMs, s.jitterMs, s.lossPct], [4, 3, 20, 30, 15, 25], 'stats');
   var none = M.stats([null, null]);

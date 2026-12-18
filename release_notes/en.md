@@ -1,2 +1,3 @@
-## FA IPTV 1.20.1
-- "Upgrade to a secure sync code" moves all devices together: the first device leaves an encrypted pointer in the old place, and every device still on the old pass phrase takes the same new code by itself at its next sync. Upgrading on a second device gives the same code, not a different one
+## FA IPTV 1.21.0
+- Servers page: "Refresh all" button; every server always shows whether it is reachable (ping), account state, connections, expiry with months and days left, and its channels, films and series with the last update. The selected server: bold, coloured, with a thick frame
+- Online page: expiry with months and days left, account state, refresh button

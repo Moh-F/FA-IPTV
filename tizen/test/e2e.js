@@ -183,6 +183,7 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
       var all = [];
       Object.keys(si.seasons).sort(function (x, y) { return x - y; }).forEach(function (k) { all = all.concat(si.seasons[k]); });
       window.__eps = all.map(function (e) { return 'ep:' + e.id; });
+      window.__all = all; window.__ser = s;
       FA.Screens.playEpisode(a, s, all, all[1]);
     });
   });
@@ -231,6 +232,17 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(500);
   w = await pl();
   if (!w.r0 || w.r0.posMs < 11000) throw new Error('position not kept on Stop: ' + JSON.stringify(w.r0));
+  // a point a second before the end is kept and continued there (no "finished → from the start"), then the next episode follows
+  await page.evaluate(function () {
+    var a = FA.Store.active();
+    FA.Store.saveResume({ key: window.__eps[2], accountId: a.id, kind: 'SERIES', title: 'x', posMs: 39000, durMs: 40000, seriesId: window.__ser.id, episodeId: window.__all[2].id });
+    FA.Screens.playEpisode(a, window.__ser, window.__all, window.__all[2]);
+  });
+  await page.waitForTimeout(2500);
+  var endW = await page.evaluate(function () { return { key: FA.Player.req && FA.Player.req.key, t: FA.Player.time(), st: FA.Player.state, next: !!document.querySelector('.next-ep'), e2: window.__eps[2], e3: window.__eps[3] }; });
+  if (!(endW.next || endW.st === 'ended' || (endW.key === endW.e2 && endW.t >= 37000) || endW.key === endW.e3)) throw new Error('end point not continued: ' + JSON.stringify(endW));
+  await page.evaluate(function () { FA.UI.key('stop'); });
+  await page.waitForTimeout(400);
   await key('Escape');
   await page.waitForTimeout(300);
 
@@ -323,6 +335,21 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await key('ArrowDown', 2);
   await shot('18g-connection-check', 500);
   await key('Escape');
+  // servers page: every card shows reachability, account state, connections, expiry (months and days) and list sizes; the selected one is framed
+  await page.evaluate(function () {
+    var a = FA.Store.active();
+    FA.Store.saveAccount({ id: 'second', name: 'Second server', type: 'XTREAM', server: 'http://127.0.0.1:1', username: 'x', password: 'y', expires: 0 });
+    if (FA.Store.s.activeAccount !== a.id) FA.Store.update({ activeAccount: a.id });
+    FA.Screens.current.go('accounts', true);
+  });
+  await page.waitForFunction(function () { return FA.NetCheck.servers.second && !FA.NetCheck.checking; }, null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  var cards = await page.evaluate(function () { return [].map.call(document.querySelectorAll('.acc-card'), function (c) { return { sel: c.classList.contains('sel'), text: c.textContent }; }); });
+  var T = await page.evaluate(function () { return { sel: FA.t('srv_selected'), on: FA.t('srv_online'), off: FA.t('srv_offline'), conns: FA.t('srv_conns', 0, 2), nl: FA.t('srv_not_loaded') }; });
+  if (cards.length !== 2 || !cards[0].sel || cards[1].sel || cards[0].text.indexOf(T.sel) < 0 || cards[0].text.indexOf(T.on) < 0 || cards[0].text.indexOf(T.conns) < 0
+    || cards[1].text.indexOf(T.off) < 0 || cards[1].text.indexOf(T.nl) < 0) throw new Error('servers page: ' + JSON.stringify(cards));
+  await shot('18g2-servers', 300);
+  await page.evaluate(function () { FA.Store.deleteAccount('second'); FA.Screens.current.go('home', true); });
   await page.context().setOffline(true);
   await page.waitForTimeout(4600);
   var banner = await page.evaluate(function () { var b = document.querySelector('.net-banner'); return b && b.style.display !== 'none' ? b.textContent : ''; });
