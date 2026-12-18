@@ -144,7 +144,9 @@
 
   // ---------------------------------------------------------------- Group
   /**
-   * opts: { el, onOk(el), onLong(el), onFocus(el), sel: '.f', keep: true }
+   * opts: { el, onOk(el), onLong(el), onFocus(el), sel: '.f', keep: true, rows: false }
+   * rows: left/right stay on the same row (no diagonal step to the row below/above), so at the row's start
+   *       the key leaves the group at once (e.g. straight to the side bar)
    * Children can have data-ok handlers via el._ok function.
    */
   function Group(opts) {
@@ -191,6 +193,7 @@
       if (this.cur._key && this.cur._key(k)) return true;
       var from = rectOf(this.cur);
       var cands = items.filter(function (e) { return e !== this.cur; }, this);
+      if (this.opts.rows && (k === 'left' || k === 'right')) cands = cands.filter(function (e) { var c = rectOf(e); return overlap(from.t, from.b, c.t, c.b); });
       var nxt = best(from, cands, k, rectOf);
       if (!nxt) return false;
       this.set(nxt);
