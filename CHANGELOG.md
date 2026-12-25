@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.27.1
+- A crash at every start now reaches the dashboard: after a crash within 30 seconds of the start the waiting reports are sent at once at the next start, and from the second one in a row the start waits for that (at most 3.5 seconds). A single crash changes nothing (only with the anonymous statistics on)
+- Every error report carries the version it happened in, also when it is sent after an update
+- The build keeps a small names file in the private repository, so the dashboard shows real class and method names in the reports of this version and later ones
+
 ## 1.27.0
 - Pauses for the adhan: when Mawaqit Home on the same device calls the adhan, the player, the preview, the corner window and the multi view pause, and go on when it is over (films and episodes at the same place, live TV at the picture of now). What you had paused yourself stays paused, and pressing play during the adhan goes on at once. No server: this app asks Mawaqit Home directly and accepts only the real one (package and signing certificate). If Mawaqit Home stops without saying that the adhan is over, playback goes on by itself. Switch: Settings, Player, "Pause for the adhan", shown when a Mawaqit Home version with this link is installed
 - Playback can be controlled from outside the app on Android, with both engines (ExoPlayer and VLC): media keys of a headset, Bluetooth devices and remotes, and on phones the lock screen and a notification. It offers only what works: play and pause always, the next and previous channel for live TV, seeking for films, episodes and catch-up, the next and previous episode for series
