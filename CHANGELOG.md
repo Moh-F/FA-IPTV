@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.28.0
+- The video is visible to somebody who watches the screen through Device Agent (0.22.0 or newer) on the same device. TV sticks can put a video on a hardware layer of its own, which is black in a captured screen. While the screen is watched the video is drawn into the app's window (TextureView, both engines, also preview, corner window and multi view); the stream opens again once at the same place when somebody begins to watch. With the next channel or film after that it goes back to the normal, cheaper way. Tunnelled playback is off during that time
+- Setting "Video in screen sharing" (Settings, Player; this device only): automatic, always (for other screen sharing tools) or never
+
+## 1.27.2
+- Much less memory while the channel, film and series lists are refreshed (Xtream): every entry is read on its own while it arrives, instead of holding the complete answer as text and as a tree. With large subscriptions Android could close the app on TV sticks a few seconds after the start
+
 ## 1.27.1
 - A crash at every start now reaches the dashboard: after a crash within 30 seconds of the start the waiting reports are sent at once at the next start, and from the second one in a row the start waits for that (at most 3.5 seconds). A single crash changes nothing (only with the anonymous statistics on)
 - Every error report carries the version it happened in, also when it is sent after an update
